@@ -832,11 +832,15 @@ const DEF_CIRCUIT = `
     // pressing the secondary presses both, and it greys like any pressed button
     await page.click('#tab-run');
     const r = await page.evaluate(new Function(STEP + `step(1); press('E', true); step(1); paint();
-      return parts.filter(p => p.t === 'btn' && p.L === 'E').map(p => { const v = view.parts.get(p.id); return [!!v.sec, v.fill.getAttribute('fill'), v.fill.getAttribute('stroke'), v.press.getAttribute('transform')]; });`));
+      return parts.filter(p => p.t === 'btn' && p.L === 'E').map(p => { const v = view.parts.get(p.id); return [!!v.sec, v.fill.getAttribute('fill'), mixOk(p.color, '#000000', .28), v.press.getAttribute('transform'), v.bar.getAttribute('transform'), !!v.cmp, v.rA.getAttribute('stroke') === (p.nc ? GREY : p.color)]; });`));
+    // (the redesign (Dallas, 28 Nov 2026, option B): the main drawing's cap darkens and sinks in; the extra one is a short contact
+    // block with no cap; both bars go down, and each contact shows made or open)
     const m = r.find(x => !x[0]), s2 = r.find(x => x[0]);
-    if (m[1] !== '#404040') out.push('the main E pressed is not grey: ' + m[1]);
-    if (s2[1] === m[1] || s2[2] !== '#8c8c8c') out.push('the secondary E pressed does not look its own way: ' + JSON.stringify(s2));
-    if (!m[3] || !s2[3]) out.push('a pressed E did not sink in');
+    if (m[1] !== m[2]) out.push('the main E pressed is not darkened: ' + m[1]);
+    if (!s2[5]) out.push('the secondary E is not a short contact block: ' + JSON.stringify(s2));
+    if (!m[3]) out.push('the main E\u2019s cap did not sink in');
+    if (!m[4] || !s2[4]) out.push('a pressed E\u2019s bar did not go down');
+    if (!m[6] || !s2[6]) out.push('a pressed E\u2019s contact does not show its new state');
     return out;
   });
 
@@ -1357,7 +1361,7 @@ const DEF_CIRCUIT = `
     const g = await page.$$('#st-grid g.dev');
     // momentary A: pressed on the station, it is pressed in the circuit (both drawings), and X picks up
     await g[0].click(); await page.waitForTimeout(50);
-    const r = await page.evaluate(() => ({ down: !!down.A, caps: parts.filter(p => p.L === 'A').map(p => view.parts.get(p.id).press.getAttribute('transform') ? 'in' : 'out') }));
+    const r = await page.evaluate(() => ({ down: !!down.A, caps: parts.filter(p => p.L === 'A').map(p => { const v = view.parts.get(p.id); return (v.bar || v.press).getAttribute('transform') ? 'in' : 'out'; }) }));
     if (!r.down) out.push('pressing START on the station did not press A');
     if (r.caps.join() !== 'in,in') out.push('A on the circuit did not show pressed: ' + r.caps.join());
     // the selector: press AUTO on it
@@ -3310,7 +3314,7 @@ const DEF_CIRCUIT = `
       return out;`));
   });
 
-  await check('Pushbutton redesign (Dallas, 27 Nov 2026), plain buttons: a NEMA contact in a body 104 above the wire and 32 below, the cap above it in a rounded square (NO) or an octagon on its base (NC); the contact lit in the button\u2019s own colour when made and grey when open, like a contact or switch, with no current shown through it, the bar down 12 when pressed; a button drawn twice, with a light, an E-stop or turned keeps today’s look; two buttons 160 apart still fit', async page => {
+  await check('Pushbutton redesign (Dallas, 27 Nov 2026), plain buttons: a NEMA contact in a body 104 above the wire and 32 below, the cap above it in a rounded square (NO) or an octagon on its base (NC); the contact lit in the button\u2019s own colour when made and grey when open, like a contact or switch, with no current shown through it, the bar down 12 when pressed; and (28 Nov) the rest too: linked (extra drawings short contact blocks), lit, E-stop (octagon plate, mushroom arc) and turned; two buttons 160 apart still fit', async page => {
     const d = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'residential_panel_2.json'), 'utf8');
     await page.evaluate(d => { useCircuit(readCircuit(JSON.parse(d)), ''); }, d);
     const out = [];
@@ -3352,17 +3356,36 @@ const DEF_CIRCUIT = `
       if (stt - sqb < 3) out.push('START at rest: its stem is ' + (stt - sqb).toFixed(1) + ' from the button\u2019s square, touching it');
       return out;`));
     out.push(...r);
-    // (today's look kept: a button drawn twice, one with a light built in, an E-stop, a turned one)
+    // (the rest in the new design too (Dallas, 28 Nov 2026): a button drawn twice (option B: the extra drawing a short contact block,
+    // its letter on a ring), one with a light built in (the lamp badge on the body's corner), an E-stop (option A: the yellow
+    // octagon plate, and the NEMA mushroom arc over the stem), a turned one (its body on its side, the shine still from above))
     await page.click('#tab-edit');
     const keep = await page.evaluate(() => { const o = [];
       const mk = (t, x, y, L, extra) => { const p = newPart(t, x, y); p.L = L; Object.assign(p, extra || {}); parts.push(p); return p; };
       parts.length = 0; wires.length = 0;
       const a1 = mk('btn-no', 200, 200, 'A'), a2 = mk('btn-no', 200, 400, 'A'), b = mk('btn-no', 400, 200, 'B'), e = mk('btn-nc', 600, 200, 'E', { estop: true }), t = mk('btn-no', 800, 200, 'T', { rot: 1 }), l = mk('lamp', 400, 400, 'B');
-      const pl = mk('btn-nc', 1000, 200, 'P');
-      normalize(); draw();
-      if (!pl._nb || pl.t !== 'btn') o.push('(a plain button beside them is not drawn in the new design: the check is not working)');
-      for (const [p, n] of [[a1, 'a button drawn twice'], [a2, 'its second drawing'], [b, 'a button with a light built in'], [e, 'an E-stop'], [t, 'a turned button']]) if (p._nb) o.push(n + ' is drawn in the new design');
+      normalize(); draw(); draw();
+      const V = p => view.parts.get(p.id), at = (q, a) => +q.getAttribute(a);
+      for (const [p, n] of [[a1, 'a button drawn twice'], [a2, 'its second drawing'], [b, 'a button with a light built in'], [e, 'an E-stop'], [t, 'a turned button']]) if (!p._nb) o.push(n + ' is not drawn in the new design');
+      if (a1._nbc || V(a1).cmp) o.push('the main drawing of A is short');
+      if (!a2._nbc || !V(a2).cmp || bodyUp(a2) !== NB_UPC || V(a2).text.textContent !== 'A') o.push('the second drawing of A is not a short contact block with its letter');
+      if (!V(b).halo || at(V(b).badge, 'cx') !== b.x + NB_W / 2 - 4) o.push('the lit button has no glow, or its lamp badge is not on the body\u2019s corner');
+      if (!V(e).dome || V(e).dome.getAttribute('stroke') !== ESTOP_COL) o.push('the E-stop has no mushroom arc over its stem, lit as a made contact');
+      if (![...document.querySelectorAll('polygon')].some(q => q.getAttribute('fill') === 'url(#gEsPlate)')) o.push('the E-stop has no yellow octagon plate');
+      const sr = selRect(t); if (!(sr.width > sr.height)) o.push('the turned button\u2019s body is not on its side: ' + JSON.stringify(sr));
+      if (!/rotate\(-90/.test(V(t).shine.getAttribute('transform') || '')) o.push('the turned button\u2019s shine is not turned back to the top');
       return o; });
+    out.push(...keep);
+    // (latched in, the E-stop's contact goes grey, mushroom and all, and the twist badge shows; the lit button lights with its lamp)
+    await page.click('#tab-run');
+    const run = await page.evaluate(() => { const o = [], e = parts.find(p => p.estop), b = parts.find(p => p.L === 'B' && p.t === 'btn'), lp = parts.find(p => p.t === 'lamp');
+      down.E = 1; coilOn[lp.id] = true; lp._chg = null; needPaint = true; paint();
+      const ve = view.parts.get(e.id), vb = view.parts.get(b.id);
+      if (ve.dome.getAttribute('stroke') !== BLADE_GREY || ve.rA.getAttribute('stroke') !== GREY) o.push('the E-stop latched in still shows its contact made');
+      if (ve.twist.style.display === 'none') o.push('no twist badge on the E-stop latched in');
+      if (vb.fill.getAttribute('fill') !== mixOk(mixOk(b.color, GREY, .55), b.color, 1) || +vb.halo.getAttribute('opacity') < .5) o.push('the lit button did not light with its lamp');
+      down.E = 0; return o; });
+    out.push(...run);
     out.push(...keep);
     return out;
   });

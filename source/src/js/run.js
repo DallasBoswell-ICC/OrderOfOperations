@@ -222,15 +222,21 @@ function paintBtn(p, v, x, y) {
    pressed, an NC at rest), its leads, rings, bar and stem in the button's own colour; open, grey. No current shows through
    it (the current's colour and dashes stop at its ends, as at a contact). */
 function paintNewBtn(p, v, x, y) {
-  const pr = !!down[p.L], made = p.nc ? !pr : pr, col = p.color || (p.nc ? '#FF0032' : '#00B050');
-  const k = `${pr}|${col}`; if (k === v.k) return; v.k = k;
+  const es = !!p.estop, pr = !!down[p.L], made = p.nc || es ? !pr : pr, col = es ? ESTOP_COL : p.color || (p.nc ? '#FF0032' : '#00B050');
+  const lit = v.lit ? Math.max(0, ...lampsOf(p.L).map(litOf)) : 0;
+  const k = `${pr}|${col}|${lit.toFixed(3)}`; if (k === v.k) return; v.k = k;
   const on = made ? col : GREY, bar = made ? col : BLADE_GREY;
   v.sA.setAttribute('fill', on); v.sB.setAttribute('fill', on); v.rA.setAttribute('stroke', on); v.rB.setAttribute('stroke', on);
   v.stem.setAttribute('fill', bar); v.blade.setAttribute('fill', bar);
+  if (v.dome) v.dome.setAttribute('stroke', bar);
   v.bar.setAttribute('transform', pr ? `translate(0 ${NB_TRAVEL})` : '');
-  v.fill.setAttribute('fill', pr ? mixOk(col, '#000000', .28) : col); v.shine.setAttribute('opacity', pr ? 0 : .28);
-  v.text.style.fill = pr ? LIGHT_TEXT : DARK_TEXT;
-  v.press.setAttribute('transform', pr ? `translate(${x} ${v.nb.ky}) scale(.87) translate(${-x} ${-v.nb.ky})` : '');
+  if (v.cmp) {} else if (es) { v.fill.setAttribute('fill', pr ? 'url(#gEsHeadIn)' : 'url(#gEsHead)'); v.shine.setAttribute('opacity', pr ? 0 : .28); v.text.style.fill = pr ? '#ffb3b8' : '#fff'; }
+  else if (v.sec) { v.fill.setAttribute('fill', pr ? SEC_PRESSED : '#1c1c1c'); v.fill.setAttribute('stroke', pr ? SEC_PRESSED_RIM : col); v.text.style.fill = pr ? SEC_PRESSED_RIM : col; }
+  else if (v.lit) { const base = pr ? mixOk(col, '#000000', .28) : mixOk(col, GREY, .55); v.fill.setAttribute('fill', mixOk(base, col, lit)); v.shine.setAttribute('opacity', pr ? 0 : .28); v.text.style.fill = pr && lit < .5 ? LIGHT_TEXT : DARK_TEXT;
+    v.halo.setAttribute('opacity', (lit * .6).toFixed(3)); v.badge.setAttribute('fill', mixRgb(GREY, col, lit)); v.badgeFil.setAttribute('stroke', lit > .5 ? 'rgba(255,255,255,.85)' : 'rgba(30,30,30,.55)'); }
+  else { v.fill.setAttribute('fill', pr ? mixOk(col, '#000000', .28) : col); v.shine.setAttribute('opacity', pr ? 0 : .28); v.text.style.fill = pr ? LIGHT_TEXT : DARK_TEXT; }
+  if (v.twist) v.twist.style.display = pr ? '' : 'none';
+  if (!v.cmp) v.press.setAttribute('transform', pr ? `translate(${x} ${v.nb.ky}) scale(${es ? .86 : .87}) translate(${-x} ${-v.nb.ky})` : '');
   v.mvg.innerHTML = '';
 }
 // a selector switch's handle turning, and its position names

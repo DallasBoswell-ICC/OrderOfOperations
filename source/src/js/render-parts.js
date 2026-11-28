@@ -122,7 +122,7 @@ const LAMP_FADE = 0.2;
 const litOf = q => { const on = !!coilOn[q.id], f = q._chg == null ? 1 : clamp01((simT - q._chg) / LAMP_FADE); return (on ? f : 1 - f) * Math.min(1, (q._sh ?? 1) / ratedShare(q)) ** 2; };   // (as bright as its power: on half the voltage, a quarter)
 const filament = (x, y, s, g, w) => el('path', { d: `M ${x - s} ${y - s} L ${x + s} ${y + s} M ${x + s} ${y - s} L ${x - s} ${y + s}`, 'stroke-width': w, 'stroke-linecap': 'round', fill: 'none', stroke: 'rgba(30,30,30,.55)' }, g);
 // how far above a part's middle its name is written (clear of the badges on its top corners)
-const capTop = p => p.t === 'btn' && p._nb ? NB_UP + 11 : p.t === 'stand' ? standBox(p).hh + 11 : (p.t === 'lsw' ? LSW_TOP + 42 + 13.3 + 28 + 4 : p.t === 'tsw' ? LSW_TOP + 2 : p.t === 'psw' ? PSW_UP + 2 : p.t === 'fsw' ? FSW_UP + 2 : p.t === 'flt' ? FLT_UP + 2 : p.t === 'tgl' ? LSW_TOP + 2 : isTglN(p) || isBrk(p) ? bodyUp(p) + 2 : p.t === 'dsc' ? PWR_H / 2 + 2 : p.t === 'xfm' ? XFM_H / 2 + 2 : p.t === 'olc' || p.t === 'fu1' ? CON_H / 2 + 1 : p.t === 'con' ? CON_H / 2 + 1 : isSolT(p.t) ? SOL_S / 2 + 2 : p.t === 'lamp' ? BODYH(p.t) / 2 + 2 : BODYH(p.t) / 2 + (p.t === 'btn' && p.nc ? 3 : 0)) + 11;
+const capTop = p => p.t === 'btn' && p._nb ? nbBox(p).u + 11 : p.t === 'stand' ? standBox(p).hh + 11 : (p.t === 'lsw' ? LSW_TOP + 42 + 13.3 + 28 + 4 : p.t === 'tsw' ? LSW_TOP + 2 : p.t === 'psw' ? PSW_UP + 2 : p.t === 'fsw' ? FSW_UP + 2 : p.t === 'flt' ? FLT_UP + 2 : p.t === 'tgl' ? LSW_TOP + 2 : isTglN(p) || isBrk(p) ? bodyUp(p) + 2 : p.t === 'dsc' ? PWR_H / 2 + 2 : p.t === 'xfm' ? XFM_H / 2 + 2 : p.t === 'olc' || p.t === 'fu1' ? CON_H / 2 + 1 : p.t === 'con' ? CON_H / 2 + 1 : isSolT(p.t) ? SOL_S / 2 + 2 : p.t === 'lamp' ? BODYH(p.t) / 2 + 2 : BODYH(p.t) / 2 + (p.t === 'btn' && p.nc ? 3 : 0)) + 11;
 /* Every part's body has a coloured edge and, round that, a dark bezel in the colour of its well (BEZEL wide): body,
    coloured edge, dark bezel. framed draws the bezel (a wide dark stroke along the same outline, under the body), then
    the body itself. */
@@ -176,7 +176,7 @@ function drawPart(p, g, x, y, chan, onStation) {
     // (its writing, a letter on a cap or a coil, a number on a badge, turned back so it still reads upright)
     for (const t of g2.querySelectorAll('text')) { const tx = +t.getAttribute('x') || 0, ty = +t.getAttribute('y') || 0, fs = +(t.getAttribute('font-size') || 14);
       t.setAttribute('transform', `${t.getAttribute('transform') || ''} rotate(${-p.rot * 90} ${tx} ${ty - fs * .35})`.trim()); }
-    if (!onStation && !v.sec) (v.cap = el('text', vert(p) ? { x: x + BOX / 2 + 12, y: y + 4.5, 'text-anchor': 'start', class: 'cap' } : { x, y: y - capTop(p), 'text-anchor': 'middle', class: 'cap' }, g)).textContent = captionOf(p);
+    if (!onStation && !v.sec) (v.cap = el('text', p._nb ? { x: x + (nbBox(p).r - nbBox(p).l) / 2, y: y - nbBox(p).u - 12, 'text-anchor': 'middle', class: 'cap' } : vert(p) ? { x: x + BOX / 2 + 12, y: y + 4.5, 'text-anchor': 'start', class: 'cap' } : { x, y: y - capTop(p), 'text-anchor': 'middle', class: 'cap' }, g)).textContent = captionOf(p);
     return v;
   }
   const v = {}, T = TERM(p), half = LEADH(p);
@@ -190,11 +190,14 @@ function drawPart(p, g, x, y, chan, onStation) {
     v.lit = !v.sec && lampsOf(p.L).length > 0;
     v.secFill = v.sec ? '#1c1c1c' : null;   // (another contact block: a black cap with a coloured outline, like a selector's other drawings)
     // a button with a light built in: a glow behind it when the light is on
-    if (v.lit) v.halo = el('rect', { x: x - BOX / 2 - 4, y: y - BOX / 2 - 4, width: BOX + 8, height: BOX + 8, rx: BOX * .22, fill: p.color, opacity: 0, filter: 'url(#fGlow)' }, g);
+    if (v.lit && (onStation || !parts.includes(p))) v.halo = el('rect', { x: x - BOX / 2 - 4, y: y - BOX / 2 - 4, width: BOX + 8, height: BOX + 8, rx: BOX * .22, fill: p.color, opacity: 0, filter: 'url(#fGlow)' }, g);
     // (a plain button, drawn once with no light built in and not turned: the redesign (Dallas, 27 Nov 2026))
-    const nb = !onStation && !p.estop && !v.sec && !v.lit && !p.rot && parts.includes(p) && parts.filter(q => q.t === 'btn' && q.L === p.L).length === 1;
-    if (!onStation && parts.includes(p)) p._nb = nb;
-    if (nb) { drawNewBtn(p, v, x, y, g); v.lead.A.body = x - NB_W / 2; v.lead.B.body = x + NB_W / 2; }
+    // (every pushbutton on the circuit (Dallas, 27–28 Nov 2026): plain, linked, lit, E-stop and turned; on the Operator Station, today's look)
+    const nb = !onStation && parts.includes(p);
+    if (nb) { p._nb = true; if (v.sec) p._nbc = true; else delete p._nbc; }
+    if (nb) { drawNewBtn(p, v, x, y, g); v.lead.A.body = x - NB_W / 2; v.lead.B.body = x + NB_W / 2;
+      // (turned: the cap's shine turned back, so the light still falls from above)
+      if (p.rot && v.nb.hy != null) v.shine.setAttribute('transform', `rotate(${-p.rot * 90} ${x} ${v.nb.hy})`); }
     else if (p.estop) drawEstop(p, v, x, y, g);
     else if (p.nc) {
       const RB = BOX / 2 * 1.08, RI = BTN_IN / 2 * 1.1;
@@ -212,7 +215,7 @@ function drawPart(p, g, x, y, chan, onStation) {
     // the same button drawn more than once (one operator with several contact blocks: pressing one presses them
     // all): a chain-link badge on each one's top left corner
     if (!onStation && parts.filter(q => q.t === 'btn' && q.L === p.L).length > 1) {
-      const bx = x - BOX / 2 + 3, by = y - BOX / 2 + 3;
+      const bx = nb ? x - NB_W / 2 + 4 : x - BOX / 2 + 3, by = nb ? v.nb.top + 4 : y - BOX / 2 + 3;
       el('circle', { cx: bx, cy: by, r: 9, fill: '#1f1f1f', stroke: p.color, 'stroke-width': 1.4 }, g);
       const ln = el('g', { transform: `rotate(-45 ${bx} ${by})`, fill: 'none', stroke: '#e6e6e6', 'stroke-width': 1.5 }, g);
       el('rect', { x: bx - 6, y: by - 2.3, width: 6.6, height: 4.6, rx: 2.3 }, ln);
@@ -220,7 +223,7 @@ function drawPart(p, g, x, y, chan, onStation) {
       v.linked = true;
     }
     if (v.lit) {   // the lamp badge, on the button's top right corner
-      const bx = x + BOX / 2 - 3, by = y - BOX / 2 + 3;
+      const bx = nb ? x + NB_W / 2 - 4 : x + BOX / 2 - 3, by = nb ? v.nb.top + 4 : y - BOX / 2 + 3;
       el('circle', { cx: bx, cy: by, r: 9, fill: '#1f1f1f', stroke: p.color, 'stroke-width': 1.4 }, g);
       v.badge = el('circle', { cx: bx, cy: by, r: 6, fill: GREY }, g);
       v.badgeFil = filament(bx, by, 2.6, g, 1.5);
@@ -1522,10 +1525,11 @@ function setLimit(v, p, pos, cl) {
    round cap in its guard (an NO's rounded square, an NC's octagon on its base), its name fitted as on today's buttons.
    The leads, rings, bar and stem are coloured as the current is, by paintNewBtn */
 function drawNewBtn(p, v, x, y, g) {
-  const w = NB_W, top = y - NB_UP, bot = y + NB_DN, COL = p.color || (p.nc ? '#FF0032' : '#00B050'), nc = !!p.nc, px1 = x - 20, px2 = x + 20, r = 6;
+  const es = !!p.estop, sec = !!v.sec, cmp = sec;   // (an extra contact block: the short body, no cap (Dallas, 28 Nov 2026, option B))
+  const w = NB_W, top = y - (cmp ? NB_UPC : NB_UP), bot = y + NB_DN, COL = es ? ESTOP_COL : p.color || (p.nc ? '#FF0032' : '#00B050'), nc = !!p.nc || es, px1 = x - 20, px2 = x + 20, r = 6;
   framed('rect', { x: x - w / 2, y: top, width: w, height: bot - top, rx: 15, fill: 'url(#gWell)', stroke: COL, 'stroke-width': 1.8 }, g);
   // (at rest, as a contact or switch at rest: an NC made, in the button's colour; an NO open, grey)
-  const rc = nc ? (p.color || '#FF0032') : GREY, rbar = nc ? (p.color || '#FF0032') : BLADE_GREY;
+  const rc = nc ? COL : GREY, rbar = nc ? COL : BLADE_GREY;
   v.sA = el('rect', { x: x - w / 2 + 4.5, y: y - 3, width: px1 - r - (x - w / 2 + 4.5), height: 6, fill: rc }, g);
   v.sB = el('rect', { x: px2 + r, y: y - 3, width: x + w / 2 - 4.5 - px2 - r, height: 6, fill: rc }, g);
   // (the bar, released: an NC's resting against the rings from below, an NO's NB_TRAVEL above where it rests on them when pressed; only
@@ -1535,22 +1539,64 @@ function drawNewBtn(p, v, x, y, g) {
   /* (the stem and the bar as one piece (Dallas, 28 Nov 2026): one outline round both, rounded into each other where they meet, so
      no line between them; shaded like the toggle switch's contact: a dark edge, the bar's gloss from above and the stem's from the
      side, as a rod) */
-  const sw = 3, f = 2.2, st = nc ? y - 14 : by - 12, x0 = px1 - 5, x1 = px1 + 45, bt = by - 3.5, bb = by + 3.5;
+  const sw = 3, f = 2.2, st = es ? y - NB_DOME_TOP + 1 : nc ? y - 14 : by - 12, x0 = px1 - 5, x1 = px1 + 45, bt = by - 3.5, bb = by + 3.5;
   const tee = `M${x0 + 3.5} ${bt}H${x - sw - f}Q${x - sw} ${bt} ${x - sw} ${bt - f}V${st + 1.2}Q${x - sw} ${st} ${x - sw + 1.2} ${st}H${x + sw - 1.2}Q${x + sw} ${st} ${x + sw} ${st + 1.2}V${bt - f}Q${x + sw} ${bt} ${x + sw + f} ${bt}H${x1 - 3.5}A3.5 3.5 0 0 1 ${x1 - 3.5} ${bb}H${x0 + 3.5}A3.5 3.5 0 0 1 ${x0 + 3.5} ${bt}Z`;
   v.stem = v.blade = el('path', { d: tee, fill: rbar, stroke: 'rgba(0,0,0,.35)', 'stroke-width': .6, 'stroke-linejoin': 'round' }, v.bar);
   el('rect', { x: x0, y: bt, width: x1 - x0, height: 7, rx: 3.5, fill: 'url(#gGloss)' }, v.bar);
   el('rect', { x: x - sw, y: st, width: 2 * sw, height: bt - st - .2, rx: 1.2, fill: 'url(#gGlossH)' }, v.bar);
+  /* (an E-stop: the mushroom of the NEMA E-stop symbol, an arc over the top of the stem (Dallas, 28 Nov 2026, from his NC EStop
+     Pushbutton symbol), coloured with the stem; its ends clear of the rings when pushed down) */
+  if (es) { const dy = y - NB_DOME_TOP, a = `M${x - NB_DOME_W} ${dy + NB_DOME_H}Q${x - NB_DOME_W} ${dy} ${x} ${dy}Q${x + NB_DOME_W} ${dy} ${x + NB_DOME_W} ${dy + NB_DOME_H}`;
+    v.dome = el('path', { d: a, fill: 'none', stroke: rbar, 'stroke-width': 4.6, 'stroke-linecap': 'round' }, v.bar);
+    el('path', { d: a, fill: 'none', stroke: 'url(#gGloss)', 'stroke-width': 4.6, 'stroke-linecap': 'round' }, v.bar); }
   v.rA = el('circle', { cx: px1, cy: y, r, fill: '#1f1f1f', stroke: rc, 'stroke-width': 3.4 }, g); el('circle', { cx: px1, cy: y, r, fill: 'none', stroke: 'url(#gGloss)', 'stroke-width': 3.4 }, g);
   v.rB = el('circle', { cx: px2, cy: y, r, fill: '#1f1f1f', stroke: rc, 'stroke-width': 3.4 }, g); el('circle', { cx: px2, cy: y, r, fill: 'none', stroke: 'url(#gGloss)', 'stroke-width': 3.4 }, g);
   v.mvg = el('g', {}, g);   // (the current's dashes through it)
   const ky = nc ? top + NB_GAP + NB_OR * Math.cos(Math.PI / 8) : top + NB_GAP + NB_SQ / 2, R = NB_CAP;
+  v.nb = { by, ky, top };
+  if (cmp) {   // (an extra contact block: no cap; its letter on a small ring on the top right corner)
+    const bx = x + w / 2 - 4, bq = top + 4; el('circle', { cx: bx, cy: bq, r: 9, fill: '#1f1f1f', stroke: COL, 'stroke-width': 1.4 }, g);
+    v.text = el('text', { x: bx, y: bq + 4.2, 'text-anchor': 'middle', class: 'devtext', 'font-size': 12, fill: COL }, g); capText(v.text, nameOf(p), 13, 12, bq + 4.2);
+    v.press = el('g', {}, g); v.fill = el('circle', { r: 0 }, v.press); v.shine = el('circle', { r: 0 }, v.press); v.cmp = true; return;
+  }
+  v.nb.hy = es ? ky - NB_ES_UP : ky;
+  if (es) { drawNewEstop(p, v, x, ky - NB_ES_UP, g); return; }
+  if (v.lit) v.halo = el('circle', { cx: x, cy: ky, r: R + 9, fill: COL, opacity: 0, filter: 'url(#fGlow)' }, g);
   if (nc) el('polygon', { points: [0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = (k * 45 + 22.5) * Math.PI / 180; return `${(x + NB_OR * Math.cos(a)).toFixed(2)},${(ky + NB_OR * Math.sin(a)).toFixed(2)}`; }).join(' '), fill: '#1a1a1a', stroke: COL, 'stroke-width': 2, 'stroke-linejoin': 'round', filter: 'url(#fShadow)' }, g);
   else el('rect', { x: x - NB_SQ / 2, y: ky - NB_SQ / 2, width: NB_SQ, height: NB_SQ, rx: NB_SQ * .17, fill: '#1a1a1a', stroke: COL, 'stroke-width': 2, filter: 'url(#fShadow)' }, g);
   el('circle', { cx: x, cy: ky, r: R + 5, fill: 'url(#gKnob)', stroke: '#111', 'stroke-width': 1.2, filter: 'url(#fShadow)' }, g);
   el('circle', { cx: x, cy: ky, r: R + 1.5, fill: '#0b0b0b' }, g);
   v.press = el('g', {}, g);
-  v.fill = el('circle', { cx: x, cy: ky, r: R, fill: COL, stroke: mixOk(COL, '#000000', .5), 'stroke-width': 1.2, filter: 'url(#fShadow)' }, v.press);
-  v.shine = el('ellipse', { cx: x, cy: ky - R * .38, rx: R * .62, ry: R * .36, fill: '#fff', opacity: .28 }, v.press);
-  v.text = el('text', { x, y: ky + 6.6, 'text-anchor': 'middle', class: 'devtext', 'font-size': 19, fill: DARK_TEXT }, v.press); capText(v.text, nameOf(p), 30, 19, ky + 6.6);
-  v.nb = { by, ky };
+  v.fill = el('circle', { cx: x, cy: ky, r: R, fill: sec ? '#1c1c1c' : v.lit ? mixOk(COL, GREY, .55) : COL, stroke: sec ? COL : mixOk(COL, '#000000', .5), 'stroke-width': sec ? 1.8 : 1.2, filter: 'url(#fShadow)' }, v.press);
+  v.shine = el('ellipse', { cx: x, cy: ky - R * .38, rx: R * .62, ry: R * .36, fill: '#fff', opacity: sec ? 0 : .28 }, v.press);
+  v.text = el('text', { x, y: ky + 6.6, 'text-anchor': 'middle', class: 'devtext', 'font-size': 19, fill: sec ? COL : DARK_TEXT }, v.press); capText(v.text, nameOf(p), 30, 19, ky + 6.6);
+}
+/* an E-stop in the redesigned body (Dallas, 28 Nov 2026, option A): the yellow legend plate, an octagon on its base, in
+   place of the NC button's octagon (raised NB_ES_UP to clear the mushroom on the symbol), EMERGENCY over the top and STOP
+   under, the red mushroom head with its letter; latched in, the twist badge on the body's top right corner */
+function drawNewEstop(p, v, x, ky, g) {
+  const R = NB_OR + 2.5, ap = R * Math.cos(Math.PI / 8), H = ES_HEAD * 1.12;
+  el('polygon', { points: [0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = (k * 45 + 22.5) * Math.PI / 180; return `${(x + R * Math.cos(a)).toFixed(2)},${(ky + R * Math.sin(a)).toFixed(2)}`; }).join(' '), fill: 'url(#gEsPlate)', stroke: '#7a5d00', 'stroke-width': 1.3, 'stroke-linejoin': 'round', filter: 'url(#fShadow)' }, g);
+  const F = ES_FONT * 1.12, mid = (H + 2 + ap - 1.5) / 2, cap = F * .72, rt = mid - cap / 2, rb = mid + cap / 2, id = 'es' + (++esN);
+  const defs = el('defs', {}, g);
+  el('path', { id: id + 't', d: `M ${x - rt} ${ky} A ${rt} ${rt} 0 0 1 ${x + rt} ${ky}` }, defs);
+  el('path', { id: id + 'b', d: `M ${x - rb} ${ky} A ${rb} ${rb} 0 0 0 ${x + rb} ${ky}` }, defs);
+  for (const [k, s, sp] of [['t', 'EMERGENCY', .7], ['b', 'STOP', 2.2]]) {
+    const t = el('text', { 'font-size': F, 'font-weight': 800, 'letter-spacing': sp, fill: '#1a1a1a', class: 'eslegend' }, g);
+    const tp = el('textPath', { href: '#' + id + k, startOffset: '50%', 'text-anchor': 'middle' }, t); tp.textContent = s;
+  }
+  v.press = el('g', {}, g);
+  v.fill = el('circle', { cx: x, cy: ky, r: H, fill: 'url(#gEsHead)', stroke: '#4a0008', 'stroke-width': 1.1, filter: 'url(#fShadow)' }, v.press);
+  v.shine = el('ellipse', { cx: x - H * .25, cy: ky - H * .38, rx: H * .5, ry: H * .26, fill: '#fff', opacity: .28 }, v.press);
+  v.text = el('text', { x, y: ky + 6, 'text-anchor': 'middle', class: 'devtext', 'font-size': 17, fill: '#fff' }, v.press); capText(v.text, nameOf(p), 28, 17, ky + 6);
+  const bx = x + NB_W / 2 - 4, by = v.nb.top + 4;   // (on the body's top right corner, as the lamp badge)
+  v.twist = el('g', { style: 'display:none' }, g);
+  el('circle', { cx: bx, cy: by, r: 9, fill: '#1f1f1f', stroke: ESTOP_PLATE, 'stroke-width': 1.4 }, v.twist);
+  for (let i = 0; i < 3; i++) {
+    const a0 = -Math.PI / 2 + i * 2 * Math.PI / 3, a1 = a0 - 1.45, r = 5.2;
+    const P0 = [bx + r * Math.cos(a0), by + r * Math.sin(a0)], P1 = [bx + r * Math.cos(a1), by + r * Math.sin(a1)];
+    el('path', { d: `M ${P0[0]} ${P0[1]} A ${r} ${r} 0 0 0 ${P1[0]} ${P1[1]}`, fill: 'none', stroke: ESTOP_PLATE, 'stroke-width': 1.5 }, v.twist);
+    const tx = Math.sin(a1), ty = -Math.cos(a1), nx = Math.cos(a1), ny = Math.sin(a1), L = 3.1, w = 2.1;
+    el('path', { d: `M ${P1[0] + tx * L} ${P1[1] + ty * L} L ${P1[0] + nx * w} ${P1[1] + ny * w} L ${P1[0] - nx * w} ${P1[1] - ny * w} Z`, fill: ESTOP_PLATE }, v.twist);
+  }
 }

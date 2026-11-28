@@ -172,7 +172,15 @@ const isBrk = p => p.t === 'cbk' || p.t === 'cbd' || p.t === 'cbt';   // (a circ
 const isMulti = p => isTglN(p) || p.t === 'cbd' || p.t === 'cbt';   // (the parts with more than two ends that switch: the toggle switches below, and a DPST or 3PST circuit breaker; each run as its poles)
 const isTglN = p => p.t === 'sp2' || p.t === 'xov' || p.t === 'dps' || p.t === 'dpd' || p.t === 'tps';   // (the toggle switches with more than two ends: an SPDT, a crossover, a DPST, a DPDT)
 // (how far a part's body reaches above and below its wire: the toggle switches reach further down than up)
-const bodyUp = p => p.t === 'btn' && p._nb ? NB_UP : p.t === 'dsc' ? PWR_H / 2 : p.t === 'cbk' ? CBK_TOP : p.t === 'cbd' ? CBD_TOP : p.t === 'cbt' ? CBT_TOP : p.t === 'tps' ? TPS_TOP : isTglN(p) ? SP2_TOP : p.t === 'tgl' ? LSW_TOP : BODYH(p.t) / 2, bodyDown = p => p.t === 'btn' && p._nb ? NB_DN : p.t === 'dsc' ? DSC_DOWN : p.t === 'cbk' ? CBK_BOT : p.t === 'cbd' ? CBD_BOT : p.t === 'cbt' ? CBT_BOT : p.t === 'tps' ? TPS_BOT : p.t === 'dpd' ? DPD_BOT : isTglN(p) ? SP2_BOT : p.t === 'tgl' ? TGL_BOT : BODYH(p.t) / 2;   // (toggle switches mirror left to right: Dallas, 21 Nov 2026)
+/* a redesigned pushbutton's body, how far it reaches from its middle each way (l, r, u, d), turned as the part is: an
+   extra contact block of a linked button is the short one, NB_UPC above the wire (Dallas, 28 Nov 2026) */
+const NB_UPC = 46;
+// (an E-stop's mushroom arc over its stem: its top NB_DOME_TOP above the wire, NB_DOME_W out each way, NB_DOME_H deep; the
+// legend plate raised NB_ES_UP above where the NC button's octagon sits, to clear it)
+const NB_DOME_TOP = 28, NB_DOME_W = 15, NB_DOME_H = 10, NB_ES_UP = 4;
+function nbBox(p) { const U = p._nbc ? NB_UPC : NB_UP, D = NB_DN, H = NB_W / 2, r = (p.rot || 0) % 4;
+  return r === 1 ? { l: D, r: U, u: H, d: H } : r === 2 ? { l: H, r: H, u: D, d: U } : r === 3 ? { l: U, r: D, u: H, d: H } : { l: H, r: H, u: U, d: D }; }
+const bodyUp = p => p.t === 'btn' && p._nb ? nbBox(p).u : p.t === 'dsc' ? PWR_H / 2 : p.t === 'cbk' ? CBK_TOP : p.t === 'cbd' ? CBD_TOP : p.t === 'cbt' ? CBT_TOP : p.t === 'tps' ? TPS_TOP : isTglN(p) ? SP2_TOP : p.t === 'tgl' ? LSW_TOP : BODYH(p.t) / 2, bodyDown = p => p.t === 'btn' && p._nb ? nbBox(p).d : p.t === 'dsc' ? DSC_DOWN : p.t === 'cbk' ? CBK_BOT : p.t === 'cbd' ? CBD_BOT : p.t === 'cbt' ? CBT_BOT : p.t === 'tps' ? TPS_BOT : p.t === 'dpd' ? DPD_BOT : isTglN(p) ? SP2_BOT : p.t === 'tgl' ? TGL_BOT : BODYH(p.t) / 2;   // (toggle switches mirror left to right: Dallas, 21 Nov 2026)
 // the room a part takes above and below its middle, and whether two parts' rooms meet (Dallas, 22 Nov 2026: a toggle switch's
 // body reaches far further below its wire than above it, a DPDT's 360 below to 108 above, so its room is counted as it is, not
 // as the most of the two either way, which kept it 360 off parts above it as well)

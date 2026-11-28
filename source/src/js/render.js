@@ -138,8 +138,8 @@ function renderInto(target, V, L) {
   // while running with faults on (Faults tab: Show Fault Badges)
   if (FAULT_BADGES && (editing || FAULTS_ON)) {
     for (const p of parts) if (p.fault && canFault(p)) {   // (on the body's top right corner; on a round or diamond load, at 45° on its edge)
-      const rnd = FAULT_LOADS.includes(p.t) && p.t !== 'mt1', mw = p.t === 'mtr' ? MTR_W / 2 - 4 : p.t === 'mt1' ? MT1_W / 2 - 4 : 0, bw = p._nb ? NB_W / 2 : mw || (isLim(p) ? LSW_W / 2 : p.t === 'sel' ? SEL_BOX / 2 : rnd ? COIL / 2 * .74 : BOX / 2), bh = p._nb ? NB_UP : mw || (isLim(p) ? LSW_TOP : p.t === 'sel' ? SEL_BOX / 2 : rnd ? COIL / 2 * .74 : BOX / 2);
-      faultBadge(vert(p) ? p.x + bh : p.x + bw, vert(p) ? p.y - bw : p.y - bh, B(p.y).g, `Fault: ${PART_FAULTS[p.fault]}`); }
+      const rnd = FAULT_LOADS.includes(p.t) && p.t !== 'mt1', mw = p.t === 'mtr' ? MTR_W / 2 - 4 : p.t === 'mt1' ? MT1_W / 2 - 4 : 0, bw = mw || (isLim(p) ? LSW_W / 2 : p.t === 'sel' ? SEL_BOX / 2 : rnd ? COIL / 2 * .74 : BOX / 2), bh = mw || (isLim(p) ? LSW_TOP : p.t === 'sel' ? SEL_BOX / 2 : rnd ? COIL / 2 * .74 : BOX / 2);
+      faultBadge(p._nb ? p.x + nbBox(p).r : vert(p) ? p.x + bh : p.x + bw, p._nb ? p.y - nbBox(p).u : vert(p) ? p.y - bw : p.y - bh, B(p.y).g, `Fault: ${PART_FAULTS[p.fault]}`); }
     for (const w of wires) if (w.fault) faultBadge((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2, B((w.y1 + w.y2) / 2).g, `Fault: ${WIRE_FAULTS[w.fault]}`);
   }
   if (V === view) { V.overlay = el('g', { 'pointer-events': 'none' }); if (preview) drawPreview(); }
@@ -176,6 +176,8 @@ function fitCaps(V) {
 }
 // the dashed outline round a selected part (a single fuse standing upright: its outline stands upright too, its name beside it)
 function selRect(p) { if (p.t === 'stand') { const { hw, hh } = standBox(p), T = Math.max(hw, ...p.st.map(q => Math.abs(q[0]))), V = Math.max(hh, ...p.st.map(q => Math.abs(q[1]))); return { x: p.x - T - 12, y: p.y - V - 32, width: 2 * T + 24, height: 2 * V + 44 }; }
+  if (p._nb) { const b = nbBox(p), L = Math.max(b.l, vert(p) ? 0 : TERM(p)), R = Math.max(b.r, vert(p) ? 0 : TERM(p)), U = Math.max(b.u, vert(p) ? TERM(p) : 0), D = Math.max(b.d, vert(p) ? TERM(p) : 0);
+    return { x: p.x - L - 12, y: p.y - U - (p._nbc ? 12 : 32), width: L + R + 24, height: U + D + (p._nbc ? 24 : 44) }; }   // (a redesigned pushbutton, turned or not: its body, and its name over it)
   return vert(p) ? { x: p.x - BOX / 2 - 12, y: p.y - TERM(p) - 12, width: BOX + 120, height: 2 * TERM(p) + 24 } : { x: p.x - TERM(p) - 12, y: p.y - bodyUp(p) - 32, width: 2 * TERM(p) + 24, height: bodyUp(p) + bodyDown(p) + 44 }; }
 function drawPreview() {
   view.overlay.innerHTML = '';
@@ -209,6 +211,10 @@ const LINK_STUB = 12;
 // where a link line leaves or meets part p on side s, and which way it heads off from there
 function linkEnd(p, s, m0) {
   const h = BODYH(p.t) / 2, w = (isSolT(p.t) ? SOL_S : WIDE(p.t) ? BODYH(p.t) : p.t === 'sel' ? SEL_BOX : BOX) / 2, edge = p.nc ? 7 : 4;
+  if (p._nb) { const b = nbBox(p);   // (a redesigned pushbutton: its own body, turned or not; over its name, on the drawing that has one)
+    if (s === 't') return [[p.x + (b.r - b.l) / 2, p === m0 && !p._nbc ? p.y - b.u - 32 : p.y - b.u - 4], [0, -1]];
+    if (s === 'b') return [[p.x + (b.r - b.l) / 2, p.y + b.d + 4], [0, 1]];
+    const k = s === 'l' ? -1 : 1, up = vert(p) ? 0 : 17; return [[p.x + k * ((k < 0 ? b.l : b.r) + 4), p.y - up], [k, 0]]; }
   if (s === 't') return [[p.x, p === m0 || p.t === 'lamp' ? p.y - capTop(p) - 16 : p.y - h - edge], [0, -1]];   // (over the caption, on the drawings that have one)
   if (s === 'b') return [[p.x, p.y + h + edge], [0, 1]];
   // the sides: high enough to clear the rung's wire (on a round part, on its edge there)
@@ -233,7 +239,7 @@ function linkRoute([P0, d0], [P1, d1], dx, dy) {
 }
 // (the upright nearest x, clear of every part's body from y0 to y1 but the drawings being linked; null if x itself is clear)
 function aside(x, y0, y1, own) {
-  const body = p => { const h = BODYH(p.t) / 2, w = Math.min(TERM(p) - 8, Math.max(BOX, BODYH(p.t)) / 2); return { x0: p.x - w, x1: p.x + w, y0: p.y - (p._nb ? NB_UP : h), y1: p.y + (p._nb ? NB_DN : h) }; };
+  const body = p => { const h = BODYH(p.t) / 2, w = Math.min(TERM(p) - 8, Math.max(BOX, BODYH(p.t)) / 2); if (p._nb) { const b = nbBox(p); return { x0: p.x - b.l, x1: p.x + b.r, y0: p.y - b.u, y1: p.y + b.d }; } return { x0: p.x - w, x1: p.x + w, y0: p.y - h, y1: p.y + h }; };
   const bs = parts.filter(p => !own.includes(p) && !vert(p)).map(body), clear = X => !bs.some(o => X > o.x0 && X < o.x1 && y1 > o.y0 && y0 < o.y1);
   if (clear(x)) return null;
   for (let k = 1; k <= 8; k++) for (const X of [x + 40 * k, x - 40 * k]) if (X > BAR + 10 && X < W - BAR - 10 && clear(X)) return X;
