@@ -1529,7 +1529,7 @@ function drawNewBtn(p, v, x, y, g) {
   v.sB = el('rect', { x: px2 + r, y: y - 3, width: x + w / 2 - 4.5 - px2 - r, height: 6, fill: rc }, g);
   const by = nc ? y + r + 2 : y - r - 14;   // (the bar, released)
   v.bar = el('g', { filter: 'url(#fShadow)' }, g);
-  v.stem = el('rect', nc ? { x: x - 2, y: y - 14, width: 4, height: by - 3 - (y - 14), rx: 1, fill: rbar } : { x: x - 2, y: by - 12, width: 4, height: 9, rx: 1, fill: rbar }, v.bar);
+  v.stem = el('rect', nc ? { x: x - 2, y: y - 14, width: 4, height: by - (y - 14), rx: 1, fill: rbar } : { x: x - 2, y: by - 12, width: 4, height: 12, rx: 1, fill: rbar }, v.bar);   // (down to the bar's middle, tucked under it: no gap (Dallas, 28 Nov 2026))
   v.blade = el('rect', { x: px1 - 5, y: by - 3, width: 50, height: 6, rx: 3, fill: rbar }, v.bar);
   v.rA = el('circle', { cx: px1, cy: y, r, fill: '#1f1f1f', stroke: rc, 'stroke-width': 3 }, g);
   v.rB = el('circle', { cx: px2, cy: y, r, fill: '#1f1f1f', stroke: rc, 'stroke-width': 3 }, g);
