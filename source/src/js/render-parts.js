@@ -1528,9 +1528,9 @@ function drawNewBtn(p, v, x, y, g) {
   const rc = nc ? (p.color || '#FF0032') : GREY, rbar = nc ? (p.color || '#FF0032') : BLADE_GREY;
   v.sA = el('rect', { x: x - w / 2 + 4.5, y: y - 3, width: px1 - r - (x - w / 2 + 4.5), height: 6, fill: rc }, g);
   v.sB = el('rect', { x: px2 + r, y: y - 3, width: x + w / 2 - 4.5 - px2 - r, height: 6, fill: rc }, g);
-  // (the bar, released: an NC's resting against the rings from below, an NO's 12 above where it rests on them when pressed; only
+  // (the bar, released: an NC's resting against the rings from below, an NO's NB_TRAVEL above where it rests on them when pressed; only
   // touching them, at their outer edge (Dallas, 28 Nov 2026))
-  const ro = r + 1.7, by = nc ? y + ro + 3.5 : y - ro - 3.5 - 12;
+  const ro = r + 1.7, by = nc ? y + ro + 3.5 : y - ro - 3.5 - NB_TRAVEL;
   v.bar = el('g', { filter: 'url(#fShadow)' }, g);
   /* (the stem and the bar as one piece (Dallas, 28 Nov 2026): one outline round both, rounded into each other where they meet, so
      no line between them; shaded like the toggle switch's contact: a dark edge, the bar's gloss from above and the stem's from the

@@ -227,7 +227,7 @@ function paintNewBtn(p, v, x, y) {
   const on = made ? col : GREY, bar = made ? col : BLADE_GREY;
   v.sA.setAttribute('fill', on); v.sB.setAttribute('fill', on); v.rA.setAttribute('stroke', on); v.rB.setAttribute('stroke', on);
   v.stem.setAttribute('fill', bar); v.blade.setAttribute('fill', bar);
-  v.bar.setAttribute('transform', pr ? 'translate(0 12)' : '');
+  v.bar.setAttribute('transform', pr ? `translate(0 ${NB_TRAVEL})` : '');
   v.fill.setAttribute('fill', pr ? mixOk(col, '#000000', .28) : col); v.shine.setAttribute('opacity', pr ? 0 : .28);
   v.text.style.fill = pr ? LIGHT_TEXT : DARK_TEXT;
   v.press.setAttribute('transform', pr ? `translate(${x} ${v.nb.ky}) scale(.87) translate(${-x} ${-v.nb.ky})` : '');

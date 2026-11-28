@@ -3334,7 +3334,7 @@ const DEF_CIRCUIT = `
       if (st(vG.rA, 'stroke') !== GREY || st(vG.rB, 'stroke') !== GREY || st(vG.sA, 'fill') !== GREY || st(vG.blade, 'fill') !== BLADE_GREY) out.push('at rest, START (open) is not grey');
       press('START', true); step(simT + 6); needPaint = true; paint();
       if (!lit_(vG, G.color)) out.push('START pressed: its contact is not lit in its own colour');
-      if (st(vG.bar, 'transform') !== 'translate(0 12)') out.push('START pressed: its bar did not drop');
+      if (st(vG.bar, 'transform') !== 'translate(0 ' + NB_TRAVEL + ')') out.push('START pressed: its bar did not drop');
       if (vG.mvg.querySelector('.mv')) out.push('START pressed: dashes show through it');
       // (stem 6 wide, one piece with the bar, and the bar just touching the rings, not under them (Dallas, 28 Nov 2026))
       const geo = (v, nc, drop) => { const g = v.bar.querySelectorAll('rect'), cy = +st(v.rA, 'cy'), ro = +st(v.rA, 'r') + +st(v.rA, 'stroke-width') / 2, bt = +st(g[0], 'y');
@@ -3342,10 +3342,14 @@ const DEF_CIRCUIT = `
         if (v.stem !== v.blade || v.stem.tagName !== 'path') out.push((nc ? 'STOP' : 'START') + ': the stem and bar are not one shape');
         const gap = nc ? bt - (cy + ro) : (cy - ro) - (bt + 7 + drop);
         if (Math.abs(gap) > .6) out.push((nc ? 'STOP' : 'START') + ': the bar is ' + gap.toFixed(1) + ' off the rings instead of just touching them'); };
-      geo(vG, false, 12); geo(vS, true, 0);
+      geo(vG, false, NB_TRAVEL); geo(vS, true, 0);
       press('START', false); press('STOP', true); step(simT + 3); needPaint = true; paint();
       if (st(vS.blade, 'fill') !== BLADE_GREY || st(vS.rA, 'stroke') !== GREY) out.push('STOP pressed: its contact is still lit');
       if (vS.mvg.querySelector('.mv')) out.push('STOP pressed: dashes show through it');
+      // (the same travel for both, and an NO's stem clear of its cap's square at rest (Dallas, 28 Nov 2026))
+      if (st(vS.bar, 'transform') !== 'translate(0 ' + NB_TRAVEL + ')') out.push('STOP pressed: its bar did not move as far as START\u2019s');
+      const sq = [...vG.bar.parentNode.querySelectorAll('rect')].find(e => +st(e, 'width') === NB_SQ), sqb = +st(sq, 'y') + NB_SQ + 1, stt = +st(vG.bar.querySelectorAll('rect')[1], 'y');
+      if (stt - sqb < 3) out.push('START at rest: its stem is ' + (stt - sqb).toFixed(1) + ' from the button\u2019s square, touching it');
       return out;`));
     out.push(...r);
     // (today's look kept: a button drawn twice, one with a light built in, an E-stop, a turned one)

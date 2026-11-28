@@ -25,7 +25,8 @@ const BOX = 65.8368, BTN_IN = 43.8912, COIL = 82.296, COIL_IN = 60.3504;
    NB_UP above its wire and NB_DN below, NB_W wide (ends 40 out, as before); the NEMA pushbutton contact at the wire (two
    rings, a bar and its stem); above it the round cap in a guard, a rounded square on an NO and an octagon on its base on an
    NC, each guard's top NB_GAP below the body's top */
-const NB_W = BOX + 14, NB_UP = 104, NB_DN = 32, NB_GAP = 11.5, NB_OR = 33, NB_SQ = 56, NB_CAP = 19;
+const NB_W = BOX + 14, NB_UP = 104, NB_DN = 32, NB_GAP = 11.5, NB_OR = 33, NB_SQ = 56, NB_CAP = 19,
+      NB_TRAVEL = 8;   // (how far a pushbutton's bar moves when pressed, the same for NO and NC; short enough that an NO's stem, at rest, clears its cap's square (Dallas, 28 Nov 2026))
 const OFF_WHITE = '#ffffd7', GREY = '#404040';
 const DARK_TEXT = 'rgba(28,28,28,.85)', LIGHT_TEXT = 'rgba(242,242,242,.78)';
 // colours chosen to sit evenly round the colour wheel, so any two currents that meet make a clear, distinct mix
