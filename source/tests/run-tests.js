@@ -3336,6 +3336,13 @@ const DEF_CIRCUIT = `
       if (!lit_(vG, G.color)) out.push('START pressed: its contact is not lit in its own colour');
       if (st(vG.bar, 'transform') !== 'translate(0 12)') out.push('START pressed: its bar did not drop');
       if (vG.mvg.querySelector('.mv')) out.push('START pressed: dashes show through it');
+      // (stem 6 wide, one piece with the bar, and the bar just touching the rings, not under them (Dallas, 28 Nov 2026))
+      const geo = (v, nc, drop) => { const g = v.bar.querySelectorAll('rect'), cy = +st(v.rA, 'cy'), ro = +st(v.rA, 'r') + +st(v.rA, 'stroke-width') / 2, bt = +st(g[0], 'y');
+        if (+st(g[1], 'width') !== 6) out.push((nc ? 'STOP' : 'START') + ': the stem is not 6 wide');
+        if (v.stem !== v.blade || v.stem.tagName !== 'path') out.push((nc ? 'STOP' : 'START') + ': the stem and bar are not one shape');
+        const gap = nc ? bt - (cy + ro) : (cy - ro) - (bt + 7 + drop);
+        if (Math.abs(gap) > .6) out.push((nc ? 'STOP' : 'START') + ': the bar is ' + gap.toFixed(1) + ' off the rings instead of just touching them'); };
+      geo(vG, false, 12); geo(vS, true, 0);
       press('START', false); press('STOP', true); step(simT + 3); needPaint = true; paint();
       if (st(vS.blade, 'fill') !== BLADE_GREY || st(vS.rA, 'stroke') !== GREY) out.push('STOP pressed: its contact is still lit');
       if (vS.mvg.querySelector('.mv')) out.push('STOP pressed: dashes show through it');

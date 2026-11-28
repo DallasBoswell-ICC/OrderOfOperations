@@ -4540,6 +4540,7 @@ const DEFS = `
   <radialGradient id="gEsHeadIn" cx="45%" cy="40%" r="75%"><stop offset="0" stop-color="#d4202e"/><stop offset=".55" stop-color="#a5000f"/><stop offset="1" stop-color="#5a0008"/></radialGradient>
   <radialGradient id="gEsPlate" cx="45%" cy="35%" r="80%"><stop offset="0" stop-color="#ffe866"/><stop offset=".7" stop-color="#ffc800"/><stop offset="1" stop-color="#c99400"/></radialGradient>
   <linearGradient id="gGloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity=".06"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>
+  <linearGradient id="gGlossH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".38" stop-color="#fff" stop-opacity=".32"/><stop offset=".62" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
   <radialGradient id="gFace" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d2d2d2"/></radialGradient>
   <radialGradient id="gDome" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
   <linearGradient id="gWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".35" stop-color="#0b0b0b"/><stop offset="1" stop-color="#161616"/></linearGradient>
@@ -6048,13 +6049,18 @@ function drawNewBtn(p, v, x, y, g) {
   const rc = nc ? (p.color || '#FF0032') : GREY, rbar = nc ? (p.color || '#FF0032') : BLADE_GREY;
   v.sA = el('rect', { x: x - w / 2 + 4.5, y: y - 3, width: px1 - r - (x - w / 2 + 4.5), height: 6, fill: rc }, g);
   v.sB = el('rect', { x: px2 + r, y: y - 3, width: x + w / 2 - 4.5 - px2 - r, height: 6, fill: rc }, g);
-  const by = nc ? y + r + 2 : y - r - 14;   // (the bar, released)
+  // (the bar, released: an NC's resting against the rings from below, an NO's 12 above where it rests on them when pressed; only
+  // touching them, at their outer edge (Dallas, 28 Nov 2026))
+  const ro = r + 1.7, by = nc ? y + ro + 3.5 : y - ro - 3.5 - 12;
   v.bar = el('g', { filter: 'url(#fShadow)' }, g);
-  // (shaded like the toggle switch's contact (Dallas, 28 Nov 2026): a dark edge and the gloss over the stem, the bar and the rings)
-  const stA = nc ? { x: x - 2, y: y - 14, width: 4, height: by - (y - 14), rx: 1 } : { x: x - 2, y: by - 12, width: 4, height: 12, rx: 1 };   // (down to the bar's middle, tucked under it: no gap (Dallas, 28 Nov 2026))
-  v.stem = el('rect', { ...stA, fill: rbar, stroke: 'rgba(0,0,0,.35)', 'stroke-width': .6 }, v.bar); el('rect', { ...stA, fill: 'url(#gGloss)' }, v.bar);
-  const blA = { x: px1 - 5, y: by - 3.5, width: 50, height: 7, rx: 3.5 };
-  v.blade = el('rect', { ...blA, fill: rbar, stroke: 'rgba(0,0,0,.35)', 'stroke-width': .6 }, v.bar); el('rect', { ...blA, fill: 'url(#gGloss)' }, v.bar);
+  /* (the stem and the bar as one piece (Dallas, 28 Nov 2026): one outline round both, rounded into each other where they meet, so
+     no line between them; shaded like the toggle switch's contact: a dark edge, the bar's gloss from above and the stem's from the
+     side, as a rod) */
+  const sw = 3, f = 2.2, st = nc ? y - 14 : by - 12, x0 = px1 - 5, x1 = px1 + 45, bt = by - 3.5, bb = by + 3.5;
+  const tee = `M${x0 + 3.5} ${bt}H${x - sw - f}Q${x - sw} ${bt} ${x - sw} ${bt - f}V${st + 1.2}Q${x - sw} ${st} ${x - sw + 1.2} ${st}H${x + sw - 1.2}Q${x + sw} ${st} ${x + sw} ${st + 1.2}V${bt - f}Q${x + sw} ${bt} ${x + sw + f} ${bt}H${x1 - 3.5}A3.5 3.5 0 0 1 ${x1 - 3.5} ${bb}H${x0 + 3.5}A3.5 3.5 0 0 1 ${x0 + 3.5} ${bt}Z`;
+  v.stem = v.blade = el('path', { d: tee, fill: rbar, stroke: 'rgba(0,0,0,.35)', 'stroke-width': .6, 'stroke-linejoin': 'round' }, v.bar);
+  el('rect', { x: x0, y: bt, width: x1 - x0, height: 7, rx: 3.5, fill: 'url(#gGloss)' }, v.bar);
+  el('rect', { x: x - sw, y: st, width: 2 * sw, height: bt - st - .2, rx: 1.2, fill: 'url(#gGlossH)' }, v.bar);
   v.rA = el('circle', { cx: px1, cy: y, r, fill: '#1f1f1f', stroke: rc, 'stroke-width': 3.4 }, g); el('circle', { cx: px1, cy: y, r, fill: 'none', stroke: 'url(#gGloss)', 'stroke-width': 3.4 }, g);
   v.rB = el('circle', { cx: px2, cy: y, r, fill: '#1f1f1f', stroke: rc, 'stroke-width': 3.4 }, g); el('circle', { cx: px2, cy: y, r, fill: 'none', stroke: 'url(#gGloss)', 'stroke-width': 3.4 }, g);
   v.mvg = el('g', {}, g);   // (the current's dashes through it)
