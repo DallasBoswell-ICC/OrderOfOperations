@@ -1523,14 +1523,16 @@ function setLimit(v, p, pos, cl) {
 function drawNewBtn(p, v, x, y, g) {
   const w = NB_W, top = y - NB_UP, bot = y + NB_DN, COL = p.color || (p.nc ? '#FF0032' : '#00B050'), nc = !!p.nc, px1 = x - 20, px2 = x + 20, r = 6;
   framed('rect', { x: x - w / 2, y: top, width: w, height: bot - top, rx: 15, fill: 'url(#gWell)', stroke: COL, 'stroke-width': 1.8 }, g);
-  v.sA = el('rect', { x: x - w / 2 + 4.5, y: y - 3, width: px1 - r - (x - w / 2 + 4.5), height: 6, fill: GREY }, g);
-  v.sB = el('rect', { x: px2 + r, y: y - 3, width: x + w / 2 - 4.5 - px2 - r, height: 6, fill: GREY }, g);
+  // (at rest, as a contact or switch at rest: an NC made, in the button's colour; an NO open, grey)
+  const rc = nc ? (p.color || '#FF0032') : GREY, rbar = nc ? (p.color || '#FF0032') : BLADE_GREY;
+  v.sA = el('rect', { x: x - w / 2 + 4.5, y: y - 3, width: px1 - r - (x - w / 2 + 4.5), height: 6, fill: rc }, g);
+  v.sB = el('rect', { x: px2 + r, y: y - 3, width: x + w / 2 - 4.5 - px2 - r, height: 6, fill: rc }, g);
   const by = nc ? y + r + 2 : y - r - 14;   // (the bar, released)
   v.bar = el('g', { filter: 'url(#fShadow)' }, g);
-  v.stem = el('rect', nc ? { x: x - 2, y: y - 14, width: 4, height: by - 3 - (y - 14), rx: 1, fill: BLADE_GREY } : { x: x - 2, y: by - 12, width: 4, height: 9, rx: 1, fill: BLADE_GREY }, v.bar);
-  v.blade = el('rect', { x: px1 - 5, y: by - 3, width: 50, height: 6, rx: 3, fill: BLADE_GREY }, v.bar);
-  v.rA = el('circle', { cx: px1, cy: y, r, fill: '#1f1f1f', stroke: GREY, 'stroke-width': 3 }, g);
-  v.rB = el('circle', { cx: px2, cy: y, r, fill: '#1f1f1f', stroke: GREY, 'stroke-width': 3 }, g);
+  v.stem = el('rect', nc ? { x: x - 2, y: y - 14, width: 4, height: by - 3 - (y - 14), rx: 1, fill: rbar } : { x: x - 2, y: by - 12, width: 4, height: 9, rx: 1, fill: rbar }, v.bar);
+  v.blade = el('rect', { x: px1 - 5, y: by - 3, width: 50, height: 6, rx: 3, fill: rbar }, v.bar);
+  v.rA = el('circle', { cx: px1, cy: y, r, fill: '#1f1f1f', stroke: rc, 'stroke-width': 3 }, g);
+  v.rB = el('circle', { cx: px2, cy: y, r, fill: '#1f1f1f', stroke: rc, 'stroke-width': 3 }, g);
   v.mvg = el('g', {}, g);   // (the current's dashes through it)
   const ky = nc ? top + NB_GAP + NB_OR * Math.cos(Math.PI / 8) : top + NB_GAP + NB_SQ / 2, R = NB_CAP;
   if (nc) el('polygon', { points: [0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = (k * 45 + 22.5) * Math.PI / 180; return `${(x + NB_OR * Math.cos(a)).toFixed(2)},${(ky + NB_OR * Math.sin(a)).toFixed(2)}`; }).join(' '), fill: '#1a1a1a', stroke: COL, 'stroke-width': 2, 'stroke-linejoin': 'round', filter: 'url(#fShadow)' }, g);

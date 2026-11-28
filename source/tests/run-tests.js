@@ -3310,7 +3310,7 @@ const DEF_CIRCUIT = `
       return out;`));
   });
 
-  await check('Pushbutton redesign (Dallas, 27 Nov 2026), plain buttons: a NEMA contact in a body 104 above the wire and 32 below, the cap above it in a rounded square (NO) or an octagon on its base (NC); the rings in the colour at each end (both sides of an open START lit), the bar in the current once made, down 12 when pressed, with dashes across it; a button drawn twice, with a light, an E-stop or turned keeps today’s look; two buttons 160 apart still fit', async page => {
+  await check('Pushbutton redesign (Dallas, 27 Nov 2026), plain buttons: a NEMA contact in a body 104 above the wire and 32 below, the cap above it in a rounded square (NO) or an octagon on its base (NC); the contact lit in the button\u2019s own colour when made and grey when open, like a contact or switch, with no current shown through it, the bar down 12 when pressed; a button drawn twice, with a light, an E-stop or turned keeps today’s look; two buttons 160 apart still fit', async page => {
     const d = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'residential_panel_2.json'), 'utf8');
     await page.evaluate(d => { useCircuit(readCircuit(JSON.parse(d)), ''); }, d);
     const out = [];
@@ -3328,16 +3328,17 @@ const DEF_CIRCUIT = `
       const out = [], S = parts.find(p => p.L === 'STOP'), G = parts.find(p => p.L === 'START'), vS = view.parts.get(S.id), vG = view.parts.get(G.id);
       const st = (e, a) => e.getAttribute(a);
       step(15); needPaint = true; paint();
-      if (st(vG.rA, 'stroke') === GREY || st(vG.rB, 'stroke') === GREY) out.push('at rest, START’s rings are not both lit (hot one side, the neutral back through CR1 the other): ' + st(vG.rA, 'stroke') + ' ' + st(vG.rB, 'stroke'));
-      if (st(vG.blade, 'fill') !== BLADE_GREY) out.push('START’s bar is coloured while open');
-      if (st(vS.blade, 'fill') === BLADE_GREY) out.push('STOP (closed) has a grey bar');
+      // (the contact lights like a contact's or a switch's (Dallas, 28 Nov 2026): made, in the button's own colour; open, grey; no current through it)
+      const lit_ = (v, c) => [st(v.rA, 'stroke'), st(v.rB, 'stroke'), st(v.sA, 'fill'), st(v.sB, 'fill'), st(v.blade, 'fill'), st(v.stem, 'fill')].every(x => x === c);
+      if (!lit_(vS, S.color)) out.push('at rest, STOP (made) is not lit in its own colour');
+      if (st(vG.rA, 'stroke') !== GREY || st(vG.rB, 'stroke') !== GREY || st(vG.sA, 'fill') !== GREY || st(vG.blade, 'fill') !== BLADE_GREY) out.push('at rest, START (open) is not grey');
       press('START', true); step(simT + 6); needPaint = true; paint();
-      if (st(vG.blade, 'fill') === BLADE_GREY) out.push('START pressed: its bar is still grey');
+      if (!lit_(vG, G.color)) out.push('START pressed: its contact is not lit in its own colour');
       if (st(vG.bar, 'transform') !== 'translate(0 12)') out.push('START pressed: its bar did not drop');
-      if (!vG.mvg.querySelector('.mv')) out.push('START pressed: no dashes across it');
+      if (vG.mvg.querySelector('.mv')) out.push('START pressed: dashes show through it');
       press('START', false); press('STOP', true); step(simT + 3); needPaint = true; paint();
-      if (st(vS.blade, 'fill') !== BLADE_GREY) out.push('STOP pressed: its bar is still coloured');
-      if (vS.mvg.querySelector('.mv')) out.push('STOP pressed: dashes still across it');
+      if (st(vS.blade, 'fill') !== BLADE_GREY || st(vS.rA, 'stroke') !== GREY) out.push('STOP pressed: its contact is still lit');
+      if (vS.mvg.querySelector('.mv')) out.push('STOP pressed: dashes show through it');
       return out;`));
     out.push(...r);
     // (today's look kept: a button drawn twice, one with a light built in, an E-stop, a turned one)
