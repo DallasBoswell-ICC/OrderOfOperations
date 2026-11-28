@@ -6050,10 +6050,13 @@ function drawNewBtn(p, v, x, y, g) {
   v.sB = el('rect', { x: px2 + r, y: y - 3, width: x + w / 2 - 4.5 - px2 - r, height: 6, fill: rc }, g);
   const by = nc ? y + r + 2 : y - r - 14;   // (the bar, released)
   v.bar = el('g', { filter: 'url(#fShadow)' }, g);
-  v.stem = el('rect', nc ? { x: x - 2, y: y - 14, width: 4, height: by - (y - 14), rx: 1, fill: rbar } : { x: x - 2, y: by - 12, width: 4, height: 12, rx: 1, fill: rbar }, v.bar);   // (down to the bar's middle, tucked under it: no gap (Dallas, 28 Nov 2026))
-  v.blade = el('rect', { x: px1 - 5, y: by - 3, width: 50, height: 6, rx: 3, fill: rbar }, v.bar);
-  v.rA = el('circle', { cx: px1, cy: y, r, fill: '#1f1f1f', stroke: rc, 'stroke-width': 3 }, g);
-  v.rB = el('circle', { cx: px2, cy: y, r, fill: '#1f1f1f', stroke: rc, 'stroke-width': 3 }, g);
+  // (shaded like the toggle switch's contact (Dallas, 28 Nov 2026): a dark edge and the gloss over the stem, the bar and the rings)
+  const stA = nc ? { x: x - 2, y: y - 14, width: 4, height: by - (y - 14), rx: 1 } : { x: x - 2, y: by - 12, width: 4, height: 12, rx: 1 };   // (down to the bar's middle, tucked under it: no gap (Dallas, 28 Nov 2026))
+  v.stem = el('rect', { ...stA, fill: rbar, stroke: 'rgba(0,0,0,.35)', 'stroke-width': .6 }, v.bar); el('rect', { ...stA, fill: 'url(#gGloss)' }, v.bar);
+  const blA = { x: px1 - 5, y: by - 3.5, width: 50, height: 7, rx: 3.5 };
+  v.blade = el('rect', { ...blA, fill: rbar, stroke: 'rgba(0,0,0,.35)', 'stroke-width': .6 }, v.bar); el('rect', { ...blA, fill: 'url(#gGloss)' }, v.bar);
+  v.rA = el('circle', { cx: px1, cy: y, r, fill: '#1f1f1f', stroke: rc, 'stroke-width': 3.4 }, g); el('circle', { cx: px1, cy: y, r, fill: 'none', stroke: 'url(#gGloss)', 'stroke-width': 3.4 }, g);
+  v.rB = el('circle', { cx: px2, cy: y, r, fill: '#1f1f1f', stroke: rc, 'stroke-width': 3.4 }, g); el('circle', { cx: px2, cy: y, r, fill: 'none', stroke: 'url(#gGloss)', 'stroke-width': 3.4 }, g);
   v.mvg = el('g', {}, g);   // (the current's dashes through it)
   const ky = nc ? top + NB_GAP + NB_OR * Math.cos(Math.PI / 8) : top + NB_GAP + NB_SQ / 2, R = NB_CAP;
   if (nc) el('polygon', { points: [0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = (k * 45 + 22.5) * Math.PI / 180; return `${(x + NB_OR * Math.cos(a)).toFixed(2)},${(ky + NB_OR * Math.sin(a)).toFixed(2)}`; }).join(' '), fill: '#1a1a1a', stroke: COL, 'stroke-width': 2, 'stroke-linejoin': 'round', filter: 'url(#fShadow)' }, g);
