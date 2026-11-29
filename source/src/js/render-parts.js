@@ -122,7 +122,7 @@ const LAMP_FADE = 0.2;
 const litOf = q => { const on = !!coilOn[q.id], f = q._chg == null ? 1 : clamp01((simT - q._chg) / LAMP_FADE); return (on ? f : 1 - f) * Math.min(1, (q._sh ?? 1) / ratedShare(q)) ** 2; };   // (as bright as its power: on half the voltage, a quarter)
 const filament = (x, y, s, g, w) => el('path', { d: `M ${x - s} ${y - s} L ${x + s} ${y + s} M ${x + s} ${y - s} L ${x - s} ${y + s}`, 'stroke-width': w, 'stroke-linecap': 'round', fill: 'none', stroke: 'rgba(30,30,30,.55)' }, g);
 // how far above a part's middle its name is written (clear of the badges on its top corners)
-const capTop = p => p.t === 'btn' && p._nb ? nbBox(p).u + 11 : p.t === 'stand' ? standBox(p).hh + 11 : (p.t === 'lsw' ? LSW_TOP + 42 + 13.3 + 28 + 4 : p.t === 'tsw' ? LSW_TOP + 2 : p.t === 'psw' ? PSW_UP + 2 : p.t === 'fsw' ? FSW_UP + 2 : p.t === 'flt' ? FLT_UP + 2 : p.t === 'tgl' ? LSW_TOP + 2 : isTglN(p) || isBrk(p) ? bodyUp(p) + 2 : p.t === 'dsc' ? PWR_H / 2 + 2 : p.t === 'xfm' ? XFM_H / 2 + 2 : p.t === 'olc' || p.t === 'fu1' ? CON_H / 2 + 1 : p.t === 'con' ? CON_H / 2 + 1 : isSolT(p.t) ? SOL_S / 2 + 2 : p.t === 'lamp' ? BODYH(p.t) / 2 + 2 : BODYH(p.t) / 2 + (p.t === 'btn' && p.nc ? 3 : 0)) + 11;
+const capTop = p => (p.t === 'btn' || p.t === 'sel') && p._nb ? nbBox(p).u + 11 : p.t === 'stand' ? standBox(p).hh + 11 : (p.t === 'lsw' ? LSW_TOP + 42 + 13.3 + 28 + 4 : p.t === 'tsw' ? LSW_TOP + 2 : p.t === 'psw' ? PSW_UP + 2 : p.t === 'fsw' ? FSW_UP + 2 : p.t === 'flt' ? FLT_UP + 2 : p.t === 'tgl' ? LSW_TOP + 2 : isTglN(p) || isBrk(p) ? bodyUp(p) + 2 : p.t === 'dsc' ? PWR_H / 2 + 2 : p.t === 'xfm' ? XFM_H / 2 + 2 : p.t === 'olc' || p.t === 'fu1' ? CON_H / 2 + 1 : p.t === 'con' ? CON_H / 2 + 1 : isSolT(p.t) ? SOL_S / 2 + 2 : p.t === 'lamp' ? BODYH(p.t) / 2 + 2 : BODYH(p.t) / 2 + (p.t === 'btn' && p.nc ? 3 : 0)) + 11;
 /* Every part's body has a coloured edge and, round that, a dark bezel in the colour of its well (BEZEL wide): body,
    coloured edge, dark bezel. framed draws the bezel (a wide dark stroke along the same outline, under the body), then
    the body itself. */
@@ -481,6 +481,7 @@ function setReadout(v, p, n, on) {
    has the knob and a coloured handle; the others (its other contact blocks) only a hollow outline of the handle. */
 const SEL_KNOB = 12, SEL_R = 33;   // the knob sits a little below the middle; the numbers round it at this radius
 function drawSelector(p, g, x, y, v) {
+  if (parts.includes(p)) return drawNewSel(p, g, x, y, v);   // (on the circuit, the new design (Dallas, 29 Nov 2026); on the Operator Station, today's)
   const S = SEL_BOX, kx = x, ky = y + SEL_KNOB;
   v.sec = mainSel(p.L) !== p && parts.includes(p);
   framed('rect', { x: x - S / 2, y: y - S / 2, width: S, height: S, rx: S * .1667, fill: v.sec ? '#1c1c1c' : 'url(#gWell)', stroke: p.color, 'stroke-width': 1.8 }, g);
@@ -500,17 +501,65 @@ function drawSelector(p, g, x, y, v) {
   }
   setSelector(v, p, editing ? (p.pos || 0) : selPos(p.L), null);
 }
+/* the selector switch in the pushbuttons' new design (Dallas, 29 Nov 2026): the body, the NEMA selector contact (Dallas's
+   symbol: the bar over the rings, a stem up to the operator) made, down on the rings in the switch's colour, in the positions
+   this drawing is closed in, and open, up and grey, in the others; above it the knob with its bar handle and the positions
+   round it. Its other drawings (option B) are short contact blocks (NB_UPS), the positions in a row along the top, the one
+   it is turned to in its colour and those it is closed in underlined. */
+function nemaContact(v, x, y, g, COL) {
+  const px1 = x - 20, px2 = x + 20, r = 6, w = NB_W, ro = r + 1.7, by = y - ro - 3.5 - NB_TRAVEL;
+  v.sA = el('rect', { x: x - w / 2 + 4.5, y: y - 3, width: px1 - r - (x - w / 2 + 4.5), height: 6, fill: GREY }, g);
+  v.sB = el('rect', { x: px2 + r, y: y - 3, width: x + w / 2 - 4.5 - px2 - r, height: 6, fill: GREY }, g);
+  v.bar = el('g', { filter: 'url(#fShadow)' }, g);
+  const sw = 3, f = 2.2, st = by - 12, x0 = px1 - 5, x1 = px1 + 45, bt = by - 3.5, bb = by + 3.5;
+  const tee = `M${x0 + 3.5} ${bt}H${x - sw - f}Q${x - sw} ${bt} ${x - sw} ${bt - f}V${st + 1.2}Q${x - sw} ${st} ${x - sw + 1.2} ${st}H${x + sw - 1.2}Q${x + sw} ${st} ${x + sw} ${st + 1.2}V${bt - f}Q${x + sw} ${bt} ${x + sw + f} ${bt}H${x1 - 3.5}A3.5 3.5 0 0 1 ${x1 - 3.5} ${bb}H${x0 + 3.5}A3.5 3.5 0 0 1 ${x0 + 3.5} ${bt}Z`;
+  v.stem = el('path', { d: tee, fill: BLADE_GREY, stroke: 'rgba(0,0,0,.35)', 'stroke-width': .6, 'stroke-linejoin': 'round' }, v.bar);
+  el('rect', { x: x0, y: bt, width: x1 - x0, height: 7, rx: 3.5, fill: 'url(#gGloss)' }, v.bar);
+  el('rect', { x: x - sw, y: st, width: 2 * sw, height: bt - st - .2, rx: 1.2, fill: 'url(#gGlossH)' }, v.bar);
+  v.rA = el('circle', { cx: px1, cy: y, r, fill: '#1f1f1f', stroke: GREY, 'stroke-width': 3.4 }, g); el('circle', { cx: px1, cy: y, r, fill: 'none', stroke: 'url(#gGloss)', 'stroke-width': 3.4 }, g);
+  v.rB = el('circle', { cx: px2, cy: y, r, fill: '#1f1f1f', stroke: GREY, 'stroke-width': 3.4 }, g); el('circle', { cx: px2, cy: y, r, fill: 'none', stroke: 'url(#gGloss)', 'stroke-width': 3.4 }, g);
+  v.setMade = (made, col) => { const c = made ? col : GREY; for (const e of [v.sA, v.sB]) e.setAttribute('fill', c); for (const e of [v.rA, v.rB]) e.setAttribute('stroke', c);
+    v.stem.setAttribute('fill', made ? col : BLADE_GREY); v.bar.setAttribute('transform', made ? `translate(0 ${NB_TRAVEL})` : ''); };
+}
+function drawNewSel(p, g, x, y, v) {
+  const sec = mainSel(p.L) !== p, cmp = sec, COL = p.color, w = NB_W;
+  v.sec = sec; v.nsel = true; p._nb = true; if (cmp) p._nbc = true; else delete p._nbc;
+  const top = y - (cmp ? NB_UPS : NB_UP), bot = y + NB_DN;
+  framed('rect', { x: x - w / 2, y: top, width: w, height: bot - top, rx: 15, fill: 'url(#gWell)', stroke: COL, 'stroke-width': 1.8 }, g);
+  nemaContact(v, x, y, g, COL);
+  v.marks = el('g', {}, g);
+  if (cmp) { v.row = { y: top + 13, top }; v.handle = null; v.kx = x; v.ky = top; setSelector(v, p, editing ? (p.pos || 0) : selPos(p.L), null); return; }
+  const kx = x, ky = y - 56; v.kx = kx; v.ky = ky;
+  {
+    el('circle', { cx: kx, cy: ky, r: 15, fill: 'url(#gKnob)', stroke: '#1d2733', 'stroke-width': 1.2, filter: 'url(#fShadow)' }, g);
+    v.handle = el('g', {}, g);
+    el('rect', { x: kx - 5, y: ky - 16, width: 10, height: 32, rx: 5, fill: COL, stroke: '#1d2733', 'stroke-width': 1.1 }, v.handle);
+    el('rect', { x: kx - 5, y: ky - 16, width: 10, height: 32, rx: 5, fill: 'url(#gGloss)' }, v.handle);
+    el('line', { x1: kx, y1: ky - 12.5, x2: kx, y2: ky - 6, stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round', opacity: .85 }, v.handle);
+  }
+  setSelector(v, p, editing ? (p.pos || 0) : selPos(p.L), null);
+}
 // the handle's angle (deg) and the numbers, for position pos (or partway between, while it turns)
 function setSelector(v, p, pos, ang) {
   const A = SEL_ANG[selN(p)], a = ang === null ? A[pos] : ang;
-  v.handle.setAttribute('transform', `rotate(${a.toFixed(2)} ${v.kx} ${v.ky})`);
+  if (v.handle) v.handle.setAttribute('transform', `rotate(${a.toFixed(2)} ${v.kx} ${v.ky})`);
+  if (v.setMade) v.setMade((p.closedIn || []).includes(pos), p.color);
   const key = pos + '|' + (p.closedIn || []).join() + '|' + (p.names || []).join();
   if (v.marksKey === key) return; v.marksKey = key;
   v.marks.innerHTML = '';
+  if (v.row) {   // (a short contact block: the positions in a row along its top)
+    const n = selN(p), span = NB_W - 14;
+    for (let i = 0; i < n; i++) { const named = p.names && p.names[i], fs = named ? 6.5 : 10, mx = v.kx - span / 2 + span * (i + .5) / n, my = v.row.y, on = (p.closedIn || []).includes(i);
+      const txt = el('text', { x: mx, y: my + fs * .36, 'text-anchor': 'middle', 'font-weight': 800, 'font-size': fs, fill: i === pos ? p.color : '#6a6a6a' }, v.marks);
+      txt.textContent = named || String(i + 1); if (on) txt.dataset.closed = '1';
+      el('rect', { x: mx - span / n / 2, y: my - fs * .5 - 3, width: span / n, height: fs + 6, fill: 'transparent', 'data-pos': i, style: editing ? '' : 'cursor:pointer' }, v.marks);
+      if (on) { const hw = named ? named.length * fs * .33 : 3.6, uy = my + fs * .36 + 3; el('line', { x1: mx - hw, y1: uy, x2: mx + hw, y2: uy, stroke: '#dcdcdc', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, v.marks); } }
+    return;
+  }
   A.forEach((d, i) => {
     const t = d * Math.PI / 180, named = p.names && p.names[i], fs = named ? 7 : 11, w = named ? named.length * fs * .66 : fs * .62;
     let mx = v.kx + SEL_R * Math.sin(t); const my = v.ky - SEL_R * Math.cos(t), on = (p.closedIn || []).includes(i);
-    const lim = SEL_BOX / 2 - 5 - w / 2; mx = Math.max(v.kx - lim, Math.min(v.kx + lim, mx));   // (names kept clear of the border)
+    const lim = (v.nsel ? NB_W : SEL_BOX) / 2 - 5 - w / 2; mx = Math.max(v.kx - lim, Math.min(v.kx + lim, mx));   // (names kept clear of the border)
     const txt = el('text', { x: mx, y: my + fs * .36, 'text-anchor': 'middle', 'font-weight': 800, 'font-size': fs, fill: i === pos ? p.color : '#6a6a6a' }, v.marks);
     txt.textContent = named || String(i + 1); if (on) txt.dataset.closed = '1';
     el('rect', { x: mx - w / 2 - 4, y: my - fs * .5 - 3, width: w + 8, height: fs + 6, fill: 'transparent', 'data-pos': i, style: editing ? '' : 'cursor:pointer' }, v.marks);   // (pressing a position's name turns the switch straight to it)

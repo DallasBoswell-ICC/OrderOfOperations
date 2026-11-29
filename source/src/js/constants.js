@@ -174,19 +174,19 @@ const isTglN = p => p.t === 'sp2' || p.t === 'xov' || p.t === 'dps' || p.t === '
 // (how far a part's body reaches above and below its wire: the toggle switches reach further down than up)
 /* a redesigned pushbutton's body, how far it reaches from its middle each way (l, r, u, d), turned as the part is: an
    extra contact block of a linked button is the short one, NB_UPC above the wire (Dallas, 28 Nov 2026) */
-const NB_UPC = 46;
+const NB_UPC = 46, NB_UPS = 58;   // (NB_UPS: a selector switch's short block, with its row of positions)
 // (an E-stop's mushroom arc over its stem: its top NB_DOME_TOP above the wire, NB_DOME_W out each way, NB_DOME_H deep; the
 // legend plate raised NB_ES_UP above where the NC button's octagon sits, to clear it)
 const NB_DOME_TOP = 28, NB_DOME_W = 15, NB_DOME_H = 10, NB_ES_UP = 4;
-function nbBox(p) { const U = p._nbc ? NB_UPC : NB_UP, D = NB_DN, H = NB_W / 2, r = (p.rot || 0) % 4;
+function nbBox(p) { const U = p._nbc ? (p.t === 'sel' ? NB_UPS : NB_UPC) : NB_UP, D = NB_DN, H = NB_W / 2, r = (p.rot || 0) % 4;
   return r === 1 ? { l: D, r: U, u: H, d: H } : r === 2 ? { l: H, r: H, u: D, d: U } : r === 3 ? { l: U, r: D, u: H, d: H } : { l: H, r: H, u: U, d: D }; }
-const bodyUp = p => p.t === 'btn' && p._nb ? nbBox(p).u : p.t === 'dsc' ? PWR_H / 2 : p.t === 'cbk' ? CBK_TOP : p.t === 'cbd' ? CBD_TOP : p.t === 'cbt' ? CBT_TOP : p.t === 'tps' ? TPS_TOP : isTglN(p) ? SP2_TOP : p.t === 'tgl' ? LSW_TOP : BODYH(p.t) / 2, bodyDown = p => p.t === 'btn' && p._nb ? nbBox(p).d : p.t === 'dsc' ? DSC_DOWN : p.t === 'cbk' ? CBK_BOT : p.t === 'cbd' ? CBD_BOT : p.t === 'cbt' ? CBT_BOT : p.t === 'tps' ? TPS_BOT : p.t === 'dpd' ? DPD_BOT : isTglN(p) ? SP2_BOT : p.t === 'tgl' ? TGL_BOT : BODYH(p.t) / 2;   // (toggle switches mirror left to right: Dallas, 21 Nov 2026)
+const bodyUp = p => (p.t === 'btn' || p.t === 'sel') && p._nb ? nbBox(p).u : p.t === 'dsc' ? PWR_H / 2 : p.t === 'cbk' ? CBK_TOP : p.t === 'cbd' ? CBD_TOP : p.t === 'cbt' ? CBT_TOP : p.t === 'tps' ? TPS_TOP : isTglN(p) ? SP2_TOP : p.t === 'tgl' ? LSW_TOP : BODYH(p.t) / 2, bodyDown = p => (p.t === 'btn' || p.t === 'sel') && p._nb ? nbBox(p).d : p.t === 'dsc' ? DSC_DOWN : p.t === 'cbk' ? CBK_BOT : p.t === 'cbd' ? CBD_BOT : p.t === 'cbt' ? CBT_BOT : p.t === 'tps' ? TPS_BOT : p.t === 'dpd' ? DPD_BOT : isTglN(p) ? SP2_BOT : p.t === 'tgl' ? TGL_BOT : BODYH(p.t) / 2;   // (toggle switches mirror left to right: Dallas, 21 Nov 2026)
 // the room a part takes above and below its middle, and whether two parts' rooms meet (Dallas, 22 Nov 2026: a toggle switch's
 // body reaches far further below its wire than above it, a DPDT's 360 below to 108 above, so its room is counted as it is, not
 // as the most of the two either way, which kept it 360 off parts above it as well)
 const isTglT = t => t === 'tgl' || t === 'sp2' || t === 'xov' || t === 'dps' || t === 'tps' || t === 'dpd' || t === 'cbk' || t === 'cbd' || t === 'cbt';
-const roomUp = t => isTglT(t) ? bodyUp({ t }) + 20 : t === 'dsc' ? PWR_H / 2 + 20 : t === 'btn' ? NB_UP : halfH(t),   // (a pushbutton: room for the redesigned body, whichever kind; like other parts', not its name)   // (and room for its name over it)
-      roomDown = t => isTglT(t) ? bodyDown({ t }) : t === 'dsc' ? DSC_DOWN : t === 'btn' ? Math.max(NB_DN, halfH(t)) : halfH(t);
+const roomUp = t => isTglT(t) ? bodyUp({ t }) + 20 : t === 'dsc' ? PWR_H / 2 + 20 : t === 'btn' || t === 'sel' ? NB_UP : halfH(t),   // (a pushbutton: room for the redesigned body, whichever kind; like other parts', not its name)   // (and room for its name over it)
+      roomDown = t => isTglT(t) ? bodyDown({ t }) : t === 'dsc' ? DSC_DOWN : t === 'btn' || t === 'sel' ? Math.max(NB_DN, halfH(t)) : halfH(t);
 const vClash = (ta, ya, tb, yb) => ya - roomUp(ta) < yb + roomDown(tb) && yb - roomUp(tb) < ya + roomDown(ta);
 const turns = p => turns7(p) || twoEnded(p), vert = p => (p.t === 'fu1' || twoEnded(p)) && !!((p.rot || 0) & 1);
 /* Three-phase power: an L1, L2 or L3 phase box (p.L '1', '2' or '3'), built like a supply box, every connection point

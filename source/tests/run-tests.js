@@ -1178,8 +1178,13 @@ const DEF_CIRCUIT = `
     if (links !== 2) out.push('dashed lines joining the three drawings of the switch: ' + links + ', expected 2');
     // the names and numbers stay inside the body, clear of the knob and handle
     const clear = await page.evaluate(() => { const bad = []; for (const p of parts.filter(p => p.t === 'sel')) { const v = view.parts.get(p.id);
-      for (const t of v.marks.querySelectorAll('text')) { const b = t.getBBox(); if (b.x < p.x - SEL_BOX / 2 + 2 || b.x + b.width > p.x + SEL_BOX / 2 - 2 || b.y < p.y - SEL_BOX / 2 + 2) bad.push(t.textContent + ' outside');
-        const cx = Math.max(b.x, Math.min(v.kx, b.x + b.width)), cy = Math.max(b.y, Math.min(v.ky, b.y + b.height)); if (Math.hypot(cx - v.kx, cy - v.ky) < 17) bad.push(t.textContent + ' on the knob'); } } return bad; });
+      for (const t of v.marks.querySelectorAll('text')) { const b = t.getBBox(); if (b.x < p.x - NB_W / 2 + 2 || b.x + b.width > p.x + NB_W / 2 - 2 || b.y < p.y - bodyUp(p) + 2) bad.push(t.textContent + ' outside');
+        if (!v.handle) continue; const cx = Math.max(b.x, Math.min(v.kx, b.x + b.width)), cy = Math.max(b.y, Math.min(v.ky, b.y + b.height)); if (Math.hypot(cx - v.kx, cy - v.ky) < 17) bad.push(t.textContent + ' on the knob'); } } return bad; });
+    if (clear.length) out.push('position names touching: ' + clear.join(', '));
+    // (the new design (Dallas, 29 Nov 2026, option B): the first drawing has the knob; the others are short contact blocks with the
+    // positions in a row; each drawing's NEMA contact is made only in the positions it is closed in)
+    const look = await page.evaluate(() => parts.filter(p => p.t === 'sel').map(p => { const v = view.parts.get(p.id); return [!!v.handle, bodyUp(p), v.rA.getAttribute('stroke') === p.color ? 'made' : 'open'].join(':'); }).join());
+    if (look !== 'true:104:open,false:58:open,false:58:made') out.push('the drawings (knob, height, contact in OFF): ' + look);
     if (clear.length) out.push('position names touching: ' + clear.join(', '));
     const saved = await page.evaluate(() => JSON.stringify(circuitData()));
     await page.click('#tab-run');
@@ -1189,14 +1194,17 @@ const DEF_CIRCUIT = `
     // press the left half of the middle drawing: the whole switch turns left, to HAND
     await page.mouse.click(...await scr(page, 185, 330)); await settle();
     if (await on() !== '100') out.push('turned to HAND: lights ' + await on() + ', expected 100');
-    const ang = await page.evaluate(() => (paint(), parts).filter(p => p.t === 'sel').map(p => view.parts.get(p.id).handle.getAttribute('transform').match(/rotate\(([-\d.]+)/)[1]).join());
-    if (ang !== '-45.00,-45.00,-45.00') out.push('handles after turning to HAND: ' + ang);
+    const ang = await page.evaluate(() => (paint(), parts).filter(p => p.t === 'sel' && view.parts.get(p.id).handle).map(p => view.parts.get(p.id).handle.getAttribute('transform').match(/rotate\(([-\d.]+)/)[1]).join());
+    if (ang !== '-45.00') out.push('the handle after turning to HAND: ' + ang);
+    const made = await page.evaluate(() => parts.filter(p => p.t === 'sel').map(p => view.parts.get(p.id).rA.getAttribute('stroke') === p.color ? 1 : 0).join(''));
+    if (made !== '100') out.push('contacts made in HAND: ' + made + ', expected 100');
     await page.mouse.click(...await scr(page, 185, 170)); await settle();   // (already all the way left)
     if (await on() !== '100') out.push('turning past the end changed it: ' + await on());
     await page.mouse.click(...await scr(page, 215, 490)); await page.mouse.click(...await scr(page, 215, 490)); await settle();
     if (await on() !== '011') out.push('turned to AUTO: lights ' + await on() + ', expected 011');
     // pressing a position's name turns it straight there (from AUTO to HAND, past OFF)
-    await page.mouse.click(...await scr(page, 177, 149)); await settle();
+    const hand = await page.evaluate(() => { const t = [...view.parts.get(mainSel('S').id).marks.querySelectorAll('text')].find(t => t.textContent === 'HAND'), b = t.getBBox(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+    await page.mouse.click(...await scr(page, ...hand)); await settle();
     if (await on() !== '100') out.push('pressing HAND while in AUTO: lights ' + await on() + ', expected 100');
     await page.click('#tab-edit'); await page.waitForTimeout(40);
     await page.evaluate(async c => useCircuit(await decodeCircuit(c), ''), await page.evaluate(async s => 'OO0.' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), saved));
