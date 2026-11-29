@@ -269,7 +269,7 @@ function drawPart(p, g, x, y, chan, onStation) {
       el('path', { d: P([[bx - gB * .8, by + gH * .86], [bx + gB * .8, by + gH * .86], [bx + gB * .35, by + gH * .45], [bx - gB * .35, by + gH * .45]]), fill: '#d8d8d8' }, g);
     }
   } else if (p.t === 'sel') {
-    drawSelector(p, g, x, y, v);
+    drawSelector(p, g, x, y, v, onStation);
   } else if (p.t === 'lsw') {
     drawLimit(p, g, x, y, v);
   } else if (p.t === 'tsw') {
@@ -480,8 +480,8 @@ function setReadout(v, p, n, on) {
    colour (the others grey), and a line under each position this drawing is closed in. The first drawing of a switch
    has the knob and a coloured handle; the others (its other contact blocks) only a hollow outline of the handle. */
 const SEL_KNOB = 12, SEL_R = 33;   // the knob sits a little below the middle; the numbers round it at this radius
-function drawSelector(p, g, x, y, v) {
-  if (parts.includes(p)) return drawNewSel(p, g, x, y, v);   // (on the circuit, the new design (Dallas, 29 Nov 2026); on the Operator Station, today's)
+function drawSelector(p, g, x, y, v, onStation) {
+  if (!onStation && parts.includes(p)) return drawNewSel(p, g, x, y, v);   // (on the circuit, the new design (Dallas, 29 Nov 2026); on the Operator Station, today's)
   const S = SEL_BOX, kx = x, ky = y + SEL_KNOB;
   v.sec = mainSel(p.L) !== p && parts.includes(p);
   framed('rect', { x: x - S / 2, y: y - S / 2, width: S, height: S, rx: S * .1667, fill: v.sec ? '#1c1c1c' : 'url(#gWell)', stroke: p.color, 'stroke-width': 1.8 }, g);

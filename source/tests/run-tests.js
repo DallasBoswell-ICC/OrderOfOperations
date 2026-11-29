@@ -1367,6 +1367,9 @@ const DEF_CIRCUIT = `
     const plates = await page.$$eval('#st-grid .st-plate', es => es.map(e => e.textContent).join(','));
     if (plates !== 'START,HAND/OFF/AUTO,B') out.push('station operators: ' + plates + ' (expected START,HAND/OFF/AUTO,B: each once, top of the ladder first)');
     const g = await page.$$('#st-grid g.dev');
+    // (on the station every operator keeps its station look, the same size: the selector too, not the circuit's new tall body (Dallas, 29 Nov 2026))
+    const tall = await page.$$eval('#st-grid g.dev', es => es.map(e => e.getBBox().height).filter(h => h > 100).map(h => h.toFixed(0)));
+    if (tall.length) out.push('operators on the station too tall (the circuit\u2019s design drawn there?): ' + tall.join());
     // momentary A: pressed on the station, it is pressed in the circuit (both drawings), and X picks up
     await g[0].click(); await page.waitForTimeout(50);
     const r = await page.evaluate(() => ({ down: !!down.A, caps: parts.filter(p => p.L === 'A').map(p => { const v = view.parts.get(p.id); return (v.bar || v.press).getAttribute('transform') ? 'in' : 'out'; }) }));
