@@ -132,14 +132,18 @@ function drawSheet(s, k, A) {
   }
   // rung numbers, left of L1; cross-references, right of L2
   const rL1 = rails.find(r => r.label === 'L1'), rL2 = rails.find(r => r.label === 'L2');
+  const rnAt = [];
   if (SHOW.rn) for (const { y, n } of A.rows[k] || []) {
     // (left of everything on its row: L1, the symbols, and any wire that runs along the row or comes down across it)
     const xs = s.parts.filter(p => p.t !== 'rail' && p.y === y).map(p => p.x + extOf(p).x0);
     for (const w of s.wires) { const P = wirePts(s, w); for (let i = 0; i < P.length - 1; i++) { const [a, b] = [P[i], P[i + 1]];
       if (a[1] === y && b[1] === y) xs.push(Math.min(a[0], b[0])); else if (a[0] === b[0] && Math.min(a[1], b[1]) <= y && Math.max(a[1], b[1]) >= y) xs.push(a[0]); } }
     if (rL1 && y >= rL1.y0 && y <= rL1.y1) xs.push(rL1.x);
-    if (xs.length) { const x = Math.min(...xs) - 50; text(x, y + 9, n, 24, 'end'); RUNGNUMS.push({ n, y, x0: x - String(n).length * 15 - 4, x1: x + 4, y0: y - 14, y1: y + 14 }); }
+    if (xs.length) rnAt.push({ y, n, x: Math.min(...xs) - 50 });
   }
+  // (all in one column down the sheet, left of the leftmost row's (Dallas, 29 Nov 2026: a seal-in branch below where the uprights end
+  // had its number out in the middle of the sheet))
+  { const cx = Math.min(...rnAt.map(r => r.x)); for (const { y, n } of rnAt) { text(cx, y + 9, n, 24, 'end'); RUNGNUMS.push({ n, y, x0: cx - String(n).length * 15 - 4, x1: cx + 4, y0: y - 14, y1: y + 14 }); } }
   if (SHOW.xr) for (const p of s.parts) { const r = A.xref.get(p.id); if (!r || !r.length) continue;
     // (right of everything on its row: L2, the symbols, and any wire along the row or crossing it)
     const xs = s.parts.filter(q => q.t !== 'rail' && q.y === p.y).map(q => q.x + extOf(q).x1);
@@ -194,6 +198,9 @@ function fitDraw(page) {
 function wireLabels(s, A) {
   const out = [], boxes = s.parts.filter(p => p.t !== 'rail').map(p => partBox(p));
   for (const t of s.texts) boxes.push(textBox(t));
+  // (a transformer's H1, H2, X1, X2 beside its ends: the numbers keep clear of them too (Dallas, 29 Nov 2026: L1E over H1))
+  for (const p of s.parts) if (p.t === 'xfmr') [0, 1, 2, 3].forEach(i => { const q = termPos(p, i), d = [q[0] - p.x, q[1] - p.y], hz = Math.abs(d[0]) >= Math.abs(d[1]);
+    boxes.push(lblBox(q[0] + (hz ? Math.sign(d[0]) * 12 : 0) + (hz ? 0 : (d[0] < 0 ? -12 : 12)), q[1] + (d[1] < 0 ? -8 : 22), ['H1', 'H2', 'X1', 'X2'][i], 18, d[0] > 0 ? 'start' : 'end')); });
   for (const r of s.parts) if (r.t === 'rail') boxes.push({ x0: r.x - 30, x1: r.x + 30, y0: r.y0 - 60, y1: r.y0 + 50 });
   const segs = s.wires.flatMap(w => { const P = wirePts(s, w); return P.slice(1).map((q, i) => ({ w, a: P[i], b: q })); });
   const hits = (R, own) => boxes.some(b => R.x0 < b.x1 && R.x1 > b.x0 && R.y0 < b.y1 && R.y1 > b.y0) || out.some(b => R.x0 < b.x1 + 6 && R.x1 > b.x0 - 6 && R.y0 < b.y1 + 4 && R.y1 > b.y0 - 4)

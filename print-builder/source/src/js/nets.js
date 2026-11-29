@@ -105,10 +105,20 @@ function analyse(D = doc) {
   if (xf) {
     const rX1 = rootT(xf.p, xf.s, 2), rX2 = rootT(xf.p, xf.s, 3);
     for (const i of [0, 1]) power.add(rootT(xf.p, xf.s, i));
-    const fu = parts.find(x => kindOf(x.p) === 'fuse' && [0, 1].some(i => rootT(x.p, x.s, i) === rX1));
-    if (fu) { x1fuse = fu.p; give(rX1, 'X1'); n1 = rootT(fu.p, fu.s, rootT(fu.p, fu.s, 0) === rX1 ? 1 : 0); }
-    else n1 = rX1;
-    n2 = rX2;
+    /* (past whatever protects the secondary: a fuse, or a circuit breaker's pole (Dallas, 29 Nov 2026: his Current Flow Test
+       Circuit feeds X1 and X2 through a 2-pole breaker, and its control wires came out "?"). X1 and X2 keep their own names up
+       to it; 1 and 2 start after it, control wires, not power) */
+    const past = r0 => { const seen = [r0], used = new Set();
+      for (let r = r0, g = 0; g < 4; g++) {
+        const d = parts.find(x => !used.has(x.p) && (kindOf(x.p) === 'fuse' || /^cb\d?$/.test(x.p.t)) && polesOf(x.p.t).some(pl => pl.some(i => rootT(x.p, x.s, i) === r)));
+        if (!d) break; used.add(d.p); if (!x1fuse && r0 === rX1) x1fuse = d.p;
+        const [a, b] = polesOf(d.p.t).find(pl => pl.some(i => rootT(d.p, d.s, i) === r)), nr = rootT(d.p, d.s, rootT(d.p, d.s, a) === r ? b : a);
+        if (seen.includes(nr)) break; seen.push(nr); r = nr; }
+      return seen; };
+    const s1 = past(rX1), s2 = past(rX2);
+    if (s1.length > 1) give(rX1, 'X1'); if (s2.length > 1 && s2[s2.length - 1] !== s1[s1.length - 1]) give(rX2, 'X2');
+    n1 = s1[s1.length - 1]; n2 = s2.length > 1 && s2[s2.length - 1] !== n1 ? s2[s2.length - 1] : rX2;
+    for (const r of [...s1.slice(1), ...s2.slice(1)]) power.delete(r);
   }
   const r1 = par.has('RAIL:L1') ? find('RAIL:L1') : null, r2 = par.has('RAIL:L2') ? find('RAIL:L2') : null;
   if (n1 == null) n1 = r1; if (n2 == null) n2 = r2;

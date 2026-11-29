@@ -31,7 +31,7 @@ function defaultTB() {
     { id: uid('f'), label: 'Course', value: 'Electrical Troubleshooting', span: 3 },
     { id: uid('f'), label: 'Made With', value: 'O³ Print Builder', span: 3 },
     { id: uid('f'), label: 'Sheet', value: '{sheet}', span: 2 },
-  ], notes: '1 = control L1 (X1, after its fuse); 2 = control L2 (X2).\nWire numbers on a coil’s right: the rungs its contacts are on. Underlined = NC; PWR = power contacts.', showNotes: true };
+  ], notes: '1 = control L1 (X1, after its fuse or breaker); 2 = control L2 (X2).\nWire numbers on a coil’s right: the rungs its contacts are on. Underlined = NC; PWR = power contacts.', showNotes: true };
 }
 function newSheet(rails = true, land = false, paper = null) {
   const s = { id: uid('s'), land, parts: [], wires: [], nodes: [], texts: [] };

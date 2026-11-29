@@ -737,6 +737,23 @@ function circuitToPrint(d, env) {
             if (away > 0) req(o.x, d2.o.x, sep); else req(d2.o.x, o.x, sep); continue; }
           const nx = XY(n)[0], gap = n === k ? 0 : railAt.has(n) ? (PR ? 80 : 60) : (PR ? 60 : 20), r = (n === k ? Math.abs(off) : PR ? Math.max(Math.abs(off) + gap, hw + 20) : Math.max(Math.abs(off) + gap, hw + 8)) + (n !== k && away > 0 && isLampLetter(o) ? 40 : 0);   // (a lamp's letter: room for it before the wire number after it)
           if (away > 0) req(o.x, nx, r); else req(nx, o.x, r); } }); }
+    // (upright loads side by side, such as pilot lights stacked across a rung (Dallas, 29 Nov 2026: three drawn on top of each
+    // other): far enough apart for each one's body and its tag beside it)
+    // (each one's tag and the name or colour under it, printed to its right: as wide as the longer, at the print's sizes)
+    const ups = M.filter(({ o }) => oneX(o) != null && ['pl', 'coil', 'sol', 'htr'].includes(o.t)).map(({ o }) => { const ys = linkPbTerms(o).map(q => q[1]);
+      return { x: oneX(o), y0: Math.min(...ys), y1: Math.max(...ys), w: Math.max((o.tag || '').length * 16.2, (noteOf(o) || o.desc || '').length * 12.4) }; }).sort((a, b) => a.x - b.x);
+    const vAt = new Map(); for (const [k, ns] of E) { const [x, y] = XY(k); if (!inB(y)) continue; for (const n of ns) { const [nx, ny] = XY(n); if (nx === x && ny !== y) { const r = vAt.get(x) || [Infinity, -Infinity]; vAt.set(x, [Math.min(r[0], y, ny), Math.max(r[1], y, ny)]); } } }
+    for (let i = 0; i < ups.length; i++) { const a = ups[i];
+      for (let j = i + 1; j < ups.length; j++) { const b = ups[j]; if (b.x > a.x && a.y0 < b.y1 && b.y0 < a.y1) req(a.x, b.x, Math.ceil((50 + a.w + (PR ? 44 : 34)) / 20) * 20); }
+      // (and clear of an upright wire beside it on the right, such as the L2 side)
+      for (const [x, [v0, v1]] of vAt) if (x > a.x && v0 < a.y1 && v1 > a.y0 && !ups.some(u => u.x === x)) req(a.x, x, Math.ceil((50 + a.w + 14) / 20) * 20); }
+    // (two upright wires side by side, as two feeds coming down the left of the ladder: 40 apart at least, so a continuation
+    // on one where it runs onto the next sheet never sits on the other (Dallas, 29 Nov 2026))
+    { const runs = new Map(); for (const [k, ns] of E) { const [x, y] = XY(k); if (!inB(y)) continue; for (const n of ns) { const [nx, ny] = XY(n); if (nx === x && ny > y) (runs.get(x) || runs.set(x, []).get(x)).push([y, ny]); } }
+      const long = new Map(); for (const [x, segs] of runs) { segs.sort((a, b) => a[0] - b[0]); const out = []; for (const sg of segs) { const l = out[out.length - 1]; if (l && sg[0] <= l[1]) l[1] = Math.max(l[1], sg[1]); else out.push(sg.slice()); }
+        const ls = out.filter(([a, b]) => b - a > 200); if (ls.length && ![...termAt.keys()].some(k => { const [tx, ty] = XY(k); return tx === x && inB(ty); })) long.set(x, ls); }   // (feeds only: a column a part's terminal stands on is the part's)
+      const vx = keys.filter(x => long.has(x));
+      for (let i = 1; i < vx.length; i++) if (long.get(vx[i - 1]).some(([a0, a1]) => long.get(vx[i]).some(([b0, b1]) => a0 < b1 && b0 < a1))) req(vx[i - 1], vx[i], 40); }
     return { keys, need };
   };
   // (the ladder across the whole sheet, as Dallas draws it (17 Nov 2026): the uprights out near the edges, each rung's contacts from the
@@ -931,6 +948,13 @@ function circuitToPrint(d, env) {
         if (ty.length && ty.some(y => y !== ty[0])) { const lo = Math.min(...ty, o.y), hi = Math.max(...ty, o.y); need[idx.get(hi)].push([idx.get(lo), hi - lo]); continue; }
         up.set(o.y, Math.max(up.get(o.y) || 0, 70)); down.set(o.y, Math.max(down.get(o.y) || 0, noteOf(o) && !isLampLetter(o) ? 64 : 34)); }   // (a pilot light's colour beside it: nothing under it)
       const rows = ys.filter(y => up.has(y)); for (let i = 1; i < rows.length; i++) need[idx.get(rows[i])].push([idx.get(rows[i - 1]), down.get(rows[i - 1]) + up.get(rows[i]) + 10]);
+      // (an upright lead straight from one part's end to another's, as a transformer's fuse to its H1 (Dallas, 29 Nov 2026: its wire
+      // number had no room, and was printed over H1): long enough for its number beside it, clear of the names at its ends)
+      for (const [k, ns] of E) { const tk = termAt.get(k); if (!tk) continue; const [x, y] = XY(k);
+        for (let q of ns) { let [qx, qy] = XY(q), prev = k; if (qx !== x || qy <= y) continue;
+          while (!termAt.has(q) && deg(q) === 2) { const nx = [...E.get(q)].find(n => n !== prev); if (!nx || XY(nx)[0] !== x || XY(nx)[1] <= qy) break; prev = q; q = nx; qy = XY(q)[1]; }
+          const tq = termAt.get(q); if (!tq || tq.some(e => tk.some(f => f.o === e.o))) continue;
+          if (tk.concat(tq).some(e => e.o.t === 'xfmr')) need[idx.get(qy)].push([idx.get(y), 80]); } }
       const cOf = new Map(tall.map(g => [g, 1]));
       const lay = () => { const n = [ys[0]]; for (let j = 1; j < ys.length; j++) { const g = tall.find(([a, b]) => ys[j - 1] >= a && ys[j] <= b), c = g ? cOf.get(g) : 1;
         const gap = ys[j] - ys[j - 1]; let v = n[j - 1] + Math.max(20, linkSnap(c < CY ? gap * c : gap <= 200 ? Math.max(Math.min(gap, 160), gap * CY) : 160 + (gap - 200) * .4));   // (never closer than 160 unless a rung needs it to fit; a long run with nothing on it much shorter)
@@ -996,6 +1020,18 @@ function circuitToPrint(d, env) {
     let end = -1, endCost = Infinity; for (let i = 0; i < cand.length; i++) if (best[i] && gy1 - cand[i].C <= room && best[i].cost < endCost) { endCost = best[i].cost; end = i; }
     for (let i = end; i >= 0; i = best[i].prev) cuts.unshift(cand[i].C);
   }
+  // (where runs crossing a break close together can be stepped (see below): plain upright wire, nothing joined to it)
+  const STEP = 80, plainV = (x, y) => { const k = K(x, y), ns = E.get(k); return !!ns && ns.size === 2 && ns.has(K(x, y - 20)) && ns.has(K(x, y + 20)) && !termAt.has(k) && !railAt.has(k); };
+  const clearRun = (x, a, b) => { for (let y = Math.min(a, b); y <= Math.max(a, b); y += 20) if (!plainV(x, y)) return false; return true; };
+  /* (a break moved up or down its gap between rungs, if need be, to where those runs are long enough on both sides to be
+     stepped: the same wires cut, the sheets still fitting) */
+  const crossX = C => [...E].filter(([k, ns]) => { const [x, y] = XY(k); return y === C - 20 && ns.has(K(x, C)); }).map(([k]) => XY(k)[0]).sort((a, b) => a - b);
+  const steps = xs => { let j = 0; return xs.map((x, i) => (j = i && x - xs[i - 1] < 140 ? j + 1 : 0)); };
+  const stepsOK = C => { const xs = crossX(C), js = steps(xs); return xs.every((x, i) => !js[i] || (clearRun(x, C - 20 - js[i] * STEP, C - 20) && clearRun(x, C + 20, C + 20 + js[i] * STEP))); };
+  cuts.forEach((C, ci) => { if (stepsOK(C)) return; const n0 = crossX(C).length, lo = ci ? cuts[ci - 1] : gy0 - 40, hi = ci + 1 < cuts.length ? cuts[ci + 1] : gy1;
+    for (let d = 20; d <= 800; d += 20) for (const C2 of [C + d, C - d]) {
+      if (cuts[ci] !== C || C2 - lo > room || hi - C2 > room || C2 <= lo || C2 >= hi || !okCut(C2) || !between(C2) || crossX(C2).length !== n0 || !stepsOK(C2)) continue;
+      cuts[ci] = C2; return; } });
   const tops = [gy0 - 40, ...cuts], sheetOf = y => { let k = 0; while (k < cuts.length && y > cuts[k]) k++; return k; };
   const sheets = tops.map(() => ({ id: uid('s'), ...(sheet0.paper !== 'letter' ? { paper: sheet0.paper } : {}), land: sheet0.land, parts: [], wires: [], nodes: [], texts: [] }));
   // (each sheet's ladder centred across it, its rung numbers on the left and the coils' cross-references on the right counted in
@@ -1018,10 +1054,18 @@ function circuitToPrint(d, env) {
   const P = (k, x, y) => [x + OXs[k], y + OY(k)];
   // (a wire running down over a break: a continuation each side, numbered alike)
   let contN = Math.max(foldN, ...[...jmpSeen.keys()].map(Number).filter(Number.isFinite)); const contAt = new Map();
-  for (const C of cuts) for (const [k, ns] of [...E].sort((u, v) => XY(u[0])[0] - XY(v[0])[0])) { const [x, y] = XY(k); if (y !== C - 20 || !ns.has(K(x, C))) continue;
-    // (cut the run at C: the point above ends on a continuation out, the one below starts from a continuation in)
-    const ab = K(x, C - 20), at = K(x, C), be = K(x, C + 20); unlink(ab, at); unlink(at, be); if (!deg(at)) E.delete(at);
-    const n = String(++contN); contAt.set(ab, { t: 'cnt_out', n }); contAt.set(be, { t: 'cnt_in', n }); }
+  /* (runs crossing a break close together (Dallas, 29 Nov 2026: two 20 apart had their continuations drawn on top of each other):
+     stepped, each one further right ending higher on the sheet it leaves and starting lower on the next, so each continuation and
+     the note beside it (to its right) stand clear of the others and of their wires) */
+  for (const C of cuts) {
+    const xs = [...E].filter(([k, ns]) => { const [x, y] = XY(k); return y === C - 20 && ns.has(K(x, C)); }).map(([k]) => XY(k)[0]).sort((a, b) => a - b);
+    let j = 0; xs.forEach((x, i) => { j = i && x - xs[i - 1] < 140 ? j + 1 : 0;
+      let o = j; while (o > 0 && !(clearRun(x, C - 20 - o * STEP, C - 20) && clearRun(x, C + 20, C + 20 + o * STEP))) o--;
+      // (cut the run at C: the point above ends on a continuation out, the one below starts from a continuation in)
+      const ab = K(x, C - 20 - o * STEP), be = K(x, C + 20 + o * STEP);
+      for (let y = C - 20 - o * STEP; y < C + 20 + o * STEP; y += 20) unlink(K(x, y), K(x, y + 20));
+      for (let y = C - o * STEP; y <= C + o * STEP; y += 20) if (!deg(K(x, y))) E.delete(K(x, y));
+      const n = String(++contN); contAt.set(ab, { t: 'cnt_out', n }); contAt.set(be, { t: 'cnt_in', n }); }); }
   if (contAt.size) note(changed, 'Wires running from one sheet to the next: a continuation at each end, numbered alike');
   // parts on their sheets
   for (const { o } of made) { const k = sheetOf(o.y), [x, y] = P(k, o.x, o.y); o.x = x; o.y = y; o.k = k; delete o.cbT; delete o.one; delete o.fold; delete o.foldL; delete o.foldR; sheets[k].parts.push(o); }

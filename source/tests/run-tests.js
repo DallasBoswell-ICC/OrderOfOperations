@@ -3677,6 +3677,33 @@ const DEF_CIRCUIT = `
     const g = new Map(); for (const [n, k] of T) { const r = f(k); if (!g.has(r)) g.set(r, []); g.get(r).push(n); }
     return [...g.values()].map(x => x.sort().join(' ')).sort().join('\\n'); };`;
 
+  await check('O³ link: the Current Flow Test Circuit as a print (Dallas, 29 Nov 2026): continuations never on top of each other, X1 and X2 numbered 1 and 2 past the 2-pole breaker (no "?"), the fuse-to-H1 wire numbers clear of H1 and H2, stacked pilot lights apart, every rung number in one column down its sheet', async page => {
+    const out = [], d = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'fixtures', 'current_flow_test_to_print.json'), 'utf8'));
+    const r = await withPB(page, pb => pb.evaluate(d => { openCircuit(d, 'cft', 'tight'); document.getElementById('link-dlg')?.close(); const o = [];
+      // (Check Print: nothing drawn on top of anything)
+      for (const c of checkPrint()) if (/on top of each other/.test(c.title)) o.push(c.title);
+      const A = analyse(), lab = [];
+      doc.sheets.forEach((s, k) => { doc.cur = k; refresh(true);
+        // (continuations: their arrows at least 40 apart, or one well above the other)
+        const cs = s.parts.filter(p => /^cnt_/.test(p.t)); for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) if (Math.abs(cs[i].x - cs[j].x) < 40 && Math.abs(cs[i].y - cs[j].y) < 60) o.push('continuations ' + cs[i].tag + ' and ' + cs[j].tag + ' on top of each other, sheet ' + (k + 1));
+        // (every rung number in one column)
+        const xs = new Set(RUNGNUMS.map(n => n.x1)); if (xs.size > 1) o.push('sheet ' + (k + 1) + ': rung numbers in ' + xs.size + ' columns');
+        // (no wire number over a transformer's H1/H2/X1/X2)
+        for (const p of s.parts.filter(p => p.t === 'xfmr')) [0, 1, 2, 3].forEach(i => { const q = termPos(p, i), dd = [q[0] - p.x, q[1] - p.y], hz = Math.abs(dd[0]) >= Math.abs(dd[1]);
+          const b = lblBox(q[0] + (hz ? Math.sign(dd[0]) * 12 : 0) + (hz ? 0 : (dd[0] < 0 ? -12 : 12)), q[1] + (dd[1] < 0 ? -8 : 22), ['H1', 'H2', 'X1', 'X2'][i], 18, dd[0] > 0 ? 'start' : 'end');
+          for (const w of wireLabels(s, A)) if (w.x0 < b.x1 && w.x1 > b.x0 && w.y0 < b.y1 && w.y1 > b.y0) o.push('wire number ' + w.l + ' over ' + ['H1', 'H2', 'X1', 'X2'][i]); });
+        // (pilot lights side by side: their bodies and tags apart)
+        const pls = s.parts.filter(p => p.t === 'pl' && p.rot % 180).sort((a, b) => a.x - b.x); for (let i = 1; i < pls.length; i++) if (pls[i].y === pls[i - 1].y && pls[i].x - pls[i - 1].x < 140) o.push(pls[i - 1].tag + ' and ' + pls[i].tag + ' only ' + (pls[i].x - pls[i - 1].x) + ' apart');
+        for (const w of s.wires) lab.push(A.label.get(A.wireRoot(s, w))); });
+      // (the control wires numbered: X1, X2 up to the breaker, 1 and 2 past it, nothing in the control circuit left "?")
+      const ctl = doc.sheets[doc.sheets.length - 1].wires.map(w => A.label.get(A.wireRoot(doc.sheets[doc.sheets.length - 1], w)));
+      if (ctl.includes('?')) o.push('control wires numbered "?"');
+      for (const n of ['X1', 'X2', '1', '2']) if (!lab.includes(n)) o.push('no wire numbered ' + n);
+      return o; }, d));
+    out.push(...r);
+    return out;
+  });
+
   await check('O³ link: the terminal table shared with Print Builder matches where Circuit Builder\'s parts really join (every part, every turn)', async page => {
     return page.evaluate(() => {
       const out = [];
