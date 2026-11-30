@@ -3681,7 +3681,7 @@ const DEF_CIRCUIT = `
     const out = [], d = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'fixtures', 'current_flow_test_to_print.json'), 'utf8'));
     const r = await withPB(page, pb => pb.evaluate(d => { openCircuit(d, 'cft', 'tight'); document.getElementById('link-dlg')?.close(); const o = [];
       // (Check Print: nothing drawn on top of anything)
-      for (const c of checkPrint()) if (/on top of each other/.test(c.title)) o.push(c.title);
+      for (const c of checkPrint()) if (/on top of each other|could not be numbered/.test(c.title)) o.push(c.title);   // (and every power wire numbered: the heaters between two contactors, the second fed back through CB3 (Dallas, 29 Nov 2026))
       const A = analyse(), lab = [];
       doc.sheets.forEach((s, k) => { doc.cur = k; refresh(true);
         // (continuations: their arrows at least 40 apart, or one well above the other)
@@ -3694,7 +3694,8 @@ const DEF_CIRCUIT = `
           for (const w of wireLabels(s, A)) if (w.x0 < b.x1 && w.x1 > b.x0 && w.y0 < b.y1 && w.y1 > b.y0) o.push('wire number ' + w.l + ' over ' + ['H1', 'H2', 'X1', 'X2'][i]); });
         // (pilot lights side by side: their bodies and tags apart)
         const pls = s.parts.filter(p => p.t === 'pl' && p.rot % 180).sort((a, b) => a.x - b.x); for (let i = 1; i < pls.length; i++) if (pls[i].y === pls[i - 1].y && pls[i].x - pls[i - 1].x < 140) o.push(pls[i - 1].tag + ' and ' + pls[i].tag + ' only ' + (pls[i].x - pls[i - 1].x) + ' apart');
-        for (const w of s.wires) lab.push(A.label.get(A.wireRoot(s, w))); });
+        for (const w of s.wires) lab.push(A.label.get(A.wireRoot(s, w)));
+        if (!k) { const shown = wireLabels(s, A).map(w => w.l); for (const n of ['T7', 'T8', 'T9']) if (!shown.includes(n)) o.push('heater lead ' + n + ' has no number on the sheet'); } });
       // (the control wires numbered: X1, X2 up to the breaker, 1 and 2 past it, nothing in the control circuit left "?")
       const ctl = doc.sheets[doc.sheets.length - 1].wires.map(w => A.label.get(A.wireRoot(doc.sheets[doc.sheets.length - 1], w)));
       if (ctl.includes('?')) o.push('control wires numbered "?"');

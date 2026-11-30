@@ -58,12 +58,12 @@ function analyse(D = doc) {
   // (the poles a line passes through, and the starters' contacts)
   const CROSS = new Set(['power', 'fuse', 'ol']);
   const across = new Map(), addX = (a, b, x) => { if (!across.has(a)) across.set(a, []); across.get(a).push({ m: b, x }); };
-  const starterLoad = new Set(), starterLine = new Map();
+  const starterLoad = new Set(), starterLine = new Map(), stPoles = [];
   for (const x of parts) {
     const { s, p } = x, k = kindOf(p); if (!CROSS.has(k) && k !== 'starter') continue;
     for (const [i, j] of polesOf(p.t)) {
       const a = rootT(p, s, i), b = rootT(p, s, j);
-      if (k === 'starter') { starterLoad.add(b); starterLine.set(b, a); } else { addX(a, b, x); addX(b, a, x); }
+      if (k === 'starter') stPoles.push([a, b]); else { addX(a, b, x); addX(b, a, x); }
     }
   }
   // power, the line side: from each line in, lettered at each pole passed, up to the starters. Each device a line
@@ -80,6 +80,10 @@ function analyse(D = doc) {
       for (const { m } of hop) if (!label.has(m)) { label.set(m, L + LET(++n)); power.add(m); front.push(m); }
     }
   }
+  /* (which side of each starter's contacts is its line: the side the lines in reached, whichever way round it is drawn (Dallas, 29 Nov
+     2026: a heater between two contactors, the second fed back from the lines through a breaker, had its wires numbered "?");
+     reached on neither side, or both, its first terminal of each pole) */
+  for (const [a, b] of stPoles) { const [ln, ld] = label.has(b) && !label.has(a) ? [b, a] : [a, b]; starterLoad.add(ld); starterLine.set(ld, ln); }
   // power, the load side: each motor's leads, back from it to its starter
   const motors = parts.filter(x => x.p.t === 'motor').sort(reading);   // (three-phase motors: a single-phase one's leads are numbered as any load's)
   let tN = 0;
@@ -97,7 +101,7 @@ function analyse(D = doc) {
   });
   // (a starter's contacts with no motor after them: T numbers of their own)
   for (const { s, p } of parts.filter(x => kindOf(x.p) === 'starter').sort(reading))
-    for (const [, j] of polesOf(p.t)) { const r = rootT(p, s, j); if (!label.has(r)) { label.set(r, 'T' + (++tN)); power.add(r); } }
+    for (const [i, j] of polesOf(p.t)) { const r = starterLoad.has(rootT(p, s, i)) ? rootT(p, s, i) : rootT(p, s, j); if (!label.has(r)) { label.set(r, 'T' + (++tN)); power.add(r); } }   // (its load side, whichever way round)
   for (const { s, p } of parts) if (isPowerKind(kindOf(p))) for (let i = 0; i < termsN(p); i++) power.add(rootT(p, s, i));
   // control: 1 and 2
   const xf = parts.filter(x => kindOf(x.p) === 'xfmr').sort(reading)[0];

@@ -215,15 +215,16 @@ function wireLabels(s, A) {
     if (fixed) { const [x, y] = fixed.lab; out.push({ id: fixed.id, l, x, y, anchor: 'middle', ...rect(l, x, y, 'middle') }); continue; }
     const cand = [];
     for (const w of ws) { if (w.hideNum) continue; const P = wirePts(s, w);
-      for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], h = a[1] === b[1], len = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]); if (len < 40) continue;
+      for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], h = a[1] === b[1], len = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]); if (len < 20) continue;   // (a short one too, last, if a clear spot can be found by it: Dallas, 29 Nov 2026, a heater's lead into a contactor had no number)
         cand.push({ w, a, b, h, len, sc: len * (h ? 2 : 1) }); } }
     cand.sort((p, q) => q.sc - p.sc);
     let put = null;
+    const short = cand.length && cand.every(c => c.len < 40);
     for (const c of cand) { for (const f of [.5, .35, .65, .2, .8]) { const spots = c.h ? [[c.a[0] + (c.b[0] - c.a[0]) * f, c.a[1] - 9, 'middle'], [c.a[0] + (c.b[0] - c.a[0]) * f, c.a[1] + 27, 'middle']]
         : [[c.a[0] + 10, c.a[1] + (c.b[1] - c.a[1]) * f + 8, 'start'], [c.a[0] - 10, c.a[1] + (c.b[1] - c.a[1]) * f + 8, 'end']];
         for (const [x, y, an] of spots) { const R = rect(l, x, y, an); if (!hits(R, own)) { put = { id: c.w.id, l, x: Math.round(x), y: Math.round(y), anchor: an, ...R }; break; } }
         if (put) break; } if (put) break; }
-    if (!put && cand.length) { const c = cand[0], x = c.h ? (c.a[0] + c.b[0]) / 2 : c.a[0] + 10, y = c.h ? c.a[1] - 9 : (c.a[1] + c.b[1]) / 2 + 8, an = c.h ? 'middle' : 'start'; put = { id: c.w.id, l, x, y, anchor: an, ...rect(l, x, y, an) }; }
+    if (!put && cand.length && !short) { const c = cand[0], x = c.h ? (c.a[0] + c.b[0]) / 2 : c.a[0] + 10, y = c.h ? c.a[1] - 9 : (c.a[1] + c.b[1]) / 2 + 8, an = c.h ? 'middle' : 'start'; put = { id: c.w.id, l, x, y, anchor: an, ...rect(l, x, y, an) }; }
     if (put) out.push(put);
   }
   return out;

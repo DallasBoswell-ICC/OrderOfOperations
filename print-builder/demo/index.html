@@ -1298,7 +1298,7 @@ function circuitToPrint(d, env) {
       linkPbTerms(o).forEach(q => { const k = K(...q), off = q[0] - o.x, away = Math.sign(off) || 1;
         const outs = derived.has(k) ? nb(k, away) : [k];
         for (const n of outs) { const d2 = derived.get(n);
-          if (d2 && d2.o !== o) { const sep = PR ? Math.max(Math.abs(off - d2.off) + 60, hw + halfW(d2.o) + 30) : Math.max(Math.abs(off - d2.off) + 20, hw + halfW(d2.o) + 12);   // (tighter: the names still clear of each other)
+          if (d2 && d2.o !== o) { const sep = PR ? Math.max(Math.abs(off - d2.off) + 60, hw + halfW(d2.o) + 30) : Math.max(Math.abs(off - d2.off) + (o.t === 'mst3' || d2.o.t === 'mst3' ? 40 : 20), hw + halfW(d2.o) + 12);   // (tighter: the names still clear of each other; into or out of a starter's contacts, room for the power wire's number between (Dallas, 29 Nov 2026))
             if (away > 0) req(o.x, d2.o.x, sep); else req(d2.o.x, o.x, sep); continue; }
           const nx = XY(n)[0], gap = n === k ? 0 : railAt.has(n) ? (PR ? 80 : 60) : (PR ? 60 : 20), r = (n === k ? Math.abs(off) : PR ? Math.max(Math.abs(off) + gap, hw + 20) : Math.max(Math.abs(off) + gap, hw + 8)) + (n !== k && away > 0 && isLampLetter(o) ? 40 : 0);   // (a lamp's letter: room for it before the wire number after it)
           if (away > 0) req(o.x, nx, r); else req(nx, o.x, r); } }); }
@@ -2323,12 +2323,12 @@ function analyse(D = doc) {
   // (the poles a line passes through, and the starters' contacts)
   const CROSS = new Set(['power', 'fuse', 'ol']);
   const across = new Map(), addX = (a, b, x) => { if (!across.has(a)) across.set(a, []); across.get(a).push({ m: b, x }); };
-  const starterLoad = new Set(), starterLine = new Map();
+  const starterLoad = new Set(), starterLine = new Map(), stPoles = [];
   for (const x of parts) {
     const { s, p } = x, k = kindOf(p); if (!CROSS.has(k) && k !== 'starter') continue;
     for (const [i, j] of polesOf(p.t)) {
       const a = rootT(p, s, i), b = rootT(p, s, j);
-      if (k === 'starter') { starterLoad.add(b); starterLine.set(b, a); } else { addX(a, b, x); addX(b, a, x); }
+      if (k === 'starter') stPoles.push([a, b]); else { addX(a, b, x); addX(b, a, x); }
     }
   }
   // power, the line side: from each line in, lettered at each pole passed, up to the starters. Each device a line
@@ -2345,6 +2345,10 @@ function analyse(D = doc) {
       for (const { m } of hop) if (!label.has(m)) { label.set(m, L + LET(++n)); power.add(m); front.push(m); }
     }
   }
+  /* (which side of each starter's contacts is its line: the side the lines in reached, whichever way round it is drawn (Dallas, 29 Nov
+     2026: a heater between two contactors, the second fed back from the lines through a breaker, had its wires numbered "?");
+     reached on neither side, or both, its first terminal of each pole) */
+  for (const [a, b] of stPoles) { const [ln, ld] = label.has(b) && !label.has(a) ? [b, a] : [a, b]; starterLoad.add(ld); starterLine.set(ld, ln); }
   // power, the load side: each motor's leads, back from it to its starter
   const motors = parts.filter(x => x.p.t === 'motor').sort(reading);   // (three-phase motors: a single-phase one's leads are numbered as any load's)
   let tN = 0;
@@ -2362,7 +2366,7 @@ function analyse(D = doc) {
   });
   // (a starter's contacts with no motor after them: T numbers of their own)
   for (const { s, p } of parts.filter(x => kindOf(x.p) === 'starter').sort(reading))
-    for (const [, j] of polesOf(p.t)) { const r = rootT(p, s, j); if (!label.has(r)) { label.set(r, 'T' + (++tN)); power.add(r); } }
+    for (const [i, j] of polesOf(p.t)) { const r = starterLoad.has(rootT(p, s, i)) ? rootT(p, s, i) : rootT(p, s, j); if (!label.has(r)) { label.set(r, 'T' + (++tN)); power.add(r); } }   // (its load side, whichever way round)
   for (const { s, p } of parts) if (isPowerKind(kindOf(p))) for (let i = 0; i < termsN(p); i++) power.add(rootT(p, s, i));
   // control: 1 and 2
   const xf = parts.filter(x => kindOf(x.p) === 'xfmr').sort(reading)[0];
@@ -2745,15 +2749,16 @@ function wireLabels(s, A) {
     if (fixed) { const [x, y] = fixed.lab; out.push({ id: fixed.id, l, x, y, anchor: 'middle', ...rect(l, x, y, 'middle') }); continue; }
     const cand = [];
     for (const w of ws) { if (w.hideNum) continue; const P = wirePts(s, w);
-      for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], h = a[1] === b[1], len = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]); if (len < 40) continue;
+      for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], h = a[1] === b[1], len = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]); if (len < 20) continue;   // (a short one too, last, if a clear spot can be found by it: Dallas, 29 Nov 2026, a heater's lead into a contactor had no number)
         cand.push({ w, a, b, h, len, sc: len * (h ? 2 : 1) }); } }
     cand.sort((p, q) => q.sc - p.sc);
     let put = null;
+    const short = cand.length && cand.every(c => c.len < 40);
     for (const c of cand) { for (const f of [.5, .35, .65, .2, .8]) { const spots = c.h ? [[c.a[0] + (c.b[0] - c.a[0]) * f, c.a[1] - 9, 'middle'], [c.a[0] + (c.b[0] - c.a[0]) * f, c.a[1] + 27, 'middle']]
         : [[c.a[0] + 10, c.a[1] + (c.b[1] - c.a[1]) * f + 8, 'start'], [c.a[0] - 10, c.a[1] + (c.b[1] - c.a[1]) * f + 8, 'end']];
         for (const [x, y, an] of spots) { const R = rect(l, x, y, an); if (!hits(R, own)) { put = { id: c.w.id, l, x: Math.round(x), y: Math.round(y), anchor: an, ...R }; break; } }
         if (put) break; } if (put) break; }
-    if (!put && cand.length) { const c = cand[0], x = c.h ? (c.a[0] + c.b[0]) / 2 : c.a[0] + 10, y = c.h ? c.a[1] - 9 : (c.a[1] + c.b[1]) / 2 + 8, an = c.h ? 'middle' : 'start'; put = { id: c.w.id, l, x, y, anchor: an, ...rect(l, x, y, an) }; }
+    if (!put && cand.length && !short) { const c = cand[0], x = c.h ? (c.a[0] + c.b[0]) / 2 : c.a[0] + 10, y = c.h ? c.a[1] - 9 : (c.a[1] + c.b[1]) / 2 + 8, an = c.h ? 'middle' : 'start'; put = { id: c.w.id, l, x, y, anchor: an, ...rect(l, x, y, an) }; }
     if (put) out.push(put);
   }
   return out;

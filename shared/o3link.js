@@ -735,7 +735,7 @@ function circuitToPrint(d, env) {
       linkPbTerms(o).forEach(q => { const k = K(...q), off = q[0] - o.x, away = Math.sign(off) || 1;
         const outs = derived.has(k) ? nb(k, away) : [k];
         for (const n of outs) { const d2 = derived.get(n);
-          if (d2 && d2.o !== o) { const sep = PR ? Math.max(Math.abs(off - d2.off) + 60, hw + halfW(d2.o) + 30) : Math.max(Math.abs(off - d2.off) + 20, hw + halfW(d2.o) + 12);   // (tighter: the names still clear of each other)
+          if (d2 && d2.o !== o) { const sep = PR ? Math.max(Math.abs(off - d2.off) + 60, hw + halfW(d2.o) + 30) : Math.max(Math.abs(off - d2.off) + (o.t === 'mst3' || d2.o.t === 'mst3' ? 40 : 20), hw + halfW(d2.o) + 12);   // (tighter: the names still clear of each other; into or out of a starter's contacts, room for the power wire's number between (Dallas, 29 Nov 2026))
             if (away > 0) req(o.x, d2.o.x, sep); else req(d2.o.x, o.x, sep); continue; }
           const nx = XY(n)[0], gap = n === k ? 0 : railAt.has(n) ? (PR ? 80 : 60) : (PR ? 60 : 20), r = (n === k ? Math.abs(off) : PR ? Math.max(Math.abs(off) + gap, hw + 20) : Math.max(Math.abs(off) + gap, hw + 8)) + (n !== k && away > 0 && isLampLetter(o) ? 40 : 0);   // (a lamp's letter: room for it before the wire number after it)
           if (away > 0) req(o.x, nx, r); else req(nx, o.x, r); } }); }
