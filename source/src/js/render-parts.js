@@ -36,6 +36,8 @@ const DEFS = `
   <linearGradient id="gPipeLow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#767c84"/><stop offset="1" stop-color="#626870"/></linearGradient>
   <linearGradient id="gFlange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4d8dd"/><stop offset="1" stop-color="#6b7179"/></linearGradient>
   <linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb0ff"/><stop offset=".55" stop-color="#1f7fe6"/><stop offset="1" stop-color="#0f4f9e"/></linearGradient>
+  <linearGradient id="gBarrel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6e737a"/><stop offset=".35" stop-color="#e3e6ea"/><stop offset=".6" stop-color="#b4b9bf"/><stop offset="1" stop-color="#5b6067"/></linearGradient>
+  <linearGradient id="gBarrelV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e737a"/><stop offset=".35" stop-color="#e3e6ea"/><stop offset=".6" stop-color="#b4b9bf"/><stop offset="1" stop-color="#5b6067"/></linearGradient>
   <radialGradient id="gStud" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#e8e8e8"/><stop offset=".6" stop-color="#9a9a9a"/><stop offset="1" stop-color="#5a5a5a"/></radialGradient>`;
 // a square screw terminal (a little wider than the wire's channel, and than the bar it sits on), centred at x, y.
 // The screw has a combination head: a slot right across it for a flat screwdriver, and a cross for a Phillips
@@ -93,7 +95,7 @@ function drawEstop(p, v, x, y, g) {
     el('path', { d: `M ${P1[0] + tx * L} ${P1[1] + ty * L} L ${P1[0] + nx * w} ${P1[1] + ny * w} L ${P1[0] - nx * w} ${P1[1] - ny * w} Z`, fill: ESTOP_PLATE }, v.twist);
   }
 }
-const captionOf = p => p.t === 'gnd' ? 'Ground' : p.t === 'stand' ? `${p.L ? p.L + ' ' : ''}${LINK_PB_SYMN[p.sym] || p.sym} (stand-in)` : p.t === 'xfm' ? `T${p.L} Control Transformer` : p.t === 'jmp' ? `Continuation ${p.L}` : p.t === 'sol' ? `SOL${p.L} Solenoid` : p.t === 'htr' ? `HTR${p.L} Heating Element` : p.t === 'l1' ? 'L1 Supply' : p.t === 'l2' ? 'L2 Return' : p.t === 'ph' ? `L${p.L} Phase` : p.t === 'dsc' ? `DS${p.L} Disconnect` : p.t === 'fus' ? `FU${p.L}–FU${+p.L + 2} Fuses` : p.t === 'fu1' ? `FU${p.L} Fuse` : p.t === 'mst' ? `${p.L} Starter` : p.t === 'olh' ? `OL${p.L} Overload` : p.t === 'olc' ? `OL${p.L} Contact (NC)` : p.t === 'psw' ? `PS${p.L} ${p.low ? 'Low' : 'High'} Pressure Switch (${p.nc ? 'NC' : 'NO'})` : p.t === 'fsw' ? `FLS${p.L} ${p.low ? 'Low' : 'High'} Flow Switch (${p.nc ? 'NC' : 'NO'})` : p.t === 'flt' ? `FS${p.L} ${p.low ? 'Low' : 'High'} Level Float Switch (${p.nc ? 'NC' : 'NO'})` : p.t === 'tgl' ? `SW${p.L} Toggle Switch (SPST)` : p.t === 'sp2' ? `SW${p.L} Toggle Switch (SPDT)` : p.t === 'xov' ? `SW${p.L} Crossover Switch (DPDT)` : p.t === 'dps' ? `SW${p.L} Toggle Switch (DPST)` : p.t === 'tps' ? `SW${p.L} Toggle Switch (3PST)` : p.t === 'cbk' ? `CB${p.L} Circuit Breaker` : p.t === 'cbd' ? `CB${p.L} Circuit Breaker (DPST)` : p.t === 'cbt' ? `CB${p.L} Circuit Breaker (3PST)` : p.t === 'dpd' ? `SW${p.L} Toggle Switch (DPDT)` : p.t === 'tsw' ? `TS${p.L} ${p.low ? 'Low' : 'High'} Temp. Switch (${p.nc ? 'NC' : 'NO'})` : p.t === 'lsw' ? `LS${p.L} Limit Switch (${p.nc ? 'NC' : 'NO'}${p.held ? (p.nc ? ' held open' : ' held closed') : ''})` : p.t === 'mtr' ? `MTR${p.L} Motor` : p.t === 'mt1' ? `MTR${p.L} Single-Phase Motor` : p.t === 'sel' ? `${p.L} Selector` : p.t === 'coil' ? (isTimer(p) ? `${idOf(p)} ${p.tof ? 'Off' : 'On'}-Delay Timer` : `${idOf(p)} Coil`) : p.t === 'lamp' ? (p.L ? `${idOf(p)} Button Light` : 'Pilot Light') : p.t === 'con' ? `${idOf(p)} ${parts.some(q => isTimer(q) && q.L === p.L) ? (p.inst ? 'Instant ' : 'Timed ') : ''}Contact (${p.nc ? 'NC' : 'NO'})` : p.estop ? `${idOf(p)} E-Stop (NC)` : `${idOf(p)} Button (${p.nc ? 'NC' : 'NO'})`;
+const captionOf = p => p.t === 'gnd' ? 'Ground' : p.t === 'stand' ? `${p.L ? p.L + ' ' : ''}${LINK_PB_SYMN[p.sym] || p.sym} (stand-in)` : p.t === 'xfm' ? `T${p.L} Control Transformer` : p.t === 'jmp' ? `Continuation ${p.L}` : p.t === 'sol' ? `SOL${p.L} Solenoid` : p.t === 'htr' ? `HTR${p.L} Heating Element` : p.t === 'l1' ? 'L1 Supply' : p.t === 'l2' ? 'L2 Return' : p.t === 'ph' ? `L${p.L} Phase` : p.t === 'dsc' ? `DS${p.L} Disconnect` : p.t === 'fus' ? `FU${p.L}–FU${+p.L + 2} Fuses` : p.t === 'fu1' ? `FU${p.L} Fuse` : p.t === 'mst' ? `${p.L} Starter` : p.t === 'olh' ? `OL${p.L} Overload` : p.t === 'olc' ? `OL${p.L} Contact (NC)` : p.t === 'psw' ? `PS${p.L} ${p.low ? 'Low' : 'High'} Pressure Switch (${p.nc ? 'NC' : 'NO'})` : p.t === 'fsw' ? `FLS${p.L} ${p.low ? 'Low' : 'High'} Flow Switch (${p.nc ? 'NC' : 'NO'})` : p.t === 'flt' ? `FS${p.L} ${p.low ? 'Low' : 'High'} Level Float Switch (${p.nc ? 'NC' : 'NO'})` : p.t === 'tgl' ? `SW${p.L} Toggle Switch (SPST)` : p.t === 'sp2' ? `SW${p.L} Toggle Switch (SPDT)` : p.t === 'xov' ? `SW${p.L} Crossover Switch (DPDT)` : p.t === 'dps' ? `SW${p.L} Toggle Switch (DPST)` : p.t === 'tps' ? `SW${p.L} Toggle Switch (3PST)` : p.t === 'cbk' ? `CB${p.L} Circuit Breaker` : p.t === 'cbd' ? `CB${p.L} Circuit Breaker (DPST)` : p.t === 'cbt' ? `CB${p.L} Circuit Breaker (3PST)` : p.t === 'dpd' ? `SW${p.L} Toggle Switch (DPDT)` : p.t === 'tsw' ? `TS${p.L} ${p.low ? 'Low' : 'High'} Temp. Switch (${p.nc ? 'NC' : 'NO'})` : p.t === 'lsw' && p.prox ? `PRS${p.L} Proximity Switch (${p.nc ? 'NC' : 'NO'}${p.held ? (p.nc ? ' held open' : ' held closed') : ''})` : p.t === 'lsw' ? `LS${p.L} Limit Switch (${p.nc ? 'NC' : 'NO'}${p.held ? (p.nc ? ' held open' : ' held closed') : ''})` : p.t === 'mtr' ? `MTR${p.L} Motor` : p.t === 'mt1' ? `MTR${p.L} Single-Phase Motor` : p.t === 'sel' ? `${p.L} Selector` : p.t === 'coil' ? (isTimer(p) ? `${idOf(p)} ${p.tof ? 'Off' : 'On'}-Delay Timer` : `${idOf(p)} Coil`) : p.t === 'lamp' ? (p.L ? `${idOf(p)} Button Light` : 'Pilot Light') : p.t === 'con' ? `${idOf(p)} ${parts.some(q => isTimer(q) && q.L === p.L) ? (p.inst ? 'Instant ' : 'Timed ') : ''}Contact (${p.nc ? 'NC' : 'NO'})` : p.estop ? `${idOf(p)} E-Stop (NC)` : `${idOf(p)} Button (${p.nc ? 'NC' : 'NO'})`;
 /* Pilot lights. A light can be built into a pushbutton (an illuminated pushbutton): it is still wired as a light of
    its own, wherever it sits in the circuit, but it shows on the button too. The button's cap lights up with it, and a
    small lamp badge on the button's corner marks it as having a light. A light built into a button takes the button's
@@ -271,7 +273,7 @@ function drawPart(p, g, x, y, chan, onStation) {
   } else if (p.t === 'sel') {
     drawSelector(p, g, x, y, v, onStation);
   } else if (p.t === 'lsw') {
-    drawLimit(p, g, x, y, v);
+    if (p.prox) drawProx(p, g, x, y, v); else drawLimit(p, g, x, y, v);
   } else if (p.t === 'tsw') {
     drawTemp(p, g, x, y, v);
   } else if (p.t === 'psw') {
@@ -910,6 +912,65 @@ function drawLimit(p, g, x, y, v) {
   // its number, and NO or NC, in its bottom corners
   el('rect', { x: x - hw + 7, y: bot - 25, width: 32, height: 18, rx: 5, fill: '#1f1f1f', stroke: col, 'stroke-width': 1.2 }, g);
   el('text', { x: x - hw + 23, y: bot - 11.8, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: '#e8e8e8' }, g).textContent = 'LS' + p.L;
+  el('rect', { x: x + hw - 37, y: bot - 25, width: 30, height: 18, rx: 5, fill: '#1f1f1f', stroke: col, 'stroke-width': 1.2 }, g);
+  el('text', { x: x + hw - 22, y: bot - 11.8, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: '#e8e8e8' }, g).textContent = p.nc ? 'NC' : 'NO';
+  setLimit(v, p, editing ? (p.held ? 1 : 0) : lswPos(p), editing ? !!p.nc !== !!p.held : lswClosed(p));
+}
+/* A proximity switch (Dallas, 30 Nov 2026, his revised B; a limit switch with p.prox, numbered PRS# of its own): a body like the limit switch's, a little taller at the top, holding
+   Dallas's NEMA proximity switch symbol, smaller than the limit switch's so its diamond has four equal sides: the contact (posts and
+   a blade hinged on the left one, the solid wedge under it) inside the diamond, drawn as heavy as the blade, raised. On top, the
+   sensor lying down and pointing right: a threaded barrel held in a bracket between its two lock nuts, its sensing face (blue) on
+   the right, the indicator light at its back end (under the metal), the cord from there down into the body. Worked, the steel
+   plate comes down to stand in front of the face, fading in as it comes; the light glows and the field shows. */
+const PRX_TOP = 58, PRX_PX = 20, PRX_D = 49, PRX_OPEN = LSW_OPEN;   // (PRX_OPEN: how far its blade drops open, as the limit switch's; the diamond just big enough to clear it)   // (its body above the wire; its posts either side of the middle; the diamond's half-width)
+const PRX_TOUCH = Math.atan((BOX * .09 + 3.5) / (2 * PRX_PX)) * 180 / Math.PI;
+const prxAngles = p => p.nc ? [-PRX_TOUCH, -PRX_OPEN] : [PRX_OPEN, PRX_TOUCH];
+function drawProx(p, g, x, y, v) {
+  const col = p.color, r = BOX * .09, px1 = x - PRX_PX, px2 = x + PRX_PX, sy = BOX * .045, hw = LSW_W / 2, top = y - PRX_TOP, bot = y + LSW_BOT, k = PRX_PX / 30;
+  v.pivot = [x, top]; v.lever = el('g', {}, g); v.arrow = el('g', { style: 'display:none' }, g); v.arrowPath = el('path', {}, v.arrow); v.angles = prxAngles;
+  // the sensor
+  const cy = top - 22, x0 = x - 24, x1 = x + 26, R = 10, n1 = x - 13, n2 = x + 14, bx0 = n1 + 7, bx1 = n2;
+  const cord = `M${x0 - 4} ${cy}C${x - 46} ${cy} ${x - 42} ${top - 4} ${x - 38} ${top + 2}`;
+  el('path', { d: cord, fill: 'none', stroke: '#141414', 'stroke-width': 6.5, 'stroke-linecap': 'round' }, g);
+  el('path', { d: cord, fill: 'none', stroke: '#3a3a3a', 'stroke-width': 4 }, g);
+  v.ledGlow = el('circle', { cx: x0 - 4, cy, r: 10, fill: '#ffb300', opacity: 0, filter: 'url(#fGlow)' }, g);
+  v.led = el('rect', { x: x0 - 8, y: cy - R + 2.5, width: 12, height: 2 * R - 5, rx: 3.5, fill: '#5a4a1a', stroke: '#111', 'stroke-width': 1 }, g);   // (the indicator: under the barrel's end)
+  el('rect', { x: x0, y: cy - R, width: x1 - x0, height: 2 * R, fill: 'url(#gBarrelV)', stroke: '#2a2d31', 'stroke-width': 1.2, filter: 'url(#fShadow)' }, g);
+  for (let tx = x0 + 4; tx < x1 - 3; tx += 4) el('line', { x1: tx, y1: cy - R + 1, x2: tx + 1.5, y2: cy + R - 1, stroke: 'rgba(0,0,0,.28)', 'stroke-width': 1 }, g);
+  el('rect', { x: x1 - 1, y: cy - R - 1, width: 6, height: 2 * R + 2, rx: 2, fill: '#1d5f8a', stroke: '#0e2f45', 'stroke-width': 1 }, g);   // (the sensing face)
+  // (the bracket: up from the body in front of the barrel, round it, between the nuts; the nuts either side, holding it)
+  framed('path', { d: `M${bx0} ${top + 1}V${cy - R - 3}Q${bx0} ${cy - R - 6} ${bx0 + 3} ${cy - R - 6}H${bx1 - 3}Q${bx1} ${cy - R - 6} ${bx1} ${cy - R - 3}V${top + 1}Z`, fill: '#8a9098', stroke: '#2a2d31', 'stroke-width': 1.2 }, g);
+  el('path', { d: `M${bx0} ${top + 1}V${cy - R - 3}Q${bx0} ${cy - R - 6} ${bx0 + 3} ${cy - R - 6}H${bx1 - 3}Q${bx1} ${cy - R - 6} ${bx1} ${cy - R - 3}V${top + 1}Z`, fill: 'url(#gBarrel)', opacity: .55 }, g);
+  for (const nx of [n1, n2]) { el('rect', { x: nx, y: cy - R - 5, width: 7, height: 2 * R + 10, rx: 1.5, fill: 'url(#gBarrelV)', stroke: '#2a2d31', 'stroke-width': 1.2, filter: 'url(#fShadow)' }, g);
+    el('line', { x1: nx, y1: cy - 4, x2: nx + 7, y2: cy - 4, stroke: 'rgba(0,0,0,.35)' }, g); el('line', { x1: nx, y1: cy + 4, x2: nx + 7, y2: cy + 4, stroke: 'rgba(0,0,0,.35)' }, g); }
+  v.field = el('g', { opacity: 0 }, g);
+  for (const j of [1, 2]) el('path', { d: `M${x1 + 7 + 4 * j} ${cy - 8 - 4 * j}Q${x1 + 11 + 6 * j} ${cy} ${x1 + 7 + 4 * j} ${cy + 8 + 4 * j}`, fill: 'none', stroke: '#ffd34d', 'stroke-width': 1.6, 'stroke-linecap': 'round', opacity: 1.2 - .35 * j }, v.field);
+  // (the steel plate: in front of the face when worked; coming down to it, and fading in, as it is worked)
+  v.target = el('g', { opacity: 0 }, g); v.tgt0 = -26; v.tgt1 = 0; v.tgtFade = true;
+  el('rect', { x: x1 + 22, y: cy - 15, width: 9, height: 30, rx: 1.5, fill: 'url(#gPaddle)', stroke: '#2a2d31', 'stroke-width': 1.2, filter: 'url(#fShadow)' }, v.target);
+  for (let hy = -12; hy < 14; hy += 7) el('line', { x1: x1 + 23, y1: cy + hy + 5, x2: x1 + 30, y2: cy + hy, stroke: 'rgba(0,0,0,.25)', 'stroke-width': 1 }, v.target);
+  // the body
+  framed('rect', { x: x - hw, y: top, width: LSW_W, height: PRX_TOP + LSW_BOT, rx: 15, fill: 'url(#gWell)', stroke: col, 'stroke-width': 1.8 }, g);
+  // the diamond: four equal sides, as heavy as the blade, raised (outline, shadow, gloss)
+  const dd = `M${x - PRX_D} ${y}L${x} ${y - PRX_D}L${x + PRX_D} ${y}L${x} ${y + PRX_D}Z`;
+  el('path', { d: dd, fill: 'none', stroke: '#111', 'stroke-width': 8.4, 'stroke-linejoin': 'round', filter: 'url(#fShadow)' }, g);
+  v.diamond = el('path', { d: dd, fill: 'none', stroke: GREY, 'stroke-width': 6, 'stroke-linejoin': 'round' }, g);
+  el('path', { d: dd, fill: 'none', stroke: 'url(#gGloss)', 'stroke-width': 6, 'stroke-linejoin': 'round' }, g);
+  v.link = el('line', { x1: x, y1: top + 5, x2: x, y2: y, opacity: 0 }, g);
+  // the contact, smaller than the limit switch's
+  v.blade = el('g', {}, g);
+  const wedge = 'M' + LSW_WEDGE.map(([a, b]) => `${px1 + a * k} ${y + b * k}`).join('L') + 'Z', len = 2 * PRX_PX + r * .6;
+  v.wedge = el('path', { d: wedge, fill: BLADE_GREY, stroke: '#111', 'stroke-width': 1.2, 'stroke-linejoin': 'round', filter: 'url(#fShadow)' }, v.blade);
+  el('path', { d: wedge, fill: 'url(#gGloss)', opacity: .7 }, v.blade);
+  v.bladeShape = el('rect', { x: px1, y: y - 3, width: len, height: 6, rx: 3, fill: BLADE_GREY, stroke: 'rgba(0,0,0,.35)', 'stroke-width': .6 }, v.blade);
+  el('rect', { x: px1, y: y - 3, width: len, height: 6, rx: 3, fill: 'url(#gGloss)' }, v.blade);
+  v.hinge = [px1, y];
+  v.posts = el('g', { fill: GREY }, g);
+  el('rect', { x: x - hw + 4.5, y: y - sy, width: px1 - (x - hw + 4.5), height: 2 * sy }, v.posts); el('circle', { cx: px1, cy: y, r }, v.posts);
+  el('rect', { x: px2, y: y - sy, width: x + hw - 4.5 - px2, height: 2 * sy }, v.posts); el('circle', { cx: px2, cy: y, r }, v.posts);
+  for (const cx of [px1, px2]) el('circle', { cx, cy: y, r, fill: 'url(#gDome)' }, g);
+  el('rect', { x: x - hw + 7, y: bot - 25, width: 38, height: 18, rx: 5, fill: '#1f1f1f', stroke: col, 'stroke-width': 1.2 }, g);
+  el('text', { x: x - hw + 26, y: bot - 11.8, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: '#e8e8e8' }, g).textContent = 'PRS' + p.L;
   el('rect', { x: x + hw - 37, y: bot - 25, width: 30, height: 18, rx: 5, fill: '#1f1f1f', stroke: col, 'stroke-width': 1.2 }, g);
   el('text', { x: x + hw - 22, y: bot - 11.8, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: '#e8e8e8' }, g).textContent = p.nc ? 'NC' : 'NO';
   setLimit(v, p, editing ? (p.held ? 1 : 0) : lswPos(p), editing ? !!p.nc !== !!p.held : lswClosed(p));
@@ -1556,12 +1617,14 @@ function setFlow(v, p, pos, cl) {
 function setLimit(v, p, pos, cl) {
   const k = pos.toFixed(3) + (cl ? 'c' : 'o');
   if (v.k === k) return; v.k = k;
-  const [hx, hy] = v.hinge, [px, py] = v.pivot, [a0, a1] = lswAngles(p), la = 16 * pos, ba = lerp(a0, a1, pos);
+  const [hx, hy] = v.hinge, [px, py] = v.pivot, [a0, a1] = (v.angles || lswAngles)(p), la = 16 * pos, ba = lerp(a0, a1, pos);
   v.blade.setAttribute('transform', `rotate(${ba.toFixed(2)} ${hx} ${hy})`);
   v.link.setAttribute('y2', (hy + 30 * Math.tan(ba * Math.PI / 180) - 5.5).toFixed(2));   // (to just over the blade, at the middle)
   v.lever.setAttribute('transform', `rotate(${la.toFixed(2)} ${px} ${py})`);
   const c = cl ? p.color : BLADE_GREY;
   v.bladeShape.setAttribute('fill', c); v.wedge.setAttribute('fill', c); v.posts.setAttribute('fill', cl ? p.color : GREY);
+  if (v.target) { v.target.setAttribute('transform', `translate(0 ${lerp(v.tgt0, v.tgt1, pos).toFixed(2)})`); if (v.tgtFade) v.target.setAttribute('opacity', pos.toFixed(3)); v.led.setAttribute('fill', pos > .5 ? '#ffb300' : '#5a4a1a'); if (v.ledGlow) v.ledGlow.setAttribute('opacity', pos > .5 ? .7 : 0); v.field.setAttribute('opacity', clamp01(pos * 2 - 1).toFixed(3));
+    if (v.diamond) v.diamond.setAttribute('stroke', cl ? p.color : GREY); }
   // (the arrow's tip on top of the roller, where the lever has turned it to; higher up, and fainter, before it gets there)
   const t = la * Math.PI / 180, [lx, ly] = LSW_ROLLER, rx = px + lx * Math.cos(t) - ly * Math.sin(t), ry = py + lx * Math.sin(t) + ly * Math.cos(t) - 13.3 - 1.5 - 16 * (1 - pos);
   v.arrow.setAttribute('opacity', Math.min(1, pos * 2.5).toFixed(3));

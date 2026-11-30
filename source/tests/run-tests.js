@@ -3953,6 +3953,47 @@ const DEF_CIRCUIT = `
     if (again !== '1no,2nc|0') out.push('drawn again in Circuit Builder from the print: ' + again);
     return out;
   });
+  await check('Proximity switches (Dallas, 30 Nov 2026): NO and NC, the sensor on top pointing right, the steel plate fading in in front of it (clear of the body) and the indicator lit when worked, numbered PRS apart from limit switches, worked by hand or by a Position value, saved, renumbered when pasted, printed PRS, and crossing to Print Builder and back as proximity switches', async page => {
+    const out = [];
+    await page.selectOption('#preset', 'blank'); await page.waitForTimeout(60);
+    const iss = await page.evaluate(() => { W = 760; W_USER = 760;
+      ['lsw-no', 'prx-no', 'prx-nc'].forEach((k, i) => { const y = 160 + i * 240, h = TERM({ t: kindOf(k) }); parts.push(newPart(k, 280, y), P('lamp', 560, y, { L: '', color: '#00B050' })); wires.push(Wr(0, y, 280 - h, y), Wr(280 + h, y, 500, y), Wr(620, y, W, y)); });
+      normalize(); draw(); return [...wiringIssues(network()).keys()].join(); });
+    if (iss) out.push('wiring issues: ' + iss);
+    const caps = await page.evaluate(() => parts.filter(p => p.t === 'lsw').map(p => captionOf(p) + '/' + p.color + '/' + opKey(p)).join());
+    if (caps !== 'LS1 Limit Switch (NO)/#0070C0/1,PRS1 Proximity Switch (NO)/#FFB000/#R1,PRS2 Proximity Switch (NC)/#FFB000/#R2') out.push('placed as: ' + caps);
+    // the plate: clear of the body (its bottom above the body's top) at the sensor
+    const clear = await page.evaluate(() => { const p = parts.find(p => p.prox), v = view.parts.get(p.id), r = v.target.querySelector('rect'); return +r.getAttribute('y') + +r.getAttribute('height') + v.tgt1 < p.y - PRX_TOP; });
+    if (!clear) out.push('the plate in front of the sensor touches the body');
+    const st = () => page.evaluate(() => parts.filter(p => p.prox).map(p => { const v = view.parts.get(p.id); return [lswClosed(p) ? 'C' : 'o', (+v.target.getAttribute('opacity')).toFixed(1), v.led.getAttribute('fill'), v.diamond.getAttribute('stroke')].join(' '); }).join(' | ') + ' | lamps ' + parts.filter(p => p.t === 'lamp').map(p => +!!coilOn[p.id]).join(''));
+    await page.click('#tab-run'); await page.evaluate(() => setSpeed(300)); await page.waitForTimeout(400);
+    let s = await st(); if (s !== 'o 0.0 #5a4a1a #404040 | C 0.0 #5a4a1a #FFB000 | lamps 001') out.push('at rest: ' + s);
+    await page.evaluate(() => { press('#R1', true); press('#R2', true); }); await page.waitForTimeout(500);
+    s = await st(); if (s !== 'C 1.0 #ffb300 #FFB000 | o 1.0 #ffb300 #404040 | lamps 010') out.push('worked (plate in front): ' + s);
+    await page.evaluate(() => { press('#R1', false); press('#R2', false); }); await page.waitForTimeout(500);
+    await page.evaluate(() => setSpeed(1)); await page.click('#tab-edit');
+    // worked by a Position value, like a limit switch
+    const pv = await page.evaluate(() => { const v = { id: 'ps', name: 'Slide', kind: 'position', unit: 'in', min: 0, max: 10, start: 0 }; PV.push(v);
+      const p = parts.find(p => p.prox && p.L === '1'); Object.assign(p, { pv: 'ps', side: 'hi', sp: 8 }); p.rs = p.sp; draw(); return PV_FOR.lsw; });
+    if (pv !== 'position') out.push('worked by a ' + pv + ' value');
+    await page.click('#tab-run'); await page.evaluate(() => setSpeed(300)); await page.waitForTimeout(300);
+    const at = async x => { await page.evaluate(x => pvSet('ps', x), x); await page.waitForTimeout(350); return page.evaluate(() => lswClosed(parts.find(p => p.prox && p.L === '1')) ? 'C' : 'o'); };
+    const seq = [await at(0), await at(9), await at(2)].join(' ');
+    if (seq !== 'o C o') out.push('Position 0, 9, 2 in (closed): ' + seq);
+    await page.evaluate(() => { setSpeed(1); const p = parts.find(p => p.prox && p.L === '1'); delete p.pv; delete p.sp; delete p.rs; delete p.side; PV.length = 0; }); await page.click('#tab-edit');
+    const back = await page.evaluate(() => { const d = JSON.parse(JSON.stringify(circuitData())); return d.parts.filter(a => a[0] === 'prx' || a[0] === 'lsw').map(a => a[0]).join() + '|' + readCircuit(d).parts.filter(p => p.t === 'lsw').map(p => (p.prox ? 'PRS' : 'LS') + p.L + (p.nc ? 'nc' : 'no') + p.color).join(); });
+    if (back !== 'lsw,prx,prx|LS1no#0070C0,PRS1no#FFB000,PRS2nc#FFB000') out.push('saved and read back: ' + back);
+    const pr = await page.evaluate(() => { const h = document.createElement('div'); h.innerHTML = printSheet('x', true).html; return [...h.querySelectorAll('text')].map(t => t.textContent).filter(t => /^(PRS|LS)\d/.test(t)).sort().join(); });
+    if (pr !== 'LS1,PRS1,PRS2') out.push('printed tags: ' + pr);
+    const d = await page.evaluate(() => circuitData());
+    const pb = await withPB(page, pb => pb.evaluate(d => { const r = circuitToPrint(d, { uid, defaultTB, long: 'tight' }); const ps = r.doc.sheets.flatMap(s => s.parts).filter(p => /^(prs|ls)_/.test(p.t)); return [ps.map(p => p.t + ':' + p.tag).sort().join(), JSON.parse(JSON.stringify(r.doc))]; }, d));
+    if (pb[0] !== 'ls_no:LS1,prs_nc:PRS2,prs_no:PRS1') out.push('in Print Builder: ' + pb[0]);
+    delete pb[1].link; const again = await page.evaluate(doc => { openFromPrint(doc, 'x'); document.getElementById('link-dlg').close(); return parts.filter(p => p.t === 'lsw').map(p => (p.prox ? 'PRS' : 'LS') + p.L + (p.nc ? 'nc' : 'no')).sort().join() + '|' + parts.filter(p => p.t === 'stand').length; }, pb[1]);
+    if (again !== 'LS1no,PRS1no,PRS2nc|0') out.push('drawn again in Circuit Builder from the print: ' + again);
+    const pasted = await page.evaluate(() => { sel = { parts: new Set(parts.filter(p => p.prox && p.L === '1').map(p => p.id)), wires: new Set() }; copySel(); pasteClip(); return parts.filter(p => p.t === 'lsw').map(p => (p.prox ? 'PRS' : 'LS') + p.L).sort().join(); });
+    if (pasted !== 'LS1,PRS1,PRS2,PRS3') out.push('after pasting PRS1: ' + pasted);
+    return out;
+  });
   await check('High and low switches (Dallas, 20 Nov 2026): pressure, flow and float switches come high or low, as temperature switches do; a low one placed from the Switches menu (its kind in a list out to the side), captioned and badged as low, its instrument up at rest and falling as it is worked, acting as its value falls, saved, printed LOW, and crossing to Print Builder and back as low', async page => {
     const out = [];
     await page.selectOption('#preset', 'blank'); await page.waitForTimeout(60);
@@ -4755,7 +4796,7 @@ const DEF_CIRCUIT = `
     return out;
   });
   await check('Stand-ins (Dallas, 19 Nov 2026): every Print Builder part Circuit Builder has none of comes in as a stand-in (its symbol in a box, terminals as the print joins them), draws, runs (passing nothing) and prints, and goes back to the print as the same part, tag and name', async page => {
-    const TYPES = ['prs_no', 'fdsc3', 'ol'];
+    const TYPES = ['fdsc3', 'ol'];   // (a proximity switch is Circuit Builder's own now, 30 Nov 2026)
     const pr = await withPB(page, pb => pb.evaluate(TYPES => { loadDoc(withDrawnBy(template('blank'))); const L1 = S.parts.find(q => q.label === 'L1'); let y = 260;
       for (const t of TYPES) { const p = addPart(S, t, 900, y); p.tag = t.toUpperCase().replace(/_/g, '') + '1'; p.desc = 'D' + t; const tm = linkPbTerms(p)[0]; addWire(S, [[L1.x, tm[1]], tm]); y += 340; }
       refresh(true); return JSON.parse(JSON.stringify(doc)); }, TYPES));
@@ -4951,13 +4992,13 @@ const DEF_CIRCUIT = `
 
   await check('O³ link: Open takes a print file from Print Builder (with a note of what changed); Open in Print Builder in the Save box hands the circuit over in a new tab; a page opened for a print builds it', async page => {
     const out = [];
-    const print = await withPB(page, pb => pb.evaluate(() => { const d = template('starter'); d.sheets[0].parts.push({ id: 'pz', t: 'prs_no', x: 3000, y: 3000, rot: 0, tag: 'PRS1', desc: '' }); return d; }));
+    const print = await withPB(page, pb => pb.evaluate(() => { const d = template('starter'); d.sheets[0].parts.push({ id: 'pz', t: 'fdsc3', x: 3000, y: 3000, rot: 0, tag: 'DS9', desc: '' }); return d; }));
     await page.evaluate(async d => { await openFile(new File([JSON.stringify(d)], 'Motor Starter.o3print.json')); }, print);
-    const r = await page.evaluate(() => [document.getElementById('link-dlg').open, document.getElementById('link-body').textContent, circuitName, parts.some(p => p.t === 'stand' && p.sym === 'prs_no')]);
+    const r = await page.evaluate(() => [document.getElementById('link-dlg').open, document.getElementById('link-body').textContent, circuitName, parts.some(p => p.t === 'stand' && p.sym === 'fdsc3')]);
     if (!r[0]) out.push('no arrival note');
-    if (!/PRS1: a stand-in in Circuit Builder/.test(r[1])) out.push('note: ' + r[1]);
+    if (!/DS9: a stand-in in Circuit Builder/.test(r[1])) out.push('note: ' + r[1]);
     if (r[2] !== 'Motor Starter' && r[2] !== 'Basic Motor Starter') out.push('name: ' + r[2]);
-    if (!r[3]) out.push('the proximity switch did not come in as a stand-in (Dallas, 19 Nov 2026)');
+    if (!r[3]) out.push('the fused disconnect did not come in as a stand-in (Dallas, 19 Nov 2026)');
     await page.evaluate(() => document.getElementById('link-dlg').close());
     // the Save box: Open in Print Builder (the new tab stubbed: just where it goes and what is handed over)
     const h = await page.evaluate(() => { let url = null; const k0 = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (/from=link/.test(this.href)) url = this.target === '_blank' && this.rel === 'noopener' ? this.getAttribute('href') : 'not a new-tab noopener link: ' + this.href; else k0.call(this); }; document.getElementById('save-more').click(); document.getElementById('save-pb').click(); const s = JSON.parse(localStorage.getItem('o3-link:handoff')); return [url, s && s.kind, s && s.data.parts.length === parts.length, document.getElementById('save-dlg').open]; });

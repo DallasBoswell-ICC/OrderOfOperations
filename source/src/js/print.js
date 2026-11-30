@@ -122,7 +122,7 @@ function printSheet(drawnBy, fit = false) {
   const lampN = new Map(); P.filter(q => q.t === 'lamp').sort((a, b) => a.y - b.y || a.x - b.x).forEach((q, i) => lampN.set(q, i + 1));
   // (a button or coil with a label of its own, that no other has, goes by it: no PB-A, its contacts named by it too)
   const tag = q => ({ btn: uniqueLabel('btn', q.L) || (q.p.estop ? 'ES-' : 'PB-') + q.L, sel: 'SS-' + q.L, coil: uniqueLabel('coil', q.L) || q.L, con: uniqueLabel('coil', q.L) || q.L, olc: 'OL' + q.L, lamp: 'PL' + lampN.get(q), sol: 'SOL' + q.L, htr: 'HTR' + q.L, tsw: 'TS' + q.L,
-    psw: 'PS' + q.L, fsw: 'FLS' + q.L, flt: 'FS' + q.L, tgl: 'SW' + q.L, sp2: 'SW' + q.L, xov: 'SW' + q.L, dps: 'SW' + q.L, dpd: 'SW' + q.L, tps: 'SW' + q.L, cbk: 'CB' + q.L, cbd: 'CB' + q.L, cbt: 'CB' + q.L, lsw: 'LS' + q.L, fu1: 'FU' + q.L, fus: 'FU' + q.L, dsc: 'DS' + q.L, mst: q.L, olh: 'OL' + q.L, mtr: 'M' + q.L, xfm: 'CPT' + q.L })[q.t] || '';
+    psw: 'PS' + q.L, fsw: 'FLS' + q.L, flt: 'FS' + q.L, tgl: 'SW' + q.L, sp2: 'SW' + q.L, xov: 'SW' + q.L, dps: 'SW' + q.L, dpd: 'SW' + q.L, tps: 'SW' + q.L, cbk: 'CB' + q.L, cbd: 'CB' + q.L, cbt: 'CB' + q.L, lsw: (q.p.prox ? 'PRS' : 'LS') + q.L, fu1: 'FU' + q.L, fus: 'FU' + q.L, dsc: 'DS' + q.L, mst: q.L, olh: 'OL' + q.L, mtr: 'M' + q.L, xfm: 'CPT' + q.L })[q.t] || '';
   const COLOURS = { '#00B050': 'GREEN', '#FF0032': 'RED', '#FF9600': 'AMBER', '#FFDC00': 'YELLOW', '#0070C0': 'BLUE', '#FFFFFF': 'WHITE', '#7030A0': 'PURPLE' };
   const colourName = c => COLOURS[(c || '').toUpperCase()] || '';
 
@@ -204,7 +204,8 @@ function printSheet(drawnBy, fit = false) {
         const m = p.fx ? -1 : 1; g += `<g class="sym" transform="translate(${x} ${sy})${p.fx ? ' scale(-1 1)' : ''}">${s.b}</g>`; q.terms.forEach((t, i) => { const u = s.t[i]; if (u) line(t[0], t[1], x + m * u[0], sy + u[1]); });
         text(x, sy + s.y0 - 8, 'SW' + p.L, 26); break; }
       case 'flt': two(q, `${p.nc ? 'NC' : 'NO'} Float Switch`, p.low ? 'LOW LEVEL' : 'HIGH LEVEL'); break;
-      case 'lsw': two(q, p.held ? (p.nc ? 'NC HO Limit Switch' : 'NO HC Limit Switch') : `${p.nc ? 'NC' : 'NO'} Limit Switch`); break;
+      case 'lsw': if (p.prox) { two(q, `${p.nc ? 'NC' : 'NO'} Proximity Switch`); break; }
+        two(q, p.held ? (p.nc ? 'NC HO Limit Switch' : 'NO HC Limit Switch') : `${p.nc ? 'NC' : 'NO'} Limit Switch`); break;
       case 'dsc': three(q, '3PH Disconnect'); break;
       case 'fus': { // (each fuse its own number: FU1, FU2, FU3 down the block)
         const s = put('3PH Fuses', q.x, q.y), sp = pts(s, q.x, q.y, false); q.terms.forEach((t, i) => line(t[0], t[1], sp[i][0], sp[i][1]));

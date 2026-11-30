@@ -25,7 +25,7 @@ function renderProps() {
   for (const id of ['p-letter', 'o-letter', 's-letter', 'v-num', 'x-num', 'p-label', 'o-label', 's-names']) { const g = groupOf(id); if (g) g.hidden = multi; }
   const nP = sel ? sel.parts.size : 0, nW = sel ? sel.wires.size : 0, nT = sel && sel.terms ? sel.terms.size : 0;
   document.getElementById('selname').textContent = !sel ? 'Nothing'
-    : multi ? `${G.length} ${G.every(isTimer) ? 'timers' : KIND_NAME[p.t] || 'parts'} (a setting changed here changes them all)`
+    : multi ? `${G.length} ${G.every(isTimer) ? 'timers' : G.every(q => q.prox) ? 'proximity switches' : KIND_NAME[p.t] || 'parts'} (a setting changed here changes them all)`
     : p ? captionOf(p) + (isLim(p) && limGroup(p).length > 1 ? (limGroup(p)[0] === p ? ` · the main one of ${limGroup(p).length} contacts of ${limName(p)}` : ` · another contact of ${limName(p)}`) + ' (they work together)' : '') + (p.t === 'sel' && selsOf(p.L).length > 1 ? (mainSel(p.L) === p ? ` · the main one of ${selsOf(p.L).length}` : ` · an extra contact block`) + ' (turning one turns all)' : '') + (p.t === 'btn' && blocksOf(p.L).length > 1 ? (mainBtn(p.L) === p ? ` · the main one of ${blocksOf(p.L).length}` : ` · an extra contact block`) + ' (pressing one presses all)' : '')
     : nP + nW + nT === 1 ? (nW ? 'A wire' : 'A terminal on ' + [...sel.terms][0].split(':')[0])
     : [nP ? `${nP} part${nP > 1 ? 's' : ''}` : '', nW ? `${nW} wire${nW > 1 ? 's' : ''}` : '', nT ? `${nT} terminal${nT > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' (drag any of them to move them together' + (nT ? '; terminals slide along their bar' : '') + ', Delete to remove)';
@@ -40,7 +40,7 @@ function renderProps() {
   // the ribbon leaves Home open, to place more)
   if (!p && ribbonTab === 'part') ribbonTab = mainTab;
   showPartFault(G);
-  document.getElementById('rt-part').textContent = multi ? `${G.length} ${G.every(isTimer) ? 'timers' : KIND_NAME[p.t] || 'parts'}` : p ? captionOf(p) : 'Part';
+  document.getElementById('rt-part').textContent = multi ? `${G.length} ${G.every(isTimer) ? 'timers' : G.every(q => q.prox) ? 'proximity switches' : KIND_NAME[p.t] || 'parts'}` : p ? captionOf(p) : 'Part';
   showRibbon();
   document.getElementById('props-btn').hidden = !(p && p.t === 'btn');
   // (an emergency stop is always normally closed, maintained, red: none of those to choose)
