@@ -126,9 +126,9 @@ function drawSheet(s, k, A) {
       if (lampLetter(p) && !r) descT(p.x + 50, p.y - 10, lampLetter(p), 22, 'start');
       else if (noteOf(p)) descT(p.x, p.y + y1 + 22, noteOf(p), 20);
     }
-    if (p.t === 'xfmr') { const t = [0, 1, 2, 3].map(i => termPos(p, i)), nm = ['H1', 'H2', 'X1', 'X2'];
+    if (LIB[p.t].kind === 'xfmr') { const nm = ['H1', 'H2', 'X1', 'X2', 'X0'], t = nm.slice(0, termsOf(p.t).length).map((_, i) => termPos(p, i));
       // (each name beside its own end, whichever way the transformer is turned or flipped)
-      t.forEach((q, i) => { const d = [q[0] - p.x, q[1] - p.y], hz = Math.abs(d[0]) >= Math.abs(d[1]); text(q[0] + (hz ? Math.sign(d[0]) * 12 : 0) + (hz ? 0 : (d[0] < 0 ? -12 : 12)), q[1] + (d[1] < 0 ? -8 : 22), nm[i], 18, d[0] > 0 ? 'start' : 'end', 600); }); }
+      t.forEach((q, i) => { const d = [q[0] - p.x, q[1] - p.y], hz = Math.abs(d[0]) >= Math.abs(d[1]); text(q[0] + (hz ? Math.sign(d[0]) * 12 : 0) + (hz ? 0 : (d[0] < 0 ? -12 : 12)), q[1] + (d[1] < 0 ? -8 : 22), nm[i], 18, d[0] >= 0 ? 'start' : 'end', 600); }); }
   }
   // rung numbers, left of L1; cross-references, right of L2
   const rL1 = rails.find(r => r.label === 'L1'), rL2 = rails.find(r => r.label === 'L2');
@@ -199,8 +199,8 @@ function wireLabels(s, A) {
   const out = [], boxes = s.parts.filter(p => p.t !== 'rail').map(p => partBox(p));
   for (const t of s.texts) boxes.push(textBox(t));
   // (a transformer's H1, H2, X1, X2 beside its ends: the numbers keep clear of them too (Dallas, 29 Nov 2026: L1E over H1))
-  for (const p of s.parts) if (p.t === 'xfmr') [0, 1, 2, 3].forEach(i => { const q = termPos(p, i), d = [q[0] - p.x, q[1] - p.y], hz = Math.abs(d[0]) >= Math.abs(d[1]);
-    boxes.push(lblBox(q[0] + (hz ? Math.sign(d[0]) * 12 : 0) + (hz ? 0 : (d[0] < 0 ? -12 : 12)), q[1] + (d[1] < 0 ? -8 : 22), ['H1', 'H2', 'X1', 'X2'][i], 18, d[0] > 0 ? 'start' : 'end')); });
+  for (const p of s.parts) if (LIB[p.t] && LIB[p.t].kind === 'xfmr') termsOf(p.t).forEach((_, i) => { const q = termPos(p, i), d = [q[0] - p.x, q[1] - p.y], hz = Math.abs(d[0]) >= Math.abs(d[1]);
+    boxes.push(lblBox(q[0] + (hz ? Math.sign(d[0]) * 12 : 0) + (hz ? 0 : (d[0] < 0 ? -12 : 12)), q[1] + (d[1] < 0 ? -8 : 22), ['H1', 'H2', 'X1', 'X2', 'X0'][i], 18, d[0] >= 0 ? 'start' : 'end')); });
   for (const r of s.parts) if (r.t === 'rail') boxes.push({ x0: r.x - 30, x1: r.x + 30, y0: r.y0 - 60, y1: r.y0 + 50 });
   const segs = s.wires.flatMap(w => { const P = wirePts(s, w); return P.slice(1).map((q, i) => ({ w, a: P[i], b: q })); });
   const hits = (R, own) => boxes.some(b => R.x0 < b.x1 && R.x1 > b.x0 && R.y0 < b.y1 && R.y1 > b.y0) || out.some(b => R.x0 < b.x1 + 6 && R.x1 > b.x0 - 6 && R.y0 < b.y1 + 4 && R.y1 > b.y0 - 4)

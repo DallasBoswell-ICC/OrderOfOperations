@@ -3677,7 +3677,7 @@ const DEF_CIRCUIT = `
     const g = new Map(); for (const [n, k] of T) { const r = f(k); if (!g.has(r)) g.set(r, []); g.get(r).push(n); }
     return [...g.values()].map(x => x.sort().join(' ')).sort().join('\\n'); };`;
 
-  await check('O³ link: the Current Flow Test Circuit as a print (Dallas, 29 Nov 2026): continuations never on top of each other, X1 and X2 numbered 1 and 2 past the 2-pole breaker (no "?"), the fuse-to-H1 wire numbers clear of H1 and H2, stacked pilot lights apart, every rung number in one column down its sheet', async page => {
+  await check('O³ link: the Current Flow Test Circuit as a print (Dallas, 29 Nov 2026): continuations never on top of each other, X1 and X2 numbered 1 and 2 past the 2-pole breaker (no "?"), the fuse-to-H1 wire numbers clear of H1 and H2, stacked pilot lights apart, every rung number in one column down its sheet; its centre-tapped transformer drawn with X0, numbered, and centre-tapped again back in Circuit Builder', async page => {
     const out = [], d = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'fixtures', 'current_flow_test_to_print.json'), 'utf8'));
     const r = await withPB(page, pb => pb.evaluate(d => { openCircuit(d, 'cft', 'tight'); document.getElementById('link-dlg')?.close(); const o = [];
       // (Check Print: nothing drawn on top of anything)
@@ -3699,6 +3699,13 @@ const DEF_CIRCUIT = `
       const ctl = doc.sheets[doc.sheets.length - 1].wires.map(w => A.label.get(A.wireRoot(doc.sheets[doc.sheets.length - 1], w)));
       if (ctl.includes('?')) o.push('control wires numbered "?"');
       for (const n of ['X1', 'X2', '1', '2']) if (!lab.includes(n)) o.push('no wire numbered ' + n);
+      // (its centre-tapped transformer as Dallas's symbol with X0 (29 Nov 2026), X0 wired on and numbered like any control wire, and
+      // back in Circuit Builder from the print, centre-tapped still)
+      const xs = doc.sheets.flatMap((s, k) => s.parts.filter(p => /^xfmr/.test(p.t)).map(p => ({ s, p })));
+      if (xs.length !== 1 || xs[0].p.t !== 'xfmr_ct') o.push('the transformer is not the centre-tapped one: ' + xs.map(x => x.p.t));
+      else { const l0 = A.label.get(A.rootT(xs[0].p, xs[0].s, 4)); if (!l0 || l0 === '?' || /^X/.test(l0)) o.push('X0\u2019s wire numbered ' + l0); }
+      const back = JSON.parse(JSON.stringify(doc)); delete back.link; const c = printToCircuit(back).data, xf = c.parts.find(a => a[0] === 'xfm');
+      if (!xf || !(xf[15] && xf[15].ct)) o.push('back in Circuit Builder, the transformer is not centre-tapped');
       return o; }, d));
     out.push(...r);
     return out;

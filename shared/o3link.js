@@ -42,6 +42,7 @@ const linkStandOK = a => a[0] === 'stand' && a[10] && Array.isArray(a[10].o);
 function linkRowTerms(a) { if (a[0] === 'stand') return linkStandOK(a) ? a[10].o.map(([u, v]) => [+a[1] + u, +a[2] + v]) : [];
   const r = ['fu1', 'ph', 'gnd', 'l1', 'l2', 'jmp'].includes(a[0]) ? (Math.round(+a[7]) || 0) : a[15] && typeof a[15] === 'object' && [1, 2, 3].includes(+a[15].r) ? +a[15].r : 0;
   const ts = linkCbTerms(a[0] === 'est' ? 'btn' : a[0], +a[1], +a[2], r);
+  if (a[0] === 'xfm' && a[15] && typeof a[15] === 'object' && a[15].ct) ts.push([+a[1], +a[2] + LINK_CB_TERMS.xfm[2][1]]);   // (centre-tapped: X0, the middle of its foot)
   return a[15] && typeof a[15] === 'object' && a[15].f ? ts.map(([x, y]) => [2 * +a[1] - x, y]) : ts; }   // (a toggle switch flipped left to right)
 
 // a wire's points, its ends moved to new places (new ends: a run across or up and down, as the wire went)
@@ -157,7 +158,7 @@ function linkBuild(doc, back) {
   const all = []; doc.sheets.forEach((s, k) => { for (const p of s.parts) all.push({ s, k, p }); });
   const LK = back && doc.link && doc.link.cb && Array.isArray(doc.link.oy) ? doc.link : null;
   const CB0 = doc.link && doc.link.cb ? doc.link.cb : null;   // (the circuit it was made from, if any: what only Circuit Builder knows)   // (made from a circuit: its own places, to map back to)
-  const power = CB0 ? CB0.pw === 'boxes' : all.some(({ p }) => ['sup', 'xfmr', 'dsc3', 'fdsc3', 'fus3', 'mst3', 'ol3', 'motor', 'src_l1', 'src_l2', 'cb3', 'cb2'].includes(p.t));
+  const power = CB0 ? CB0.pw === 'boxes' : all.some(({ p }) => ['sup', 'xfmr', 'xfmr_ct', 'dsc3', 'fdsc3', 'fus3', 'mst3', 'ol3', 'motor', 'src_l1', 'src_l2', 'cb3', 'cb2'].includes(p.t));
   // where each sheet goes: one under another; across, the L1 rail at Circuit Builder's L1 bar (or, with power, a margin)
   const rails = all.filter(({ p }) => p.t === 'rail');
   const rL1 = rails.find(({ p }) => p.label === 'L1'), rL2 = rails.find(({ p }) => p.label === 'L2');
@@ -198,7 +199,7 @@ function linkBuild(doc, back) {
           if (w > p.x - l[0]) cons.push([l[0], p.x, w]); if (w > r[0] - p.x) cons.push([p.x, r[0], w]);
           row(k, p.y).push({ a: l[0], b: r[0], ea: 0, eb: 0, part: 1 }); continue; }
         const one = ts.length && ts.every(q => q[0] === ts[0][0]) ? ts[0][0] : null;
-        const [ea, eb] = p.t === 'motor' ? [0, 300] : p.t === 'motor1' ? [0, 230] : p.t === 'xfmr' ? [105, 105] : one != null && ts.length === 1 ? [80, 80] : [40, 40];
+        const [ea, eb] = p.t === 'motor' ? [0, 300] : p.t === 'motor1' ? [0, 230] : p.t === 'xfmr' || p.t === 'xfmr_ct' ? [105, 105] : one != null && ts.length === 1 ? [80, 80] : [40, 40];
         const anchor = (p.t === 'motor' || p.t === 'motor1') && one != null ? one : p.x; keySet.add(anchor);
         for (const y of new Set(ts.map(q => q[1]).concat(ts.length ? [] : [p.y]))) row(k, y).push({ a: anchor, b: anchor, ea, eb, part: 1 }); }
       for (const n of s.nodes || []) keySet.add(n.x);
@@ -338,6 +339,7 @@ function linkBuild(doc, back) {
       const sorted = up ? ts.slice().sort((a, b) => a[1] - b[1]) : ts.slice().sort((a, b) => a[0] - b[0]);
       add(it, ['fu1', cx, cy, linkDigits(p.tag, '1'), 0, 1, '', ...(rot ? [rot] : [])], first === 0 ? sorted : [sorted[1], sorted[0]]);
     } else if (p.t === 'xfmr') add(it, ['xfm', x, y, linkDigits(p.tag, '1'), 0, 1, ''], linkCbTerms('xfm', x, y, 0));
+    else if (p.t === 'xfmr_ct') { const row = ['xfm', x, y, linkDigits(p.tag, '1'), 0, 1, '', null, null, null, null, null, null, null, null, { ct: 1 }]; add(it, row, linkRowTerms(row)); }   // (centre-tapped: X0 too)
     else if (p.t === 'gnd') { const at = pb[0], d = [Math.sign(at[0] - x), Math.sign(at[1] - y)], rot = d[1] < 0 ? 0 : d[0] > 0 ? 1 : d[1] > 0 ? 2 : 3, u = [[0, -1], [1, 0], [0, 1], [-1, 0]][rot];   // (ground: Circuit Builder's, its terminal where the print's is, 22 Nov 2026)
       add(it, ['gnd', at[0] - u[0] * 40, at[1] - u[1] * 40, '', 0, 1, '', ...(rot ? [rot] : [])], [at]); }
     else if (p.t === 'sup' || p.t === 'src_l1' || p.t === 'src_l2' || p.t === 'cnt_out' || p.t === 'cnt_in') {
@@ -589,7 +591,7 @@ function circuitToPrint(d, env) {
       case 'dsc': t = 'dsc3'; o.tag = 'DS' + r.L; break;
       case 'fus': t = 'fus3'; o.tag = 'FU' + r.L; break;
       case 'fu1': t = 'fuse'; o.tag = 'FU' + r.L; o.rot = [0, 90, 180, 270][rotOf(r)]; break;
-      case 'xfm': t = 'xfmr'; o.tag = 'CPT' + r.L; break;
+      case 'xfm': t = r.a[15] && typeof r.a[15] === 'object' && r.a[15].ct ? 'xfmr_ct' : 'xfmr'; o.tag = 'CPT' + r.L; break;   // (centre-tapped: Dallas's symbol with X0, 29 Nov 2026)
       case 'ph': t = 'sup'; o.tag = r.L === 'N' ? 'N' : 'L' + r.L; break;
       case 'gnd': t = 'gnd'; o.rot = [0, 90, 180, 270][rotOf(r)]; break;
       case 'l1': t = 'src_l1'; break;
@@ -832,7 +834,7 @@ function circuitToPrint(d, env) {
     // (room left once whatever reaches out left of the first upright (the power section's lines in) is allowed for)
     const lp = pins[0], room2 = room - Math.max(0, ...groups.map(b => { const r = layBand(b, 'proper', .1, new Map(), pins); return r.m.has(lp) ? r.m.get(lp) - r.n[0] : 0; }));
     const DBG = env.debug ? (env.debug.fold = []) : null; if (DBG) DBG.push({ room, BUS: [...BUS], groups: groups.map(x => x.join('-')).join(' ') });
-    const POWER = new Set(['mst3', 'dsc3', 'fus3', 'ol3', 'motor', 'sup', 'xfmr']);
+    const POWER = new Set(['mst3', 'dsc3', 'fus3', 'ol3', 'motor', 'sup', 'xfmr', 'xfmr_ct']);
     for (const [ga, gb] of groups.slice().reverse()) {
       const inB = y => y >= ga && y <= gb, gm = made.filter(({ o }) => inB(o.y));
       if (!gm.length || gm.some(({ o }) => POWER.has(o.t))) continue;
@@ -954,7 +956,7 @@ function circuitToPrint(d, env) {
         for (let q of ns) { let [qx, qy] = XY(q), prev = k; if (qx !== x || qy <= y) continue;
           while (!termAt.has(q) && deg(q) === 2) { const nx = [...E.get(q)].find(n => n !== prev); if (!nx || XY(nx)[0] !== x || XY(nx)[1] <= qy) break; prev = q; q = nx; qy = XY(q)[1]; }
           const tq = termAt.get(q); if (!tq || tq.some(e => tk.some(f => f.o === e.o))) continue;
-          if (tk.concat(tq).some(e => e.o.t === 'xfmr')) need[idx.get(qy)].push([idx.get(y), 80]); } }
+          if (tk.concat(tq).some(e => /^xfmr/.test(e.o.t))) need[idx.get(qy)].push([idx.get(y), 80]); } }
       const cOf = new Map(tall.map(g => [g, 1]));
       const lay = () => { const n = [ys[0]]; for (let j = 1; j < ys.length; j++) { const g = tall.find(([a, b]) => ys[j - 1] >= a && ys[j] <= b), c = g ? cOf.get(g) : 1;
         const gap = ys[j] - ys[j - 1]; let v = n[j - 1] + Math.max(20, linkSnap(c < CY ? gap * c : gap <= 200 ? Math.max(Math.min(gap, 160), gap * CY) : 160 + (gap - 200) * .4));   // (never closer than 160 unless a rung needs it to fit; a long run with nothing on it much shorter)

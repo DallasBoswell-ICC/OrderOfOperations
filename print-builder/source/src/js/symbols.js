@@ -79,13 +79,14 @@ const LIB = {
   src_l1:  { cat: 'Power', name: 'Source L1 (Control)', kind: 'source' },
   src_l2:  { cat: 'Power', name: 'Return L2 (Control)', kind: 'source' },
   xfmr:    { cat: 'Power', name: 'Transformer', sym: 'Control Transformer', pre: 'CPT', kind: 'xfmr' },
+  xfmr_ct: { cat: 'Power', name: 'Transformer (Centre-Tapped)', sym: 'Control Transformer CT', pre: 'CPT', kind: 'xfmr' },   // (X0 out of the middle of its secondary: Dallas, 29 Nov 2026)
   gnd:     { cat: 'Power', name: 'Ground', sym: 'Ground', kind: 'ground' },
   cnt_out: { cat: 'Continuation', name: 'Continues To (Out)', sym: 'Continuation Out', kind: 'cont', flip: 'cnt_in' },
   cnt_in:  { cat: 'Continuation', name: 'Continued From (In)', sym: 'Continuation In', kind: 'cont', flip: 'cnt_out' },
 };
 // the kinds the ribbon's part menus are split into (fly-out sub-menus beside each kind); a part not listed sits on its own
 const SUBS = [['Pushbuttons', /^pb_/], ['Maintained Pushbuttons', /^pbm_/], ['Timers', /^tmr_/], ['Relay Contacts', /^con_/], ['Timed Contacts', /^tc_/],
-  ['Disconnects', /^f?dsc3$/], ['Fuses', /^(fus3|fuse)$/], ['Circuit Breakers', /^cb\d?$/], ['Overloads', /^ol3?$/], ['Control Source and Return', /^src_/],
+  ['Disconnects', /^f?dsc3$/], ['Fuses', /^(fus3|fuse)$/], ['Circuit Breakers', /^cb\d?$/], ['Overloads', /^ol3?$/], ['Control Source and Return', /^src_/], ['Transformers', /^xfmr/],
   ['Limit Switches', /^ls_/], ['Temperature Switches', /^ts_/], ['Pressure Switches', /^ps_/], ['Float Switches', /^fs_/], ['Flow Switches', /^fls_/],
   ['Proximity Switches', /^prs_/], ['Toggle & Multi-Pole Switches', /^(spst|spdt|dpst|tpst|dpdt|xover)$/]];
 const subOf = t => { const s = SUBS.find(([, re]) => re.test(t)); return s ? s[0] : null; };
@@ -151,7 +152,7 @@ function extentOf(t) {
   let x0 = Math.min(...xs), x1 = Math.max(...xs);
   if (t === 'motor' || t === 'motor1') { x0 = -140; x1 = 86; }
   if (t === 'gnd') { x0 = -30; x1 = 30; }
-  if (t === 'xfmr') { x0 = -64; x1 = 64; }
+  if (t === 'xfmr' || t === 'xfmr_ct') { x0 = -64; x1 = 64; }
   if (t === 'cnt_out') { x0 = -40; x1 = 36; } if (t === 'cnt_in') { x0 = -36; x1 = 40; }   // (one terminal: the arrow's own width)
   return { x0, x1, y0: s.y0, y1: s.y1 };
 }
