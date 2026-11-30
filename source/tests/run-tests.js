@@ -3659,6 +3659,27 @@ const DEF_CIRCUIT = `
     return out;
   });
 
+  await check('The drill station\'s neutral (Dallas, 30 Nov 2026): with AUTO in, the current on the L2 rail runs up it toward the transformer all the way from the lowest coil that is in, never down toward the middle between two coils that are in; on the L1 riser, down from it', async page => {
+    const out = [], json = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'drill-station.json'), 'utf8');
+    await page.evaluate(j => useCircuit(readCircuit(JSON.parse(j)), ''), json);
+    await page.evaluate(() => { setMode(true); setSpeed(10); });
+    const settle = async () => { for (let i = 0; i < 300; i++) { await page.waitForTimeout(40); if (await page.evaluate(() => !busyQueue() && simT > busyUntil + .5 && !Object.keys(autoRel).length)) return; } };
+    const click = async l => { await page.evaluate(l => { const k = parts.find(q => q.label === l).L; press(k, true); autoRel[k] = true; }, l); await settle(); };
+    await settle(); await click('AIR ON'); await click('AUTO'); await page.waitForTimeout(1500);
+    const r = await page.evaluate(() => {
+      // (the rail: the longest upright run of return wiring)
+      const rail = role => { const col = new Map(); NET.nodes.forEach((n, i) => { const D = VDIR.get(i); if (D && D[2] === role) if (n.y >= 1000) (col.get(n.x) || col.set(n.x, []).get(n.x)).push({ y: n.y, p: D[0] }); });   // (from the first rung down: the feeds come in above it)
+        const [x, pts] = [...col].sort((a, b) => b[1].length - a[1].length)[0]; pts.sort((a, b) => a.y - b.y);
+        // (a return: further along it (higher) the further down; a hot side: lower the further down)
+        const bad = []; for (let i = 1; i < pts.length; i++) if (role === 'r' ? pts[i].p < pts[i - 1].p - 1e-12 : pts[i].p > pts[i - 1].p + 1e-12) bad.push(pts[i - 1].y + '\u2192' + pts[i].y);
+        return { x, n: pts.length, bad: bad.slice(0, 5), nb: bad.length }; };
+      return { r: rail('r'), h: rail('h') }; });
+    for (const [k, nm, w] of [['r', 'L2 rail', 'up toward the transformer'], ['h', 'L1 riser', 'down from the transformer']]) { const q = r[k];
+      if (q.n < 50) out.push('no long ' + nm + ' found: ' + JSON.stringify(q));
+      else if (q.nb) out.push('on the ' + nm + ' (x ' + q.x + ') the current is not shown going ' + w + ' at ' + q.nb + ' places, e.g. ' + q.bad.join(', ')); }
+    return out;
+  });
+
   // ---- O³ link (Dallas, 16 Nov 2026): Circuit Builder and Print Builder open each other's work
   const PB_PAGE = 'file://' + path.resolve(__dirname, '..', '..', 'print-builder', 'source', 'dist', ...(process.argv.includes('--demo') ? ['demo'] : []), 'Print_Builder.html');
   // (a page of Print Builder alongside, for its ready-made prints and for drawing circuits as prints)

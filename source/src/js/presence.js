@@ -30,6 +30,25 @@ function vPot(es, top, bot, fixed) {
     const [v] = netSolve(m, links, diag, [rhs]); unk.forEach((n, i) => pot.set(n, v[i])); }
   return pot;
 }
+/* (a source's own piece, worked out as current, not as voltages pinned at both ends (Dallas, 30 Nov 2026: on his drill station's
+   neutral, with every coil's end held at one value the rail between two coils that were in had no way of its own, and was shown
+   flowing down toward the middle from both): the source held, and each load's end putting in (a return) or taking out (a hot
+   side) the same current; so along a rail the current builds up toward the source past each load. Scaled from 1 where the
+   current is furthest from the source back to 0 at it (a return), or 1 at the source down to 0 (a hot side)) */
+function vInject(es, srcs, ends, ret) {
+  const js = [...new Set(es.flatMap(e => [e.a, e.b]))], pot = new Map(); for (const n of srcs) pot.set(n, 0);
+  const unk = js.filter(n => !pot.has(n)), ix = new Map(unk.map((n, i) => [n, i])), m = unk.length;
+  if (m) { const links = [], diag = new Float64Array(m), rhs = new Float64Array(m);
+    for (const e of es) { const k = 1 / Math.max(1, e.len || 1), x = ix.get(e.a), y = ix.get(e.b);
+      if (x !== undefined && y !== undefined) links.push([x, y, k]);
+      else for (const [u, w] of [[x, e.b], [y, e.a]]) if (u !== undefined && pot.has(w)) diag[u] += k; }
+    for (const n of ends) { const i = ix.get(n); if (i !== undefined) rhs[i] += ret ? 1 : -1; }
+    for (let i = 0; i < m; i++) diag[i] += 1e-12;
+    const [v] = netSolve(m, links, diag, [rhs]); unk.forEach((n, i) => pot.set(n, v[i])); }
+  let lo = Infinity, hi = -Infinity; for (const v of pot.values()) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  const span = hi - lo || 1; for (const [n, v] of pot) pot.set(n, (v - lo) / span);
+  return pot;
+}
 // (the junctions along each carrying wire between two junctions: in between, in step)
 /* each entry [how far along (as above), how far the current has come (for keeping the moving dashes in step where wires
    meet: from the source on a hot side, back to the source on a return), 'h' on a hot side (current goes into a load from
@@ -207,14 +226,7 @@ function vReturn(c, base, lc, dist, JE) {
   const out = new Map(), es = JE.get(c) || [], js = [...new Set(es.flatMap(e => [e.a, e.b]))]; out.cur = new Set();
   const src = new Set(js.filter(n => (dist.get(n) ?? 1) < 1e-3)), top = new Set(js.filter(n => lc.has(n)));
   if (!top.size || !src.size) return out;
-  const pot = new Map(); for (const n of top) pot.set(n, 1); for (const n of src) pot.set(n, 0);
-  const unk = js.filter(n => !pot.has(n)), ix = new Map(unk.map((n, i) => [n, i])), m = unk.length;
-  if (m) { const links = [], diag = new Float64Array(m), rhs = new Float64Array(m);
-    for (const e of es) { const k = 1 / Math.max(1, e.len || 1), x = ix.get(e.a), y = ix.get(e.b);
-      if (x !== undefined && y !== undefined) links.push([x, y, k]);
-      else for (const [u, w] of [[x, e.b], [y, e.a]]) if (u !== undefined && pot.has(w)) { diag[u] += k; rhs[u] += k * pot.get(w); } }
-    for (let i = 0; i < m; i++) diag[i] += 1e-9;
-    const [v] = netSolve(m, links, diag, [rhs]); unk.forEach((n, i) => pot.set(n, v[i])); }
+  const pot = vInject(es, src, top, true);
   // (which stretches carry current: see vCarry)
   const carry = vCarry(es, top, src), on = e => carry.has(e); out.pot = pot; out.es = es;
   // (each load's colour runs on from it, the way the current goes, fading over V_FADE; where currents from several loads
@@ -243,15 +255,8 @@ function vReturn(c, base, lc, dist, JE) {
 function vColours(c, f, base, bot, dist, JE) {
   const out = new Map(), es = JE.get(c) || [], js = [...new Set(es.flatMap(e => [e.a, e.b]))];
   const top = new Set(js.filter(n => (dist.get(n) ?? 1) < 1e-3)), btm = new Set(js.filter(n => bot.has(n)));
-  const pot = new Map(); for (const n of top) pot.set(n, 1); for (const n of btm) if (!top.has(n)) pot.set(n, 0);
-  const unk = js.filter(n => !pot.has(n)), ix = new Map(unk.map((n, i) => [n, i])), m = unk.length;
-  if (m && btm.size) { const links = [], diag = new Float64Array(m), rhs = new Float64Array(m);
-    for (const e of es) { const k = 1 / Math.max(1, e.len || 1), x = ix.get(e.a), y = ix.get(e.b);
-      if (x !== undefined && y !== undefined) links.push([x, y, k]);
-      else for (const [u, w] of [[x, e.b], [y, e.a]]) if (u !== undefined && pot.has(w)) { diag[u] += k; rhs[u] += k * pot.get(w); } }
-    for (let i = 0; i < m; i++) diag[i] += 1e-9;
-    const [v] = netSolve(m, links, diag, [rhs]); unk.forEach((n, i) => pot.set(n, v[i])); }
-  else for (const n of unk) pot.set(n, 1);
+  let pot; if (btm.size && [...btm].some(n => !top.has(n))) pot = vInject(es, top, [...btm].filter(n => !top.has(n)), false);
+  else { pot = new Map(); for (const n of js) pot.set(n, 1); }
   const dd = n => dist.get(n) ?? 1e9;
   const up = e => { const pa = pot.get(e.a), pb = pot.get(e.b); return Math.abs(pa - pb) > 1e-7 ? (pa > pb ? e.a : e.b) : (dd(e.a) <= dd(e.b) ? e.a : e.b); };
   const inn = new Map(); for (const e of es) { const u = up(e), w = u === e.a ? e.b : e.a; (inn.get(w) || inn.set(w, []).get(w)).push([e, u]); }
