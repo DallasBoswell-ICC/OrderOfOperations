@@ -14,7 +14,7 @@
    to the pieces being cut and joined differently (normalize tidies that), which the checks confirm on every
    ready-made circuit, the drill station and the test circuits. The editor moves over to the model in later steps.
    ===================================================================== */
-function modelOf(ps = parts, ws = wires) {
+function modelOf(ps = parts, ws = wires, extra = []) {
   const K = (x, y) => x + ',' + y, bar = x => onBar(x);
   // where things are joined today: every wire end and every part's ends
   const term = new Map(), endN = new Map();
@@ -25,7 +25,7 @@ function modelOf(ps = parts, ws = wires) {
   const pieces = [];
   // (the points that can cut a wire, by row and by column, so each wire looks only along its own line)
   const byY = new Map(), byX = new Map();
-  for (const k of new Set([...endN.keys(), ...term.keys()])) { const [x, y] = k.split(',').map(Number); if (!byY.has(y)) byY.set(y, []); byY.get(y).push(x); if (!byX.has(x)) byX.set(x, []); byX.get(x).push(y); }
+  for (const k of new Set([...endN.keys(), ...term.keys(), ...extra.map(([x, y]) => K(x, y))])) { const [x, y] = k.split(',').map(Number); if (!byY.has(y)) byY.set(y, []); byY.get(y).push(x); if (!byX.has(x)) byX.set(x, []); byX.get(x).push(y); }
   for (const w of ws) {
     const horiz = w.y1 === w.y2, cuts = [];
     if (horiz) { const lo = Math.min(w.x1, w.x2), hi = Math.max(w.x1, w.x2); for (const x of byY.get(w.y1) || []) if (x > lo && x < hi) cuts.push(x); }
@@ -40,7 +40,8 @@ function modelOf(ps = parts, ws = wires) {
   // 2. how many pieces end at each point; a point two pieces pass through, with nothing else there, is a bend
   const deg = new Map(), at = new Map();
   pieces.forEach((q, i) => { for (const [e, pt] of [['a', q.a], ['b', q.b]]) { const k = K(...pt); deg.set(k, (deg.get(k) || 0) + 1); if (!at.has(k)) at.set(k, []); at.get(k).push([i, e]); } });
-  const isBend = k => deg.get(k) === 2 && !term.has(k) && !bar(+k.split(',')[0]);
+  const cutAt = new Set(extra.map(([x, y]) => K(x, y)));   // (where a kept path ends: wiring through there ends there, to be fastened to it)
+  const isBend = k => deg.get(k) === 2 && !term.has(k) && !bar(+k.split(',')[0]) && !cutAt.has(k);
   // 3. follow the pieces from each end that is not a bend into paths
   const used = new Set(), out = [], nodes = [], nodeAt = new Map();
   // (what joins what, for network.js: members 'w<id>@x,y' (a wire at a point of it), 't<part>:<terminal>', 'n<node>',
@@ -108,7 +109,7 @@ function piecesOf(m, ps = parts) {
 }
 // (for the checks: what joins what, as network.js reads it, written out so two wirings can be compared)
 function joinsOf(ps = parts, ws = wires) {
-  const keep = [parts, wires]; parts = ps; wires = ws;
+  const keep = [parts, wires, WM]; parts = ps; wires = ws; WM = null;   // (read afresh: joined where ends meet)
   try {
     const net = network(), f = components(net, e => e.kind === 'w'), groups = new Map();
     const add = (g, s) => { if (!groups.has(g)) groups.set(g, []); groups.get(g).push(s); };
@@ -117,5 +118,129 @@ function joinsOf(ps = parts, ws = wires) {
       if (Array.isArray(p._poles)) p._poles.forEach((k, j) => { if (k._a != null) add(f(k._a), i + 'p' + j + 'a'); if (k._b != null) add(f(k._b), i + 'p' + j + 'b'); }); });
     add(f(net.L1), 'L1'); add(f(net.L2), 'L2');
     return [...groups.values()].map(a => a.sort().join(',')).filter(s => s.includes(',')).sort().join(' | ');
-  } finally { [parts, wires] = keep; }
+  } finally { [parts, wires, WM] = keep; }
+}
+
+/* ---------------- the model kept by the editor (stage 2 step 2) ----------------
+   WM is the wiring as recorded: paths with ids, whose ends are fastened to { pid, i } (a part, by its id, and its end),
+   { bar }, { n } (a junction, by its id) or nothing; junctions { id, x, y }; parts butted together pj.
+   The straight pieces the editor draws and moves are still kept in `wires`. After any change, reconcile() brings the
+   model up to date: a path whose wiring is all still there, and whose ends are still on what they are fastened to,
+   is kept exactly as recorded (so a part moved onto it, or a wire drawn across it, does not join it); wiring that is
+   new or was changed is read as joined where its ends meet things (as wires were always read), and fastened onto the
+   kept paths where it ends on them. network.js joins only what the model joins. */
+var WM = null, WM_ID = 1;
+const wmCell = (x1, y1, x2, y2) => x1 < x2 || (x1 === x2 && y1 < y2) ? x1 + ',' + y1 + ',' + x2 + ',' + y2 : x2 + ',' + y2 + ',' + x1 + ',' + y1;
+function wmCells(x1, y1, x2, y2, out) { const n = Math.round((Math.abs(x2 - x1) + Math.abs(y2 - y1)) / SUB), dx = (x2 - x1) / n, dy = (y2 - y1) / n; for (let i = 0; i < n; i++) out.push(wmCell(x1 + dx * i, y1 + dy * i, x1 + dx * (i + 1), y1 + dy * (i + 1))); return out; }
+const wmPathCells = w => { const out = []; for (let k = 0; k < w.pts.length - 1; k++) wmCells(...w.pts[k], ...w.pts[k + 1], out); return out; };
+// (a fingerprint of the wiring (its pieces' ids too: what joins what is looked up by them) and of where every part's ends are: the model is brought up to date when it changes)
+const wmSig = () => wires.map(w => w.id + ':' + w.x1 + ',' + w.y1 + ',' + w.x2 + ',' + w.y2).join(';') + '|' + parts.map(p => p.id + ':' + terms(p).join(',')).join(';') + '|' + W + POWER;
+var WM_DRAWN = null;   // (a wire just drawn, as its path: fastened only at its ends when the model next catches up)
+function ensureModel() { const s = wmSig(); if (!WM || WM.sig !== s) { WM = reconcile(WM, WM_DRAWN || []); WM.sig = s; } WM_DRAWN = null; return WM; }
+function reconcile(old, drawn = []) {
+  const K = (x, y) => x + ',' + y, byId = new Map(parts.map(p => [p.id, p]));
+  // the wiring now, line by line: on each row (h) and column (v), the stretches covered (merged), and where wires end
+  const L = new Map(), E = new Map();
+  const lk = (x1, y1, x2, y2) => y1 === y2 ? ['h' + y1, Math.min(x1, x2), Math.max(x1, x2)] : ['v' + x1, Math.min(y1, y2), Math.max(y1, y2)];
+  for (const w of wires) { if (w.x1 === w.x2 && w.y1 === w.y2) continue; const [k, lo, hi] = lk(w.x1, w.y1, w.x2, w.y2); if (!L.has(k)) { L.set(k, []); E.set(k, new Set()); } L.get(k).push([lo, hi]); E.get(k).add(lo).add(hi); }
+  for (const [k, list] of L) { list.sort((a, b) => a[0] - b[0]); const out = []; for (const iv of list) { const l = out[out.length - 1]; if (l && iv[0] <= l[1]) l[1] = Math.max(l[1], iv[1]); else out.push([...iv]); } L.set(k, out); }
+  const covered = (k, lo, hi) => (L.get(k) || []).some(([a, b]) => a <= lo && b >= hi);
+  const take = (k, lo, hi) => { const out = []; for (const [a, b] of L.get(k)) { if (b <= lo || a >= hi) out.push([a, b]); else { if (a < lo) out.push([a, lo]); if (b > hi) out.push([hi, b]); } } L.set(k, out); };
+  const pieces = w => { const out = []; for (let k = 0; k < w.pts.length - 1; k++) { const [p1, p2] = [w.pts[k], w.pts[k + 1]]; if (p1[0] !== p2[0] && p1[1] !== p2[1]) return null; if (p1[0] === p2[0] && p1[1] === p2[1]) continue; out.push(lk(...p1, ...p2)); } return out; };
+  const nodes = new Map();   // id -> { id, x, y }
+  const ok = (e, pt) => !e || (e.pid != null ? (() => { const q = byId.get(e.pid), t = q && terms(q)[e.i]; return !!t && t[0] === pt[0] && t[1] === pt[1]; })()
+    : e.bar ? onBar(pt[0]) === e.bar : e.n != null ? !!(old.nodes || []).find(n => n.id === e.n && n.x === pt[0] && n.y === pt[1]) : false);
+  const termAt = new Map(); for (const p of parts) terms(p).forEach(([x, y], i) => { const k = K(x, y); if (!termAt.has(k)) termAt.set(k, { pid: p.id, i }); });
+  const endAt = pt => termAt.has(K(...pt)) ? { ...termAt.get(K(...pt)) } : onBar(pt[0]) ? { bar: onBar(pt[0]) } : null;
+  const kept = [];
+  if (old) for (const w of old.wires) {
+    const ps = pieces(w);
+    if (ps && ps.length && ps.every(([k, lo, hi]) => covered(k, lo, hi)) && ok(w.a, w.pts[0]) && ok(w.b, w.pts[w.pts.length - 1])) { kept.push({ ...w, pts: w.pts.map(p => [...p]), a: w.a && { ...w.a }, b: w.b && { ...w.b } }); for (const [k, lo, hi] of ps) take(k, lo, hi); }
+  }
+  // (a loose end a part's end has come to (put, moved or flipped there), or a bar, is fastened to it)
+  for (const w of kept) for (const [s, pt] of [['a', w.pts[0]], ['b', w.pts[w.pts.length - 1]]]) if (!w[s]) w[s] = endAt(pt);
+  for (const w of kept) for (const e of [w.a, w.b]) if (e && e.n != null && !nodes.has(e.n)) { const n = old.nodes.find(m => m.id === e.n); nodes.set(n.id, { ...n }); }
+  // a wire just drawn (stage 2 step 2): one path, fastened only at its two ends (a part's end, a bar, or wiring it ends
+  // on), so whatever it passes over on its way is not joined to it
+  const drawnW = [];
+  for (const pts of drawn) { const w = { pts: pts.map(q => [...q]) }, ps = pieces(w);
+    if (ps && ps.length && ps.every(([k, lo, hi]) => covered(k, lo, hi))) { for (const [k, lo, hi] of ps) take(k, lo, hi); drawnW.push({ id: WM_ID++, pts: w.pts, a: endAt(w.pts[0]), b: endAt(w.pts[w.pts.length - 1]) }); } }
+  // the rest of the wiring, as straight pieces again (broken where a wire ended: two wires meeting end to end at a
+  // junction stay two)
+  const R = [];
+  for (const [k, list] of L) { const h = k[0] === 'h', at = +k.slice(1), es = [...E.get(k)].sort((a, b) => a - b);
+    for (const [a, b] of list) { let s = a; for (const c of es) if (c > s && c < b) { R.push(h ? Wr(s, at, c, at) : Wr(at, s, at, c)); s = c; } if (b > s) R.push(h ? Wr(s, at, b, at) : Wr(at, s, at, b)); } }
+  // read as wires were always read: joined where their ends meet (cut where a kept path ends on them, too)
+  const keptEnds = []; for (const w of kept.concat(drawnW)) keptEnds.push(w.pts[0], w.pts[w.pts.length - 1]);
+  const m = R.length ? modelOf(parts, R, keptEnds) : { wires: [], nodes: [], pj: modelOf(parts, []).pj };
+  const nodeAt = new Map(); for (const n of nodes.values()) nodeAt.set(K(n.x, n.y), n.id);
+  const nodeHere = (x, y) => { const k = K(x, y); if (!nodeAt.has(k)) { const id = WM_ID++; nodes.set(id, { id, x, y }); nodeAt.set(k, id); } return nodeAt.get(k); };
+  const conv = e => !e ? null : e.p != null ? { pid: parts[e.p].id, i: e.i } : e.bar ? { bar: e.bar } : { n: nodeHere(...m.nodes[e.n]) };
+  const fresh = m.wires.map(w => ({ id: WM_ID++, pts: w.pts, a: conv(w.a), b: conv(w.b) }));
+  // fastened onto the kept paths where they end on them: at a kept path's end, or partway along one (it is cut there)
+  const all = kept.concat(drawnW, fresh);
+  const fasten = list => { for (const w of list) for (const end of ['a', 'b']) {
+    const e = w[end], pt = end === 'a' ? w.pts[0] : w.pts[w.pts.length - 1];
+    if (e && (e.pid != null || e.bar)) continue;
+    for (const k of kept.slice()) {
+      const ka = K(...k.pts[0]) === K(...pt), kb = K(...k.pts[k.pts.length - 1]) === K(...pt);
+      if (ka || kb) { const ke = ka ? k.a : k.b;
+        if (ke && (ke.pid != null || ke.bar)) { w[end] = { ...ke }; break; }
+        const n = ke && ke.n != null ? ke.n : e ? e.n : nodeHere(...pt);
+        if (ka) k.a = { n }; else k.b = { n }; w[end] = { n }; if (e && e.n != null && e.n !== n) for (const z of all) for (const s of ['a', 'b']) if (z[s] && z[s].n === e.n) z[s] = { n };
+        continue; }
+      // partway along (or at a corner of it): the kept path is cut there
+      let cut = null;
+      for (let j = 0; j < k.pts.length - 1 && !cut; j++) { const [p1, p2] = [k.pts[j], k.pts[j + 1]];
+        if (j > 0 && K(...p1) === K(...pt)) cut = [k.pts.slice(0, j + 1), k.pts.slice(j)];
+        else if ((p1[0] === p2[0] && pt[0] === p1[0] && pt[1] > Math.min(p1[1], p2[1]) && pt[1] < Math.max(p1[1], p2[1])) || (p1[1] === p2[1] && pt[1] === p1[1] && pt[0] > Math.min(p1[0], p2[0]) && pt[0] < Math.max(p1[0], p2[0])))
+          cut = [[...k.pts.slice(0, j + 1), [...pt]], [[...pt], ...k.pts.slice(j + 1)]]; }
+      if (!cut) continue;
+      const n = e && e.n != null ? e.n : nodeHere(...pt);
+      const second = { id: WM_ID++, pts: cut[1].map(q => [...q]), a: { n }, b: k.b };
+      k.pts = cut[0].map(q => [...q]); k.b = { n }; kept.push(second); all.push(second); w[end] = { n };
+      break;
+    }
+  } };
+  fasten(drawnW); kept.push(...drawnW); fasten(fresh);
+  // parts butted together: as read (only where their ends meet)
+  const pj = m.pj.map(([a, i, b, j]) => [parts[a].id, i, parts[b].id, j]);
+  return { wires: all.filter(w => w.pts.length > 1), nodes: [...nodes.values()].filter(n => all.some(w => (w.a && w.a.n === n.id) || (w.b && w.b.n === n.id))), pj };
+}
+// what joins what, for network.js, from the model: members 'w<id>@x,y' (a piece of wiring at a point of it),
+// 't<part>:<end>', 'n<junction>', 'bar@x,y'; joined into groups, each named by its point
+function joinsFor(M, ws = wires) {
+  const K = (x, y) => x + ',' + y;
+  const par = new Map(), find = a => { if (!par.has(a)) par.set(a, a); let r = a; while (par.get(r) !== r) r = par.get(r); while (par.get(a) !== r) { const n = par.get(a); par.set(a, r); a = n; } return r; };
+  const join = (a, b) => { const x = find(a), y = find(b); if (x !== y) par.set(x, y); };
+  // the first cell of a path out of a point, toward its next point
+  const step = (P, Q) => { const dx = Math.sign(Q[0] - P[0]) * SUB, dy = Math.sign(Q[1] - P[1]) * SUB; return wmCell(P[0], P[1], P[0] + dx, P[1] + dy); };
+  const cAt = (P, Q) => 'c' + step(P, Q) + '@' + K(...P), pts = new Set();
+  for (const w of M.wires) {
+    const n = w.pts.length;
+    for (const [e, P, Q] of [[w.a, w.pts[0], w.pts[1]], [w.b, w.pts[n - 1], w.pts[n - 2]]]) { const c = cAt(P, Q); find(c); pts.add(K(...P));
+      if (e) join(c, e.pid != null ? 't' + e.pid + ':' + e.i : e.bar ? 'bar@' + K(...P) : 'n' + e.n); }
+    for (let k = 1; k < n - 1; k++) { join(cAt(w.pts[k], w.pts[k - 1]), cAt(w.pts[k], w.pts[k + 1])); pts.add(K(...w.pts[k])); }
+  }
+  for (const [a, i, b, j] of M.pj || []) join('t' + a + ':' + i, 't' + b + ':' + j);
+  // each piece of wiring, at each of those points on it, takes the group of the path cells it covers there
+  const byY = new Map(), byX = new Map();
+  for (const k of pts) { const [x, y] = k.split(',').map(Number); if (!byY.has(y)) byY.set(y, []); byY.get(y).push(x); if (!byX.has(x)) byX.set(x, []); byX.get(x).push(y); }
+  for (const w of ws) {
+    const h = w.y1 === w.y2, lo = h ? Math.min(w.x1, w.x2) : Math.min(w.y1, w.y2), hi = h ? Math.max(w.x1, w.x2) : Math.max(w.y1, w.y2);
+    for (const v of (h ? byY.get(w.y1) : byX.get(w.x1)) || []) { if (v < lo || v > hi) continue;
+      const P = h ? [v, w.y1] : [w.x1, v], kp = K(...P);
+      for (const d of [-1, 1]) { const Q = h ? [v + d * SUB, w.y1] : [w.x1, v + d * SUB], q = h ? Q[0] : Q[1]; if (q < lo || q > hi) continue;
+        const c = 'c' + wmCell(...P, ...Q) + '@' + kp; if (par.has(c)) join('w' + w.id + '@' + kp, c); } }
+  }
+  // the groups, named by their point (a second group at the same point after it)
+  const groups = new Map(), atPt = new Map(), out = new Map();
+  for (const a of par.keys()) { const r = find(a); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(a); }
+  for (const ms of groups.values()) {
+    const real = ms.filter(s => s[0] !== 'c'); if (real.length < 2 && !real.some(s => s.startsWith('bar'))) continue;
+    const at0 = ms.map(s => s.includes('@') ? s.split('@')[1] : null).find(Boolean) || (() => { const s = ms.find(z => z[0] === 't'); const [pid, i] = s.slice(1).split(':'); const q = parts.find(z => String(z.id) === pid); return q ? K(...terms(q)[+i]) : 'x'; })();
+    const c = atPt.get(at0) || 0; atPt.set(at0, c + 1); const name = c ? at0 + '|' + c : at0;
+    for (const s of real) out.set(s, name);
+  }
+  return out;
 }

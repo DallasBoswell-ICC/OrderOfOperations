@@ -3982,6 +3982,37 @@ const DEF_CIRCUIT = `
     return out;
   });
 
+  await check('The wire model kept by the editor (Dallas, 2 Dec 2026, stage 2 step 2): a wire drawn is fastened only at its two ends (a part\'s end, a bar, a junction partway along another wire), so a wire drawn across a part\'s end, or across another wire, is not joined to it (and is flagged); a wired part moved onto a wire is not joined to it either; what is recorded survives saving and opening and undo', async page => {
+    const r = await page.evaluate(() => { const res = {}, A = () => parts.find(p => p.L === 'A');
+      const fresh = () => { loadPreset('io'); normalize(); draw(); };
+      const at = (w, x, y) => network().J.get('w' + w.id + '@' + x + ',' + y);
+      const upright = x => wires.find(w => w.x1 === x && w.x2 === x);
+      const level = (x, w0) => wires.find(w => w !== w0 && w.y1 === 200 && w.y2 === 200 && Math.min(w.x1, w.x2) <= x && Math.max(w.x1, w.x2) >= x);
+      const onA = () => { const w = upright(180); return !!w && at(w, 180, 200) != null && at(w, 180, 200) === network().J.get('t' + A().id + ':0'); };
+      fresh(); addWire([[180, 100, 180, 200]]); res.onto = onA();
+      fresh(); addWire([[400, 200, 400, 320]]); { const t = upright(400), m = level(400, t); res.tee = !!t && !!m && at(t, 400, 200) != null && at(t, 400, 200) === at(m, 400, 200); }
+      fresh(); addWire([[400, 100, 400, 300]]); { const t = upright(400), m = level(400, t); res.cross = !!t && !!m && (at(t, 400, 200) == null || at(t, 400, 200) !== at(m, 400, 200)); }
+      fresh(); addWire([[180, 100, 180, 300]]); res.across = !onA(); res.flag = wiringIssues(network()).get(A().id) || '';
+      useCircuit(readCircuit(JSON.parse(JSON.stringify(circuitData()))), ''); draw(); res.reopened = !onA();
+      addWire([[500, 400, 560, 400]]); undo(); draw(); res.undone = !onA();
+      // a lamp wired on a rung of its own, then put down on the A to X wire: it sits there unjoined
+      fresh(); const L = newPart('lamp', 450, 400); parts.push(L); addWire([[0, 400, 410, 400]]); addWire([[490, 400, W, 400]]);
+      L.y = 200; normalize(); draw(); const lt = terms(L)[0], lw = level(lt[0]);
+      { const g = network().J.get('t' + L.id + ':0'); res.moved = !!lw && (g == null || g !== at(lw, ...lt)); } res.movedFlag = wiringIssues(network()).get(L.id) || '';
+      return res; });
+    const out = [];
+    if (!r.onto) out.push('a wire dropped on a part\'s end is not joined to it');
+    if (!r.tee) out.push('a wire dropped partway along another is not joined to it');
+    if (!r.cross) out.push('a wire drawn across another is joined to it');
+    if (!r.across) out.push('a wire drawn across a part\'s end is joined to it');
+    if (!/not joined/.test(r.flag)) out.push('a wire across a part\'s end is not flagged: ' + r.flag);
+    if (!r.reopened) out.push('saved and opened, the wire across a part\'s end is joined to it');
+    if (!r.undone) out.push('after an undo, the wire across a part\'s end is joined to it');
+    if (!r.moved) out.push('a wired lamp moved onto a wire is joined to it');
+    if (!/not joined/.test(r.movedFlag)) out.push('a wired lamp moved onto a wire is not flagged: ' + r.movedFlag);
+    return out;
+  });
+
   await check('Page Layout (Dallas, 1 Dec 2026): the sheets drawn over the circuit; per-circuit scale (Fit Width or a percentage) and paper turn; suggested page breaks between rungs that can be dragged and given back; saved with the circuit, undone, and followed exactly by the Print Diagram (pages across then down, arrows where wires run on)', async page => {
     const out = [];
     const json = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'current_flow_test.json'), 'utf8');

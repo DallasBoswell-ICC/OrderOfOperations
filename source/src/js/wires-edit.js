@@ -4,6 +4,8 @@ function routeWire(a, b, horizFirst) {
 }
 // tidy the wiring: wires along the same line merge into one, and no wire runs underneath a part
 function normalize() {
+  // (a part not yet looked at, as when a circuit is opened: wired if a wire ends at one of its ends now)
+  { let ends = null; for (const p of parts) if (p._w === undefined) { if (!ends) { ends = new Set(); for (const w of wires) { ends.add(key(w.x1, w.y1)); ends.add(key(w.x2, w.y2)); } } p._w = terms(p).some(([x, y]) => ends.has(key(x, y))); } }
   // each stretch remembers the wires it came from, so a wire keeps its id (and stays selected) when pieces join up
   const Hs = new Map(), Vs = new Map();
   const add = (m, k, a, b, id) => { if (a === b) return; if (!m.has(k)) m.set(k, []); m.get(k).push([Math.min(a, b), Math.max(a, b), [id]]); };
@@ -22,7 +24,7 @@ function normalize() {
   };
   for (const [y, list] of Hs) {
     let ivs = merge(list, true, y);
-    for (const p of parts) if (p.y === y && !vert(p)) {
+    for (const p of parts) if (p.y === y && !vert(p) && !p._w) {   // (only a part not wired yet goes into a wire it is put on (stage 2): one already wired, moved onto a wire, sits on it unjoined)
       const a = p.x - TERM(p), b = p.x + TERM(p), next = [];
       for (const [lo, hi, ids] of ivs) { if (hi <= a || lo >= b) next.push([lo, hi, ids]); else { if (lo < a) next.push([lo, a, ids]); if (hi > b) next.push([b, hi, ids]); } }
       ivs = next;
@@ -31,7 +33,7 @@ function normalize() {
   }
   for (const [x, list] of Vs) {
     let ivs = merge(list, false, x);
-    for (const p of parts) if (p.x === x && vert(p)) {   // (a single fuse standing upright sits in an upright run)
+    for (const p of parts) if (p.x === x && vert(p) && !p._w) {   // (a single fuse standing upright sits in an upright run)
       const a = p.y - TERM(p), b = p.y + TERM(p), next = [];
       for (const [lo, hi, ids] of ivs) { if (hi <= a || lo >= b) next.push([lo, hi, ids]); else { if (lo < a) next.push([lo, a, ids]); if (hi > b) next.push([b, hi, ids]); } }
       ivs = next;
@@ -39,12 +41,17 @@ function normalize() {
     for (const [lo, hi, ids] of ivs) keep(x, lo, x, hi, ids);
   }
   wires = out;
+  // (which parts are wired now: kept for the next tidy-up)
+  { const ends = new Set(); for (const w of wires) { ends.add(key(w.x1, w.y1)); ends.add(key(w.x2, w.y2)); }
+    for (const p of parts) p._w = terms(p).some(([x, y]) => ends.has(key(x, y))); }
   if (sel) { for (const id of [...sel.wires]) if (!wires.some(w => w.id === id)) sel.wires.delete(id); if (!selCount()) sel = null; }
 }
 function addWire(segs) {
   segs = segs.filter(s => s[0] !== s[2] || s[1] !== s[3]); if (!segs.length) return;
+  ensureModel();   // (the model as it was, so the new wire is all that changed)
   snapshot();
   for (const s of segs) wires.push(Wr(...s));
+  WM_DRAWN = [[[segs[0][0], segs[0][1]], ...segs.map(s => [s[2], s[3]])]];
   normalize(); sel = null; say(''); draw();
 }
 function hitWire(p) { return wires.find(w => p.x >= Math.min(w.x1, w.x2) - 10 && p.x <= Math.max(w.x1, w.x2) + 10 && p.y >= Math.min(w.y1, w.y2) - 10 && p.y <= Math.max(w.y1, w.y2) + 10); }

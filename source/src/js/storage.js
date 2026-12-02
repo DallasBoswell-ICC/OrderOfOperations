@@ -41,6 +41,13 @@ function circuitData() {
     ...(LINK_PRINT ? { pr: LINK_PRINT } : {}),
     ...(CIRC_SPEED ? { sp: CIRC_SPEED } : {}),
     ...(pageSave() ? { pg: pageSave() } : {}),   // (its page setup: page.js)
+    // (the wiring as recorded (wiremodel.js): paths [points, end a, end b], an end [part, its end] / 'L1' / 'L2' / junction
+    // number / null; junctions [x, y]; parts butted together. Older builds read the wires above and ignore this)
+    // (in a set order, so the same wiring is always saved the same way)
+    ...(() => { const M = ensureModel(), at = new Map(parts.map((p, i) => [p.id, i])), ns = [...M.nodes].sort((a, b) => a.x - b.x || a.y - b.y), ni = new Map(ns.map((n, i) => [n.id, i]));
+      const e = v => !v ? null : v.pid != null ? [at.get(v.pid), v.i] : v.bar ? v.bar : ni.get(v.n);
+      const ws = M.wires.map(w => [w.pts, e(w.a), e(w.b)]).sort((a, b) => { const s = JSON.stringify(a), u = JSON.stringify(b); return s < u ? -1 : s > u ? 1 : 0; });
+      return { wm: { w: ws, n: ns.map(n => [n.x, n.y]), ...(M.pj.length ? { j: M.pj.map(([a, i, b, j]) => [at.get(a), i, at.get(b), j]) } : {}) } }; })(),
     ...(!FF_OFFER.r || !FF_OFFER.n ? { ffo: [FF_OFFER.r ? 1 : 0, FF_OFFER.n ? 1 : 0] } : {}),
     // (its process values: id, name, kind, unit, lowest, highest, start; and the switches they work: part, value, setting, reset, side)
     ...(PV.length ? { pv: PV.map(v => [v.id, v.name, v.kind, v.unit, v.min, v.max, v.start]), pd: parts.map((p, i) => isDrv(p) && pvOf(p) ? [i, p.pv, +p.rate || 0, +p.cool || 0, drvPer(p), p.dir === 'down' ? 'down' : 'up', drvOff(p)] : null).filter(Boolean), pl: parts.map((p, i) => pvLinked(p) ? [i, p.pv, +p.sp, +(p.rs ?? p.sp), p.side === 'lo' ? 'lo' : 'hi'] : null).filter(Boolean),
@@ -119,11 +126,18 @@ function readCircuit(d) {
   const ffo = Array.isArray(d.ffo) && (d.ffo[0] || d.ffo[1]) ? { r: !!d.ffo[0], n: !!d.ffo[1] } : null;
   const pr = d.pr && typeof d.pr === 'object' && d.pr.pb && d.pr.pb.kind === 'o3-print' && typeof d.pr.fp === 'string' ? d.pr : null;
   const sp = Number.isFinite(+d.sp) && +d.sp >= 0.1 && +d.sp <= 300 ? +d.sp : null;
-  return { pg: pageRead(d.pg), sp, pr, sn, si, swo, ffo, wo: swo ? swo[si] : typeof d.wo === 'string' ? d.wo.slice(0, 400) : '', w, fixed: !!d.fw, power: d.pw === 'boxes' ? 'boxes' : 'bars', src: SRC_PAL.some(([, h]) => h === d.sc) ? d.sc : SRC_DEFAULT, vs: VSYS_LIST[d.vs] ? d.vs : '480', bt: d.bt !== 0, ph: Array.isArray(d.pc) && d.pc.length === 3 && d.pc.every(hex) ? d.pc.map(hex) : [...VSYS_LIST[VSYS_LIST[d.vs] ? d.vs : '480'].col], pv, parts: ps, wires: ws, name: typeof d.name === 'string' ? d.name.slice(0, 60) : '' };
+  // (the wiring as recorded, when the file has it: checked, and turned back into the model; it is brought up to date
+  // against the wires above (reconcile), so anything that doesn't match them is read from the wires instead)
+  let wm = null;
+  try { if (d.wm && Array.isArray(d.wm.w)) { const fin2 = v => Number.isFinite(+v) ? Math.round(+v) : NaN, ids = d.wm.n.map(() => WM_ID++);
+    const e = v => v == null ? null : v === 'L1' || v === 'L2' ? { bar: v } : Array.isArray(v) ? (ps[v[0]] ? { pid: ps[v[0]].id, i: +v[1] } : null) : ids[v] != null ? { n: ids[v] } : null;
+    wm = { wires: d.wm.w.slice(0, 4000).filter(a => Array.isArray(a) && Array.isArray(a[0]) && a[0].length > 1).map(a => ({ id: WM_ID++, pts: a[0].map(q => [fin2(q[0]), fin2(q[1])]), a: e(a[1]), b: e(a[2]) })).filter(w => w.pts.every(q => q.every(Number.isFinite))),
+      nodes: d.wm.n.map((q, i) => ({ id: ids[i], x: fin2(q[0]), y: fin2(q[1]) })), pj: (d.wm.j || []).filter(a => ps[a[0]] && ps[a[2]]).map(a => [ps[a[0]].id, +a[1], ps[a[2]].id, +a[3]]) }; } } catch (_) { wm = null; }
+  return { wm, pg: pageRead(d.pg), sp, pr, sn, si, swo, ffo, wo: swo ? swo[si] : typeof d.wo === 'string' ? d.wo.slice(0, 400) : '', w, fixed: !!d.fw, power: d.pw === 'boxes' ? 'boxes' : 'bars', src: SRC_PAL.some(([, h]) => h === d.sc) ? d.sc : SRC_DEFAULT, vs: VSYS_LIST[d.vs] ? d.vs : '480', bt: d.bt !== 0, ph: Array.isArray(d.pc) && d.pc.length === 3 && d.pc.every(hex) ? d.pc.map(hex) : [...VSYS_LIST[VSYS_LIST[d.vs] ? d.vs : '480'].col], pv, parts: ps, wires: ws, name: typeof d.name === 'string' ? d.name.slice(0, 60) : '' };
 }
 function useCircuit(c, how) {
   snapshot();
-  PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; VSYS = c.vs; TINT_OPS = c.bt; circuitName = c.name; LINK_PRINT = c.pr || null; CIRC_SPEED = c.sp || null; PAGE = c.pg || pageDefault(); startSpeed(); scenFrom(c); normalize(); sel = null;
+  PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; VSYS = c.vs; TINT_OPS = c.bt; circuitName = c.name; LINK_PRINT = c.pr || null; CIRC_SPEED = c.sp || null; PAGE = c.pg || pageDefault(); WM = c.wm || null; startSpeed(); scenFrom(c); normalize(); sel = null;
   fitView(); fit(true);
   say(how);
   if (editing) draw(); else { NET = network(); draw(); startRun(); afterRunStart(); }
@@ -265,7 +279,7 @@ function scheduleAutosave() {
   autosaveTimer = setTimeout(() => { try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(circuitData())); } catch (_) {} }, 400);
 }
 function restoreAutosave() {
-  try { const t = localStorage.getItem(AUTOSAVE_KEY); if (!t) return false; const c = readCircuit(JSON.parse(t)); PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; VSYS = c.vs; TINT_OPS = c.bt; circuitName = c.name; LINK_PRINT = c.pr || null; CIRC_SPEED = c.sp || null; PAGE = c.pg || pageDefault(); startSpeed(); scenFrom(c); normalize(); return true; }
+  try { const t = localStorage.getItem(AUTOSAVE_KEY); if (!t) return false; const c = readCircuit(JSON.parse(t)); PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; VSYS = c.vs; TINT_OPS = c.bt; circuitName = c.name; LINK_PRINT = c.pr || null; CIRC_SPEED = c.sp || null; PAGE = c.pg || pageDefault(); WM = c.wm || null; startSpeed(); scenFrom(c); normalize(); return true; }
   catch (_) { return false; }
 }
 

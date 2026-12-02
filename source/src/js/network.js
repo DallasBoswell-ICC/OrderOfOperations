@@ -5,8 +5,8 @@
 function network() {
   // (what joins what comes from the wire model (wiremodel.js, stage 2 step 1, Dallas 2 Dec 2026): a wire's point and a
   // part's end are joined only where the model joins them; elsewhere each is a point of its own. For now the model is
-  // read from where the wires' ends meet, as before; the editor will keep it itself)
-  const J = modelOf(parts, wires).joins;
+  // kept by the editor: wiremodel.js, reconcile)
+  const J = (M => M.J || (M.J = joinsFor(M)))(ensureModel());
   const WJ = new Map(); for (const [m, n] of J) if (m[0] === 'w') { const at = m.indexOf('@'), id = m.slice(1, at); if (!WJ.has(id)) WJ.set(id, new Map()); WJ.get(id).set(m.slice(at + 1), n); }
   const wk = (w, x, y) => { const j = WJ.get(String(w.id)); return j ? j.get(key(x, y)) ?? null : null; };
   const tk = (p, i, x, y) => J.get('t' + p.id + ':' + i) ?? (onBar(x) ? key(x, y) : key(x, y) + '#t' + p.id + ':' + i);
@@ -173,7 +173,7 @@ function network() {
     const x = v.x1, y = h.y1;
     if (x > Math.min(h.x1, h.x2) && x < Math.max(h.x1, h.x2) && y > Math.min(v.y1, v.y2) && y < Math.max(v.y1, v.y2) && !(wk(h, x, y) != null && wk(h, x, y) === wk(v, x, y))) hops.push([x, y]);
   }
-  return { nodes, edges, adj, subs, L1, L2, feeds, hops, jedges, jadj, feedV, PH, GND, EARTH };
+  return { nodes, edges, adj, subs, L1, L2, feeds, hops, jedges, jadj, feedV, PH, GND, EARTH, J };
 }
 function components(net, ok) {
   const par = net.nodes.map((_, i) => i);
@@ -205,7 +205,14 @@ function wiringIssues(net) {
   const f0 = V[0], k1 = f0(net.L1), k2 = f0(net.L2);
   sts.forEach((m, i) => { const fm = V[i + 1], hs = Object.keys(net.PH);
     for (const a of hs) for (const b of hs) if (a < b && fm(net.PH[a]) === fm(net.PH[b]) && f0(net.PH[a]) !== f0(net.PH[b]) && !out.has(m.id)) out.set(m.id, `Closing it joins ${phName(a)} to ${phName(b)}`); });
+  // (a part with an end sitting on wiring it is not joined to: moved onto a wire, it is not put into it (stage 2))
+  if (net.J) for (const p of parts) if (!isBox(p) && p.t !== 'stand') {
+    const bad = terms(p).some(([x, y], i) => { const g = net.J.get('t' + p.id + ':' + i), k = key(x, y);
+      return wires.some(w => (isEnd(w, x, y) || onSeg(w, x, y)) && (g == null || net.J.get('w' + w.id + '@' + k) !== g)); });
+    if (bad) out.set(p.id, 'Sits on a wire it is not joined to');
+  }
   for (const p of parts) {
+    if (out.has(p.id)) continue;
     if (p.t === 'stand') { out.set(p.id, { note: 'A stand-in: drawn, not run' }); continue; }
     if (isSrc(p)) { if (!p._t.some(i => net.adj[i].length > 1)) out.set(p.id, 'Not wired to anything'); continue; }
     if (p.t === 'xov' || p.t === 'dps' || p.t === 'tps' || p.t === 'cbd' || p.t === 'cbt') { if (p._t.some(i => net.adj[i].length < 2)) out.set(p.id, 'An end is not connected'); continue; }
