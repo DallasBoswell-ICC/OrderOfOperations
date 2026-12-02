@@ -666,6 +666,12 @@ body.ts #mode-group { display: none !important; }   /* (the pushbutton modes are
    circuit runs slower than 1× */
 .mv { fill: none; stroke-width: 4.6; stroke-linecap: butt; stroke-dasharray: 13 17; pointer-events: none; }   /* (moved by mvGo, on the page's one clock) */
 
+/* Page Layout group (page.js) */
+.pg-stack { gap: 6px; justify-content: center; }
+.pg-row { display: flex; gap: 4px; align-items: center; }
+.pg-row select { flex: 1; }
+.tool.small.pg-reset { padding: 4px 6px; min-width: 0; }
+
 .demo-badge { font-style: normal; font-size: .7rem; font-weight: 800; letter-spacing: .08em; color: #1c1d1f; background: #9be03a; border-radius: 5px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }
 </style>
 </head>
@@ -756,6 +762,12 @@ body.ts #mode-group { display: none !important; }   /* (the pushbutton modes are
           <button type="button" class="tool small" data-show="rungs" aria-pressed="true" data-tip="Numbers down the L1 bar for every line, branches included; after each coil's name, the lines its contacts are on (normally closed underlined); on each contact, the line its coil is on. Press a number to go there."><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="6" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2" y="12" width="6" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 5.5h8M10 14.5h8" stroke="currentColor" stroke-width="1.4"/></svg><span>Rung Numbers</span></button>
           <button type="button" class="tool small" data-show="overview" aria-pressed="true" data-tip="The overview strip: the whole circuit, small, down the right of the panel (when it is too long to fit). Press or drag on it to move the view."><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="11" height="16" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="15" y="2" width="3" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="15" y="5" width="3" height="5" fill="currentColor"/></svg><span>Overview</span></button>
         </div></div><div class="gname">Show</div></div>
+      <div class="rgrp" id="pg-group"><div class="gbody">
+        <button type="button" class="tool big" id="pg-toggle" aria-pressed="false" data-tip="Page Layout: the sheets of paper drawn over the circuit, as in Excel. What sits inside a page prints on that sheet, in the same place. Drag a page break to move it"><svg viewBox="0 0 30 26" aria-hidden="true"><rect x="6" y="2" width="12" height="16" rx="1" fill="none" stroke="#cfcfcf" stroke-width="1.8"/><rect x="12" y="8" width="12" height="16" rx="1" fill="#2b2f36" stroke="#7fb2ff" stroke-width="1.8" stroke-dasharray="3 2"/></svg><span>Page Layout</span></button>
+        <div class="stack pg-stack">
+          <div class="pg-row"><select id="pg-scale" aria-label="Print scale" data-tip="How big the circuit prints. Fit Width: as big as fits the whole width on one sheet. 100% is Print Builder's own size"><option value="fit">Fit Width</option><option value="100">100%</option><option value="90">90%</option><option value="80">80%</option><option value="75">75%</option><option value="70">70%</option><option value="67">67%</option><option value="60">60%</option><option value="50">50%</option><option value="40">40%</option><option value="33">33%</option><option value="25">25%</option></select><button type="button" class="tool small pg-reset" id="pg-reset" disabled aria-label="Reset Breaks" data-tip="Reset Breaks: give every page break you moved back to the program"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14.4 2.8l.1 3.9-3.9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+          <div class="seg" role="group" aria-label="Which way the paper is turned"><button type="button" data-pgo="P" aria-pressed="true" data-tip="Letter paper, upright">Portrait</button><button type="button" data-pgo="L" aria-pressed="false" data-tip="Letter paper, turned on its side">Landscape</button></div>
+        </div></div><div class="gname">Page</div></div>
       <div class="rgrp" id="pv-group"><div class="gbody"><button type="button" class="tool big" id="pv-btn" data-tip="Process values: numbers the simulation keeps in the background (positions, pressures, temperatures...). Set them up here, then link limit, pressure and temperature switches to them on each switch's tab. While running, set them in the Process window."><svg viewBox="0 0 30 26"><rect x="3" y="3" width="24" height="20" rx="3" fill="#14161a" stroke="#8a96a3" stroke-width="1.3"/><g stroke-linecap="round"><path d="M7 9h11" stroke="#5ee08a" stroke-width="2"/><path d="M7 15h7" stroke="#5ee08a" stroke-width="2"/><path d="M18 9h5M14 15h9" stroke="#3a414a" stroke-width="2"/></g><circle cx="18" cy="9" r="2.2" fill="#e8e8e8"/><circle cx="14" cy="15" r="2.2" fill="#e8e8e8"/><path d="M7 19.5h5" stroke="#8a96a3" stroke-width="1.2"/></svg><span>Process<br>Values</span></button></div><div class="gname">Process</div></div>
     </div>
     <div class="rpanel" id="faultbar" role="toolbar" aria-label="Faults" hidden>
@@ -996,7 +1008,7 @@ body.ts #mode-group { display: none !important; }   /* (the pushbutton modes are
   <div class="pd-bar">
     <h2 id="pd-title">Print Diagram</h2>
     <label class="pd-field">Drawn by <input id="pd-name" maxlength="40" autocomplete="off" spellcheck="false"></label>
-    <span class="pd-field">Size <span class="seg" role="group" aria-label="How big to print it"><button type="button" data-psize="large" aria-pressed="true" data-tip="Printed large enough to read easily, on as many sheets as it takes">Large</button><button type="button" data-psize="fit" aria-pressed="false" data-tip="The whole circuit on one sheet (smaller)">Fit on one sheet</button></span> <span class="pd-count" id="pd-count"></span></span>
+    <span class="pd-field">Size <span class="seg" role="group" aria-label="How big to print it"><button type="button" data-psize="large" aria-pressed="true" data-tip="As the pages are laid out (Page Layout on the Home tab): its scale, paper and page breaks">As Laid Out</button><button type="button" data-psize="fit" aria-pressed="false" data-tip="The whole circuit on one sheet (smaller)">Fit on one sheet</button></span> <span class="pd-count" id="pd-count"></span></span>
     <span class="pd-field pd-zoom" role="group" aria-label="Zoom">Zoom <button type="button" id="pz-out" aria-label="Zoom out" data-tip="Zoom out (Ctrl + the wheel, or Ctrl+−)">−</button><button type="button" id="pz-level" class="pz-level" data-tip="The size on screen, against the real sheet: click for 100%">100%</button><button type="button" id="pz-in" aria-label="Zoom in" data-tip="Zoom in (Ctrl + the wheel, or Ctrl++)">+</button><button type="button" id="pz-fit" aria-pressed="true" data-tip="The whole sheet in view (Ctrl+0)">Fit</button></span>
     <span class="pd-note"></span>
     <button type="button" class="primary" id="pd-print" data-tip="Print the sheets. To save a PDF instead, choose “Save as PDF” in the print window.">Print…</button>
@@ -2677,7 +2689,7 @@ PRESETS.traffic = () => { const c = readCircuit(TRAFFIC); return [c.parts, c.wir
 const FWDREV_TEMPLATE = {"app":"order-of-operations-circuit-builder","v":1,"name":"FWD/REV Template","w":2180,"pw":"boxes","pc":["E8413C","00FF64","3F7FFF"],"parts":[["ph",100,120,"1",0,1,"",3],["ph",100,240,"2",0,1,"",3],["ph",100,360,"3",0,1,"",3],["dsc",280,240,"1",0,1,""],["fus",440,240,"1",0,1,""],["xfm",640,700,"1",0,1,""],["fu1",580,500,"4",0,1,"",3],["fu1",700,500,"5",0,1,"",3],["mst",1160,240,"X",0,1,""],["olh",1700,240,"1",0,1,""],["mtr",1980,240,"1",0,1,""],["mst",1160,620,"Y",0,1,""],["fu1",420,1000,"6",0,1,""]],"wires":[[140,120,240,120],[320,120,400,120],[480,120,580,120],[580,120,1020,120],[1020,120,1120,120],[1200,120,1500,120],[1500,120,1660,120],[1740,120,1820,120],[140,240,240,240],[320,240,400,240],[480,240,940,240],[940,240,1120,240],[1200,240,1400,240],[1400,240,1660,240],[1740,240,1820,240],[140,360,240,360],[320,360,400,360],[480,360,700,360],[700,360,860,360],[860,360,1120,360],[1200,360,1300,360],[1300,360,1660,360],[1740,360,1820,360],[1020,500,1120,500],[1200,500,1300,500],[940,620,1120,620],[1200,620,1400,620],[860,740,1120,740],[1200,740,1500,740],[460,1000,580,1000],[700,360,700,460],[700,540,700,620],[700,780,700,900],[580,120,580,460],[580,540,580,620],[580,780,580,1000],[1020,120,1020,500],[940,240,940,620],[860,360,860,740],[1300,360,1300,500],[1400,240,1400,620],[1500,120,1500,740]],"pv":[["vapcfat","Pressure 1","pressure","psi",0,100,0],["voh3xcn","Temperature","temperature","°F",32,600,70]],"pd":[],"pl":[]};
 PRESETS.fwdrev = () => { const c = readCircuit(FWDREV_TEMPLATE); return [c.parts, c.wires, c.w, c.fixed, c]; };
 // (a preset saved from the builder brings its own power, colours and process values with it)
-function loadPreset(k) { W = W_MIN; W_USER = null; POWER = k === 'blank' ? powerDefault() : 'bars'; PV = []; WORK_ORDER = ''; SCEN = 0; SCEN_N = 1; SCEN_WO = ['']; FF_OFFER = { r: true, n: true }; SRC_COL = SRC_DEFAULT; VSYS = '208'; TINT_OPS = true; PH_COL = [...VSYS_LIST[VSYS].col]; const r = PRESETS[k](); [parts, wires] = r; if (r[2]) W = r[2]; if (r[3]) W_USER = W;
+function loadPreset(k) { W = W_MIN; W_USER = null; POWER = k === 'blank' ? powerDefault() : 'bars'; PV = []; WORK_ORDER = ''; PAGE = pageDefault(); SCEN = 0; SCEN_N = 1; SCEN_WO = ['']; FF_OFFER = { r: true, n: true }; SRC_COL = SRC_DEFAULT; VSYS = '208'; TINT_OPS = true; PH_COL = [...VSYS_LIST[VSYS].col]; const r = PRESETS[k](); [parts, wires] = r; if (r[2]) W = r[2]; if (r[3]) W_USER = W;
   if (r[4]) { POWER = r[4].power; SRC_COL = r[4].src; PH_COL = r[4].ph; VSYS = r[4].vs; TINT_OPS = r[4].bt; PV = r[4].pv; }
   normalize(); }
 
@@ -6335,7 +6347,7 @@ function draw() {
   if (!barsOn()) { const n = fitWidth(); if (n > W) W = n; }   // (with supply boxes, the sheet grows to take in whatever's been added past its edge)
   LAYOUT = !editing && viewMode === 'columns' ? layoutColumns() : null;
   applyCam();
-  view.tag = 'a'; renderInto(svg, view, LAYOUT);
+  view.tag = 'a'; renderInto(svg, view, LAYOUT); drawPages(svg); showPageUI();
   VIEWS = [view];
   if (!editing && viewMode === 'split') { view2.tag = 'b'; renderInto(svg2, view2, null); VIEWS.push(view2); applyCam2(); }
   else { svg2.innerHTML = ''; view2 = {}; }
@@ -7969,7 +7981,8 @@ function printSheet(drawnBy, fit = false) {
   const line = (x1, y1, x2, y2, w = PRINT_W) => { if (x1 !== x2 || y1 !== y2) g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${w}"/>`; };
   const text = (x, y, s, size = 26, anchor = 'middle', weight = 700, extra = '') => { if (s !== '' && s != null) g += `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" font-weight="${weight}"${extra}>${esc(s)}</text>`; };
   // a symbol, its middle at x, y (turned a quarter when its part stands upright); returns it
-  const put = (name, x, y, up = false) => { const s = PSYM[name]; g += `<g class="sym" transform="translate(${x} ${y})${up ? ' rotate(90)' : ''}">${s.b}</g>`; return s; };
+  const put = (name, x, y, up = false) => { const s = PSYM[name] || LINK_PB_PSYM[name];   // (Print Builder's own, where Circuit Builder's set has none: the circuit breaker (fix 1 Dec 2026: the print stopped on one)
+    g += `<g class="sym" transform="translate(${x} ${y})${up ? ' rotate(90)' : ''}">${s.b}</g>`; return s; };
   // (a symbol's own wire points, on the sheet)
   const pts = (s, x, y, up) => s.t.map(([a, b]) => up ? [x - b, y + a] : [x + a, y + b]);
   // a two-ended part: leads from its ends in to the symbol's, the symbol; tag above, its name below (beside, upright)
@@ -8097,10 +8110,13 @@ function printSheet(drawnBy, fit = false) {
   // the scale (inches a unit): Large, at most PRINT_SCALE (wire numbers about 8 pt), as many sheets as it takes,
   // the sheet turned whichever way draws it bigger; Fit, the whole circuit on one sheet
   const plan = land => { const [rw, rh] = room(land), s = fit ? Math.min(rw / dw, rh / dh) : Math.min(PRINT_SCALE, rw / dw); return { land, s, rw, rh, n: Math.ceil(dh * s / rh - 1e-6) }; };
-  const A = plan(false), B = plan(true), pl = B.s > A.s * 1.04 || (Math.abs(B.s - A.s) <= A.s * .04 && B.n < A.n) ? B : A;
-  const landscape = pl.land, s = pl.s, Wu = pl.rw / s, Hu = pl.rh / s;
+  // (Page Layout (page.js, 1 Dec 2026): the circuit's own pages, scale and breaks, exactly as drawn over it while building)
+  const PG = !fit && typeof pageGeom === 'function' ? pageGeom() : null;
+  let landscape, s, Wu, Hu;
+  if (PG) { landscape = PG.land; s = PRINT_SCALE * PG.f; Wu = PG.FW; Hu = PG.FH; }
+  else { const A = plan(false), B = plan(true), pl = B.s > A.s * 1.04 || (Math.abs(B.s - A.s) <= A.s * .04 && B.n < A.n) ? B : A; landscape = pl.land; s = pl.s; Wu = pl.rw / s; Hu = pl.rh / s; }
   // (split over sheets, each band of the ladder has clear space above and below it, for the arrows where it carries on)
-  const split = dh > Hu + 1, M = split ? PRINT_GAP / s : 0, Hb = Hu - 2 * M;
+  const split = !PG && dh > Hu + 1, M = split ? PRINT_GAP / s : 0, Hb = Hu - 2 * M;
   // where a sheet may end: in a gap between rows of parts (never through a part, its name, or a wire's number)
   const busy = [];
   for (const q of P) { const [t, b] = PRINT_POWER.has(q.t) && q.t !== 'xfm' ? (q.t === 'mtr' ? [130, 130] : [190, 150]) : q.t === 'mt1' ? [110, 120] : q.t === 'xfm' ? [q.y - q.terms[0][1] + 30, q.terms[2][1] - q.y + 20] : isBox(q.p) ? [40, 40] : [74, 48]; busy.push([q.y - t, q.y + b]); }
@@ -8113,29 +8129,39 @@ function printSheet(drawnBy, fit = false) {
   const allRows = [...new Set([...P.map(q => q.y), ...Wr.filter(w => w.y1 === w.y2).map(w => w.y1)])].sort((a, b) => a - b);
   const above = y => { const prev = allRows.filter(r => r < y).pop() ?? y - 400; for (let c = y - 20; c > prev + 10; c -= 5) if (free(c)) return c; return null; };
   const good = starts.map(above).filter(c => c != null);
-  const cuts = [by0];
-  while (cuts[cuts.length - 1] + Hb < by1 - 1) {
+  const cuts = PG ? PG.cuts.slice() : [by0];
+  while (!PG && cuts[cuts.length - 1] + Hb < by1 - 1) {
     const top = cuts[cuts.length - 1], lim = top + Hb;
     let c = good.filter(y => y > top + Hb * .25 && y <= lim).pop() ?? null;
     if (c == null) for (let y = Math.floor(lim); y > top + Hb * .35; y -= 5) if (free(y)) { c = y; break; }
     cuts.push(c ?? lim);
   }
-  cuts.push(by1);
-  const n = cuts.length - 1, today = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }), title = esc(circuitName || 'Untitled circuit');
-  const x0 = bx0 - (Wu - dw) / 2, uid = Math.random().toString(36).slice(2, 7);
+  if (!PG) cuts.push(by1);
+  const xs = PG ? PG.xs : [bx0 - (Wu - dw) / 2], NC = xs.length, NR = cuts.length - 1;
+  const n = NR * NC, today = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }), title = esc(circuitName || 'Untitled circuit');
+  const uid = Math.random().toString(36).slice(2, 7);
   const pages = [];
   for (let k = 0; k < n; k++) {
-    const top = cuts[k], bot = cuts[k + 1], more = k < n - 1;
+    const r = Math.floor(k / NC), cc = k % NC, x0 = xs[cc], top = cuts[r], bot = cuts[r + 1], more = r < NR - 1;
     // (each sheet the same scale: its own band of the drawing, the rest clipped off; where it carries on, said so, and
     // an arrow at the end of each wire that crosses the break: pointing on, away from the wire, where it leaves the
     // sheet; pointing in, towards the wire, where it comes onto the next)
-    const cross = c => Wr.filter(w => w.x1 === w.x2 && w.y1 < c - 1 && w.y2 > c + 1).sort((a, b) => a.x1 - b.x1);
+    const cross = c => Wr.filter(w => w.x1 === w.x2 && w.y1 < c - 1 && w.y2 > c + 1 && w.x1 >= x0 && w.x1 < x0 + Wu).sort((a, b) => a.x1 - b.x1);
+    // (pages side by side: a level wire running on over the edge, an arrow pointing on at the edge it leaves by, and
+    // one pointing in at the edge it comes in by)
+    const crossX = c => Wr.filter(w => w.y1 === w.y2 && w.x1 < c - 1 && w.x2 > c + 1 && w.y1 >= top && w.y1 < bot).sort((a, b) => a.y1 - b.y1);
+    const arrowX = (x, y, label) => `<path class="arr" d="M${x} ${y - 13} L${x} ${y + 13} L${x + 22} ${y} Z" fill="#000" stroke="#000" stroke-width="2" stroke-linejoin="miter"/>`
+      + (label ? `<text x="${x + 4}" y="${y - 18}" font-size="18" font-weight="700">${esc(label)}</text>` : '');
     const arrow = (x, y, dir, label) => `<path class="arr" d="M${x - 13} ${y} L${x + 13} ${y} L${x} ${y + dir * 22} Z" fill="#000" stroke="#000" stroke-width="2" stroke-linejoin="miter"/>`
       + (label ? `<text x="${x + 18}" y="${y + dir * 16 + (dir > 0 ? 4 : 8)}" font-size="18" font-weight="700">${esc(label)}</text>` : '');
     let cont = '';
-    if (k) { cont += `<text x="${x0 + Wu - 10}" y="${top - M + 30}" font-size="20" text-anchor="end" font-weight="700">CONTINUED FROM SHEET ${k}</text>`;
+    if (r) { cont += `<text x="${x0 + Wu - 10}" y="${top - M + 30}" font-size="20" text-anchor="end" font-weight="700">CONTINUED FROM SHEET ${k - NC + 1}</text>`;
       for (const w of cross(top)) cont += arrow(w.x1, top - 24, 1, NUM.get(wNet(w))); }   // (in: the point at the wire's top end)
-    if (more) { cont += `<text x="${x0 + Wu - 10}" y="${bot + M - 14}" font-size="20" text-anchor="end" font-weight="700">CONTINUED ON SHEET ${k + 2}</text>`;
+    if (cc) { const ys = crossX(x0); if (ys.length) { cont += `<text transform="translate(${x0 + 14} ${(top + Math.min(bot, top + Hu)) / 2}) rotate(-90)" font-size="20" text-anchor="middle" font-weight="700">CONTINUED FROM SHEET ${k}</text>`;
+      for (const w of ys) cont += arrowX(x0 + 26, w.y1, NUM.get(wNet(w))); } }
+    if (cc < NC - 1) { const xr = x0 + Wu, ys = crossX(xr); if (ys.length) { cont += `<text transform="translate(${xr - 10} ${(top + Math.min(bot, top + Hu)) / 2}) rotate(90)" font-size="20" text-anchor="middle" font-weight="700">CONTINUED ON SHEET ${k + 2}</text>`;
+      for (const w of ys) cont += arrowX(xr - 50, w.y1, NUM.get(wNet(w))); } }
+    if (more) { cont += `<text x="${x0 + Wu - 10}" y="${bot + M - 14}" font-size="20" text-anchor="end" font-weight="700">CONTINUED ON SHEET ${k + NC + 1}</text>`;
       for (const w of cross(bot)) cont += arrow(w.x1, bot + 2, 1, NUM.get(wNet(w))); }   // (on: the point away below the wire's end)
     pages.push(`<div class="pr-page${landscape ? ' land' : ''}"><div class="pr-frame">
 <div class="pr-draw"><svg viewBox="${x0} ${top - M} ${Wu} ${Hu}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="pc${uid}${k}"><rect x="${x0}" y="${top}" width="${Wu}" height="${bot - top + 1}"/></clipPath></defs><g fill="none" stroke="#000" stroke-width="${PRINT_W}" stroke-linecap="round" stroke-linejoin="round"><g clip-path="url(#pc${uid}${k})">${g}</g>${cont}</g></svg></div>
@@ -8437,8 +8463,8 @@ function movedGroup1(partIds, wireIds, dx, dy, termIds) {
   return { wires: wires.filter(w => !used.has(w)).concat(add.map(q => q.id ? { id: q.id, x1: q[0], y1: q[1], x2: q[2], y2: q[3] } : Wr(...q))), hits };
 }
 function movedWires(p, nx, ny) { return movedGroup(new Set([p.id]), new Set(), nx - p.x, ny - p.y); }
-const stateOf = () => JSON.stringify({ parts, wires, W, WU: W_USER, PW: POWER, SC: SRC_COL, PC: PH_COL, VS: VSYS, BT: TINT_OPS, PV, SP: CIRC_SPEED, SN: [SCEN, SCEN_N, SCEN_WO, WORK_ORDER] }, (k, v) => k.startsWith('_') ? undefined : v);
-function restore(st) { const o = JSON.parse(st); parts = o.parts; wires = o.wires; CIRC_SPEED = o.SP ?? null; if (o.SN) [SCEN, SCEN_N, SCEN_WO, WORK_ORDER] = o.SN; if (o.W) W = o.W; W_USER = o.WU ?? null; POWER = o.PW || 'bars'; SRC_COL = o.SC || SRC_DEFAULT; VSYS = o.VS || '480'; TINT_OPS = o.BT ?? true; PH_COL = o.PC || [...VSYS_LIST[VSYS].col]; PV = o.PV || []; }
+const stateOf = () => JSON.stringify({ parts, wires, W, WU: W_USER, PW: POWER, SC: SRC_COL, PC: PH_COL, VS: VSYS, BT: TINT_OPS, PV, SP: CIRC_SPEED, PG: PAGE, SN: [SCEN, SCEN_N, SCEN_WO, WORK_ORDER] }, (k, v) => k.startsWith('_') ? undefined : v);
+function restore(st) { const o = JSON.parse(st); parts = o.parts; wires = o.wires; CIRC_SPEED = o.SP ?? null; PAGE = o.PG || pageDefault(); if (o.SN) [SCEN, SCEN_N, SCEN_WO, WORK_ORDER] = o.SN; if (o.W) W = o.W; W_USER = o.WU ?? null; POWER = o.PW || 'bars'; SRC_COL = o.SC || SRC_DEFAULT; VSYS = o.VS || '480'; TINT_OPS = o.BT ?? true; PH_COL = o.PC || [...VSYS_LIST[VSYS].col]; PV = o.PV || []; }
 
 // a wire running across a part's body (other than the run it sits in, along its own line): a part can't go there, as
 // the wire would be hidden under it and cut
@@ -8753,7 +8779,7 @@ const zMin = () => Math.max(0.25, Math.min(1, VIS_H1 / sheetH()));
 function applyCam() {
   if (typeof dragging === 'function' && dragging()) return;   // the view holds still under a drag in progress
   if (cam.fit) cam.z = barsOn() || LAYOUT ? zMin() : 1;   // (a circuit on supply boxes opens at its full width, and scrolls)
-  const H = sheetH(), SW = camW(), X0 = -SHEET_M, vw = viewW(), vh = viewH();   // (SW: the sheet with its margins, from X0)
+  const H = sheetH(), SW = camW(), X0 = pgCamX0(), vw = viewW(), vh = viewH();   // (SW: the sheet with its margins, from X0)
   // (zoomed out past the sheet: centred on it; but building on supply boxes, kept at the left, the room to its right
   // being free to build in: see workW)
   // Zoomed out past the sheet, the view can still be moved about (the scroll wheel, Shift + wheel, the middle
@@ -8837,10 +8863,10 @@ let viewMode = 'normal', LAYOUT = null;
 try { const m = localStorage.getItem(VIEW_KEY); if (m === 'columns' || m === 'split') viewMode = m; } catch (_) {}
 const svg2 = document.getElementById('svg2'), pane2 = document.getElementById('pane2');
 // the sheet the main view looks at: the circuit, or in columns the columns side by side
-const sheetW = () => LAYOUT ? LAYOUT.w : W, sheetH = () => LAYOUT ? LAYOUT.h : canvasH();
+const sheetW = () => LAYOUT ? LAYOUT.w : W, sheetH = () => LAYOUT ? LAYOUT.h : Math.max(canvasH(), typeof pgBottom === 'function' ? pgBottom() : 0);
 // the sheet has a margin either side (SHEET_M), so nothing on it (the bars, the rung numbers) sits on the panel's edge:
 // the view takes in the sheet and its margins, from x = -SHEET_M
-const SHEET_M = 40, camW = () => sheetW() + 2 * SHEET_M;
+const SHEET_M = 40, camW = () => (typeof pgCamW === 'function' && pgCamW()) || sheetW() + 2 * SHEET_M;   // (page layout: the pages in view too, page.js)
 const COL_GAP = 60;
 function layoutColumns() {
   const H = canvasH(), pw = svg.clientWidth || 1, ph = svg.clientHeight || 1;
@@ -8955,6 +8981,152 @@ function setFullScreen(on) {
 document.getElementById('fs-toggle').addEventListener('click', () => setFullScreen(!document.body.classList.contains('fs')));
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('fs')) setFullScreen(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('fs')) setFullScreen(false); });
+
+/* ---- js/page.js ---- */
+/* =====================================================================
+   Page Layout (Dallas, 1 Dec 2026): the sheets of paper drawn over the circuit while building, as in Excel's page
+   view, so you can see before you print what goes on which sheet. Whatever sits inside a page prints on that sheet,
+   in the same place (the Print Diagram follows these pages exactly).
+   - Each circuit keeps its own page setup (saved in its file as pg): its Scale (Fit Width, the largest of the steps
+     that puts the whole width on one sheet, or a percentage: 100% = Print Builder's own size, a unit 1/312.5 in), and
+     Portrait or Landscape (letter paper).
+   - Pages run across, then down. Across, a page is as wide as the paper lets it be. Down, each page ends at a
+     suggested break: the lowest gap between rungs on it (nothing cut in two). A break can be dragged up (or down, as
+     far as the page reaches) to put it where you want it; it is then yours (drawn solid) and kept in the file;
+     double-click one of yours to give it back to the program; Reset Breaks gives them all back.
+   - Pages start at the top of the sheet (y = 0) and just left of the L1 bar's rung numbers (x = PG_X0).
+   The drawing area of a sheet is Print Builder's: the paper less its margins and frame, and the title block.
+   ===================================================================== */
+const PG_KEY = 'oo-circuit-builder-demo:page-view';
+const PG_STEPS = [100, 90, 80, 75, 70, 67, 60, 50, 40, 33, 25];
+const PG_AREA = { P: [2331, 2722], L: [3112, 1941] };   // (a letter sheet's room for the drawing, in print units: Print Builder's drawW and drawH)
+const PG_X0 = -100;
+var PAGEV = false;                       // the page view shown (a setting of this computer's)
+var PAGE = { s: 'fit', l: false, b: [] }; // the circuit's page setup: scale ('fit' or a percentage), landscape, the breaks set by hand
+try { PAGEV = localStorage.getItem(PG_KEY) === '1'; } catch (_) {}
+const pageDefault = () => ({ s: 'fit', l: false, b: [] });
+// (in the circuit's file: only what isn't the default)
+const pageSave = () => PAGE.s === 'fit' && !PAGE.l && !PAGE.b.length ? null : { ...(PAGE.s !== 'fit' ? { s: PAGE.s } : {}), ...(PAGE.l ? { l: 1 } : {}), ...(PAGE.b.length ? { b: PAGE.b.slice() } : {}) };
+function pageRead(o) {
+  const p = pageDefault(); if (!o || typeof o !== 'object') return p;
+  if (PG_STEPS.includes(+o.s)) p.s = +o.s;
+  p.l = !!o.l;
+  if (Array.isArray(o.b)) p.b = [...new Set(o.b.map(Number).filter(v => Number.isFinite(v) && v > 0 && v < 1e6).map(v => Math.round(v)))].sort((a, c) => a - c).slice(0, 200);
+  return p;
+}
+
+// how far the print reaches: as the Print Diagram draws it (on the bars, L2 just past the last part; a coil's
+// cross-references to its right)
+function pageExtent() {
+  const bars = barsOn(), xs = [], ys = [];
+  for (const p of parts) for (const t of terms(p)) { xs.push(t[0]); ys.push(t[1]); }
+  for (const w of wires) { for (const x of [w.x1, w.x2]) if (!bars || x !== W) xs.push(x); ys.push(w.y1, w.y2); }
+  if (!xs.length) return { r: 400, b: 300 };
+  const RX = bars ? Math.min(W, Math.ceil((Math.max(...xs) + 120) / G) * G) : Math.max(...xs);
+  return { r: RX + (parts.some(p => p.t === 'coil') ? 190 : 0) + 60, b: Math.max(...ys) + 70 };
+}
+// the scale in use (1 = 100%)
+function pageScale(ext = pageExtent()) {
+  if (PAGE.s !== 'fit') return PAGE.s / 100;
+  const room = PG_AREA[PAGE.l ? 'L' : 'P'][0];
+  for (const s of PG_STEPS) if ((ext.r - PG_X0) * s / 100 <= room) return s / 100;
+  return PG_STEPS[PG_STEPS.length - 1] / 100;
+}
+// where a page may end: not through a part (or its name), nor just over a level wire (its number sits above it)
+function pageFree() {
+  const busy = [];
+  for (const p of parts) { const r = selRect(p); busy.push([r.y - 6, r.y + r.height + 6]); }
+  for (const w of wires) if (w.y1 === w.y2) busy.push([w.y1 - 34, w.y1 + 10]);
+  return y => !busy.some(([a, b]) => y > a && y < b);
+}
+// the pages: their scale, size (in circuit units), columns (left edges) and rows (each page's top, and the next one's)
+function pageGeom() {
+  const ext = pageExtent(), f = pageScale(ext), [aw, ah] = PG_AREA[PAGE.l ? 'L' : 'P'];
+  const FW = aw / f, FH = ah / f, cols = Math.max(1, Math.ceil((ext.r - PG_X0) / FW));
+  const xs = Array.from({ length: cols }, (_, i) => PG_X0 + i * FW);
+  const free = pageFree(), cuts = [0], mine = [], ups = wires.filter(w => w.x1 === w.x2 && !(barsOn() && (w.x1 === 0 || w.x1 === W))).map(w => [Math.min(w.y1, w.y2), Math.max(w.y1, w.y2)]);
+  let t = 0;
+  while (t + FH < ext.b) {
+    const lim = t + FH, own = PAGE.b.find(y => y > t + 20 && y <= lim);
+    let c = own;
+    // (suggested: a gap between rungs where the fewest wires run on over the break (each one a pair of arrows; a long
+    // upright, a rail, counts for little, so a rung is kept with its branches), weighed against the room it would leave
+    // empty at the foot of the page)
+    if (c == null) { c = lim; let best = Infinity;
+      for (let y = Math.floor(lim / 5) * 5; y > t + FH * .35; y -= 5) if (free(y)) { const n = ups.reduce((m, [a, b]) => m + (a < y && b > y ? (b - a > 600 ? .2 : 1) : 0), 0) + 3 * (lim - y) / FH; if (n < best - 1e-9) { best = n; c = y; } } }
+    cuts.push(c); mine.push(own != null); t = c;
+  }
+  cuts.push(t + FH);   // (the last page: all of it, so you can see the room left on it)
+  return { f, land: PAGE.l, FW, FH, xs, cuts, mine, ext };
+}
+// the camera: the pages kept in view (see camera.js, views.js)
+const pgOn = () => PAGEV && editing && !LAYOUT;
+const pgCamX0 = () => pgOn() ? PG_X0 - 60 : -SHEET_M;
+function pgCamW() { if (!pgOn()) return 0; const g = pageGeom(); return Math.max(W + SHEET_M, g.xs[g.xs.length - 1] + g.FW + 60) - pgCamX0(); }
+function pgBottom() { if (!pgOn()) return 0; const g = pageGeom(); return g.cuts[g.cuts.length - 1] + 60; }
+
+// ---- drawn over the circuit (from draw, after everything else)
+function drawPages(target) {
+  if (!pgOn()) return;
+  const g = pageGeom(), k = 1 / g.f, x0 = g.xs[0], x1 = g.xs[g.xs.length - 1] + g.FW, y1 = g.cuts[g.cuts.length - 1], P = 1e5;
+  const L = el('g', { class: 'pg-layer' }, target);
+  el('path', { d: `M${x0 - P} ${-P}H${x1 + P}V${y1 + P}H${x0 - P}Z M${x0} 0V${y1}H${x1}V0Z`, 'fill-rule': 'evenodd', fill: 'rgba(16,19,24,.6)', 'pointer-events': 'none' }, L);
+  const n = g.cuts.length - 1;
+  for (let r = 0; r < n; r++) for (let c = 0; c < g.xs.length; c++) {
+    const x = g.xs[c], y = g.cuts[r], h = g.cuts[r + 1] - y, num = r * g.xs.length + c + 1;
+    el('text', { x: x + g.FW / 2, y: y + Math.min(h, g.FH) / 2 + 150 * k, 'text-anchor': 'middle', 'font-size': 440 * k, 'font-weight': 800, fill: 'rgba(120,170,255,.13)', 'pointer-events': 'none', 'font-family': 'Arial, sans-serif' }, L).textContent = 'Page ' + num;
+    el('text', { x: x + 24 * k, y: y + 70 * k, 'font-size': 56 * k, 'font-weight': 700, fill: '#7fb2ff', 'pointer-events': 'none', 'font-family': 'Arial, sans-serif' }, L).textContent = `Sheet ${num}`;
+  }
+  // the outline, and the lines between pages across (fixed: the paper's width)
+  el('rect', { x: x0, y: 0, width: x1 - x0, height: y1, fill: 'none', stroke: '#3d8bff', 'stroke-width': 6 * k, 'pointer-events': 'none' }, L);
+  for (let c = 1; c < g.xs.length; c++) el('line', { x1: g.xs[c], y1: 0, x2: g.xs[c], y2: y1, stroke: '#3d8bff', 'stroke-width': 5 * k, 'stroke-dasharray': `${40 * k} ${24 * k}`, 'pointer-events': 'none' }, L);
+  // the breaks down: dashed where the program put them, solid where you did; drag one to move it
+  for (let i = 1; i < n; i++) {
+    const y = g.cuts[i], own = g.mine[i - 1], bg = el('g', { class: 'pg-break', 'data-i': i, cursor: 'ns-resize' }, L);
+    el('line', { x1: x0, y1: y, x2: x1, y2: y, stroke: 'transparent', 'stroke-width': Math.max(24, 30 * k) }, bg);
+    el('line', { x1: x0, y1: y, x2: x1, y2: y, stroke: '#3d8bff', 'stroke-width': (own ? 7 : 5) * k, ...(own ? {} : { 'stroke-dasharray': `${40 * k} ${24 * k}` }) }, bg);
+    bg.addEventListener('pointerdown', e => pageBreakDrag(e, i, g));
+    bg.addEventListener('dblclick', e => { e.stopPropagation(); if (!own) return; snapshot(); PAGE.b = PAGE.b.filter(v => v !== y); draw(); say('That page break is the program\'s again'); });
+  }
+}
+// dragging a break: it goes where you let go (no further down than its page reaches, no higher than a tenth of it)
+function pageBreakDrag(e, i, g) {
+  if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+  const was = g.cuts[i], top = g.cuts[i - 1], lo = top + g.FH * .1, hi = top + g.FH, line = e.currentTarget.lastChild, hit = e.currentTarget.firstChild;
+  let y = was;
+  const mv = ev => { y = Math.round(Math.min(hi, Math.max(lo, pt(ev).y)) / 5) * 5; for (const q of [line, hit]) { q.setAttribute('y1', y); q.setAttribute('y2', y); } };
+  const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up);
+    if (y === was) return;
+    snapshot(); PAGE.b = PAGE.b.filter(v => v !== was && !(v > top && v <= y)); PAGE.b.push(y); PAGE.b.sort((a, c) => a - c);
+    draw(); say(`Page ${i} now ends there (double-click the line to give it back)`); };
+  document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+}
+
+// ---- the Page group on the Home tab
+function showPageUI() {
+  const b = document.getElementById('pg-toggle'); if (!b) return;
+  b.setAttribute('aria-pressed', String(PAGEV));
+  const sc = document.getElementById('pg-scale'), ext = pageExtent();
+  sc.options[0].textContent = PAGE.s === 'fit' ? `Fit Width (${Math.round(pageScale(ext) * 100)}%)` : 'Fit Width';
+  sc.value = String(PAGE.s);
+  for (const o of document.querySelectorAll('[data-pgo]')) o.setAttribute('aria-pressed', String((o.dataset.pgo === 'L') === PAGE.l));
+  document.getElementById('pg-reset').disabled = !PAGE.b.length;
+}
+function setPageView(on) {
+  PAGEV = on; try { localStorage.setItem(PG_KEY, on ? '1' : '0'); } catch (_) {}
+  // (turned on: zoomed out so a whole page is in view, at the top left of the first)
+  if (on) { const g = pageGeom(); cam = { x: pgCamX0(), y: 0, z: Math.min(1, Math.max(ZFAR, VIS_H1 / (g.FH + 120))), fit: false }; } else fitView();
+  draw();
+}
+{
+  const b = document.getElementById('pg-toggle');
+  if (b) {
+    b.addEventListener('click', () => setPageView(!PAGEV));
+    document.getElementById('pg-scale').addEventListener('change', e => { snapshot(); PAGE.s = e.target.value === 'fit' ? 'fit' : +e.target.value; draw(); });
+    for (const o of document.querySelectorAll('[data-pgo]')) o.addEventListener('click', () => { const l = o.dataset.pgo === 'L'; if (l === PAGE.l) return; snapshot(); PAGE.l = l; draw(); });
+    document.getElementById('pg-reset').addEventListener('click', () => { if (!PAGE.b.length) return; snapshot(); PAGE.b = []; draw(); say('Every page break is the program\'s again'); });
+  }
+}
 
 /* ---- js/refs.js ---- */
 /* =====================================================================
@@ -10056,6 +10228,7 @@ function circuitData() {
     ...(SCEN_N > 1 ? { sn: [...Array(SCEN_N).keys()].map(s => ({ fl: parts.map((p, i) => p.fz && PART_FAULTS[p.fz[s]] && canFault(p) ? [i, p.fz[s]] : null).filter(Boolean), wl: wires.map((q, i) => q.fz && WIRE_FAULTS[q.fz[s]] ? [i, q.fz[s]] : null).filter(Boolean), ...((SCEN_WO[s] || '').trim() ? { wo: SCEN_WO[s] } : {}) })), si: SCEN } : {}),
     ...(LINK_PRINT ? { pr: LINK_PRINT } : {}),
     ...(CIRC_SPEED ? { sp: CIRC_SPEED } : {}),
+    ...(pageSave() ? { pg: pageSave() } : {}),   // (its page setup: page.js)
     ...(!FF_OFFER.r || !FF_OFFER.n ? { ffo: [FF_OFFER.r ? 1 : 0, FF_OFFER.n ? 1 : 0] } : {}),
     // (its process values: id, name, kind, unit, lowest, highest, start; and the switches they work: part, value, setting, reset, side)
     ...(PV.length ? { pv: PV.map(v => [v.id, v.name, v.kind, v.unit, v.min, v.max, v.start]), pd: parts.map((p, i) => isDrv(p) && pvOf(p) ? [i, p.pv, +p.rate || 0, +p.cool || 0, drvPer(p), p.dir === 'down' ? 'down' : 'up', drvOff(p)] : null).filter(Boolean), pl: parts.map((p, i) => pvLinked(p) ? [i, p.pv, +p.sp, +(p.rs ?? p.sp), p.side === 'lo' ? 'lo' : 'hi'] : null).filter(Boolean),
@@ -10134,11 +10307,11 @@ function readCircuit(d) {
   const ffo = Array.isArray(d.ffo) && (d.ffo[0] || d.ffo[1]) ? { r: !!d.ffo[0], n: !!d.ffo[1] } : null;
   const pr = d.pr && typeof d.pr === 'object' && d.pr.pb && d.pr.pb.kind === 'o3-print' && typeof d.pr.fp === 'string' ? d.pr : null;
   const sp = Number.isFinite(+d.sp) && +d.sp >= 0.1 && +d.sp <= 300 ? +d.sp : null;
-  return { sp, pr, sn, si, swo, ffo, wo: swo ? swo[si] : typeof d.wo === 'string' ? d.wo.slice(0, 400) : '', w, fixed: !!d.fw, power: d.pw === 'boxes' ? 'boxes' : 'bars', src: SRC_PAL.some(([, h]) => h === d.sc) ? d.sc : SRC_DEFAULT, vs: VSYS_LIST[d.vs] ? d.vs : '480', bt: d.bt !== 0, ph: Array.isArray(d.pc) && d.pc.length === 3 && d.pc.every(hex) ? d.pc.map(hex) : [...VSYS_LIST[VSYS_LIST[d.vs] ? d.vs : '480'].col], pv, parts: ps, wires: ws, name: typeof d.name === 'string' ? d.name.slice(0, 60) : '' };
+  return { pg: pageRead(d.pg), sp, pr, sn, si, swo, ffo, wo: swo ? swo[si] : typeof d.wo === 'string' ? d.wo.slice(0, 400) : '', w, fixed: !!d.fw, power: d.pw === 'boxes' ? 'boxes' : 'bars', src: SRC_PAL.some(([, h]) => h === d.sc) ? d.sc : SRC_DEFAULT, vs: VSYS_LIST[d.vs] ? d.vs : '480', bt: d.bt !== 0, ph: Array.isArray(d.pc) && d.pc.length === 3 && d.pc.every(hex) ? d.pc.map(hex) : [...VSYS_LIST[VSYS_LIST[d.vs] ? d.vs : '480'].col], pv, parts: ps, wires: ws, name: typeof d.name === 'string' ? d.name.slice(0, 60) : '' };
 }
 function useCircuit(c, how) {
   snapshot();
-  PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; VSYS = c.vs; TINT_OPS = c.bt; circuitName = c.name; LINK_PRINT = c.pr || null; CIRC_SPEED = c.sp || null; startSpeed(); scenFrom(c); normalize(); sel = null;
+  PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; VSYS = c.vs; TINT_OPS = c.bt; circuitName = c.name; LINK_PRINT = c.pr || null; CIRC_SPEED = c.sp || null; PAGE = c.pg || pageDefault(); startSpeed(); scenFrom(c); normalize(); sel = null;
   fitView(); fit(true);
   say(how);
   if (editing) draw(); else { NET = network(); draw(); startRun(); afterRunStart(); }
@@ -10280,7 +10453,7 @@ function scheduleAutosave() {
   autosaveTimer = setTimeout(() => { try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(circuitData())); } catch (_) {} }, 400);
 }
 function restoreAutosave() {
-  try { const t = localStorage.getItem(AUTOSAVE_KEY); if (!t) return false; const c = readCircuit(JSON.parse(t)); PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; VSYS = c.vs; TINT_OPS = c.bt; circuitName = c.name; LINK_PRINT = c.pr || null; CIRC_SPEED = c.sp || null; startSpeed(); scenFrom(c); normalize(); return true; }
+  try { const t = localStorage.getItem(AUTOSAVE_KEY); if (!t) return false; const c = readCircuit(JSON.parse(t)); PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; VSYS = c.vs; TINT_OPS = c.bt; circuitName = c.name; LINK_PRINT = c.pr || null; CIRC_SPEED = c.sp || null; PAGE = c.pg || pageDefault(); startSpeed(); scenFrom(c); normalize(); return true; }
   catch (_) { return false; }
 }
 

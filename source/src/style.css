@@ -642,3 +642,9 @@ body.ts #mode-group { display: none !important; }   /* (the pushbutton modes are
 /* current moving along a wire (option 1, Dallas 26 Nov 2026: motion means current, colour means voltage); slower when the
    circuit runs slower than 1× */
 .mv { fill: none; stroke-width: 4.6; stroke-linecap: butt; stroke-dasharray: 13 17; pointer-events: none; }   /* (moved by mvGo, on the page's one clock) */
+
+/* Page Layout group (page.js) */
+.pg-stack { gap: 6px; justify-content: center; }
+.pg-row { display: flex; gap: 4px; align-items: center; }
+.pg-row select { flex: 1; }
+.tool.small.pg-reset { padding: 4px 6px; min-width: 0; }

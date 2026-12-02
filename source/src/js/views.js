@@ -15,10 +15,10 @@ let viewMode = 'normal', LAYOUT = null;
 try { const m = localStorage.getItem(VIEW_KEY); if (m === 'columns' || m === 'split') viewMode = m; } catch (_) {}
 const svg2 = document.getElementById('svg2'), pane2 = document.getElementById('pane2');
 // the sheet the main view looks at: the circuit, or in columns the columns side by side
-const sheetW = () => LAYOUT ? LAYOUT.w : W, sheetH = () => LAYOUT ? LAYOUT.h : canvasH();
+const sheetW = () => LAYOUT ? LAYOUT.w : W, sheetH = () => LAYOUT ? LAYOUT.h : Math.max(canvasH(), typeof pgBottom === 'function' ? pgBottom() : 0);
 // the sheet has a margin either side (SHEET_M), so nothing on it (the bars, the rung numbers) sits on the panel's edge:
 // the view takes in the sheet and its margins, from x = -SHEET_M
-const SHEET_M = 40, camW = () => sheetW() + 2 * SHEET_M;
+const SHEET_M = 40, camW = () => (typeof pgCamW === 'function' && pgCamW()) || sheetW() + 2 * SHEET_M;   // (page layout: the pages in view too, page.js)
 const COL_GAP = 60;
 function layoutColumns() {
   const H = canvasH(), pw = svg.clientWidth || 1, ph = svg.clientHeight || 1;

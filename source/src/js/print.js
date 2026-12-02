@@ -132,7 +132,8 @@ function printSheet(drawnBy, fit = false) {
   const line = (x1, y1, x2, y2, w = PRINT_W) => { if (x1 !== x2 || y1 !== y2) g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${w}"/>`; };
   const text = (x, y, s, size = 26, anchor = 'middle', weight = 700, extra = '') => { if (s !== '' && s != null) g += `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" font-weight="${weight}"${extra}>${esc(s)}</text>`; };
   // a symbol, its middle at x, y (turned a quarter when its part stands upright); returns it
-  const put = (name, x, y, up = false) => { const s = PSYM[name]; g += `<g class="sym" transform="translate(${x} ${y})${up ? ' rotate(90)' : ''}">${s.b}</g>`; return s; };
+  const put = (name, x, y, up = false) => { const s = PSYM[name] || LINK_PB_PSYM[name];   // (Print Builder's own, where Circuit Builder's set has none: the circuit breaker (fix 1 Dec 2026: the print stopped on one)
+    g += `<g class="sym" transform="translate(${x} ${y})${up ? ' rotate(90)' : ''}">${s.b}</g>`; return s; };
   // (a symbol's own wire points, on the sheet)
   const pts = (s, x, y, up) => s.t.map(([a, b]) => up ? [x - b, y + a] : [x + a, y + b]);
   // a two-ended part: leads from its ends in to the symbol's, the symbol; tag above, its name below (beside, upright)
@@ -260,10 +261,13 @@ function printSheet(drawnBy, fit = false) {
   // the scale (inches a unit): Large, at most PRINT_SCALE (wire numbers about 8 pt), as many sheets as it takes,
   // the sheet turned whichever way draws it bigger; Fit, the whole circuit on one sheet
   const plan = land => { const [rw, rh] = room(land), s = fit ? Math.min(rw / dw, rh / dh) : Math.min(PRINT_SCALE, rw / dw); return { land, s, rw, rh, n: Math.ceil(dh * s / rh - 1e-6) }; };
-  const A = plan(false), B = plan(true), pl = B.s > A.s * 1.04 || (Math.abs(B.s - A.s) <= A.s * .04 && B.n < A.n) ? B : A;
-  const landscape = pl.land, s = pl.s, Wu = pl.rw / s, Hu = pl.rh / s;
+  // (Page Layout (page.js, 1 Dec 2026): the circuit's own pages, scale and breaks, exactly as drawn over it while building)
+  const PG = !fit && typeof pageGeom === 'function' ? pageGeom() : null;
+  let landscape, s, Wu, Hu;
+  if (PG) { landscape = PG.land; s = PRINT_SCALE * PG.f; Wu = PG.FW; Hu = PG.FH; }
+  else { const A = plan(false), B = plan(true), pl = B.s > A.s * 1.04 || (Math.abs(B.s - A.s) <= A.s * .04 && B.n < A.n) ? B : A; landscape = pl.land; s = pl.s; Wu = pl.rw / s; Hu = pl.rh / s; }
   // (split over sheets, each band of the ladder has clear space above and below it, for the arrows where it carries on)
-  const split = dh > Hu + 1, M = split ? PRINT_GAP / s : 0, Hb = Hu - 2 * M;
+  const split = !PG && dh > Hu + 1, M = split ? PRINT_GAP / s : 0, Hb = Hu - 2 * M;
   // where a sheet may end: in a gap between rows of parts (never through a part, its name, or a wire's number)
   const busy = [];
   for (const q of P) { const [t, b] = PRINT_POWER.has(q.t) && q.t !== 'xfm' ? (q.t === 'mtr' ? [130, 130] : [190, 150]) : q.t === 'mt1' ? [110, 120] : q.t === 'xfm' ? [q.y - q.terms[0][1] + 30, q.terms[2][1] - q.y + 20] : isBox(q.p) ? [40, 40] : [74, 48]; busy.push([q.y - t, q.y + b]); }
@@ -276,29 +280,39 @@ function printSheet(drawnBy, fit = false) {
   const allRows = [...new Set([...P.map(q => q.y), ...Wr.filter(w => w.y1 === w.y2).map(w => w.y1)])].sort((a, b) => a - b);
   const above = y => { const prev = allRows.filter(r => r < y).pop() ?? y - 400; for (let c = y - 20; c > prev + 10; c -= 5) if (free(c)) return c; return null; };
   const good = starts.map(above).filter(c => c != null);
-  const cuts = [by0];
-  while (cuts[cuts.length - 1] + Hb < by1 - 1) {
+  const cuts = PG ? PG.cuts.slice() : [by0];
+  while (!PG && cuts[cuts.length - 1] + Hb < by1 - 1) {
     const top = cuts[cuts.length - 1], lim = top + Hb;
     let c = good.filter(y => y > top + Hb * .25 && y <= lim).pop() ?? null;
     if (c == null) for (let y = Math.floor(lim); y > top + Hb * .35; y -= 5) if (free(y)) { c = y; break; }
     cuts.push(c ?? lim);
   }
-  cuts.push(by1);
-  const n = cuts.length - 1, today = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }), title = esc(circuitName || 'Untitled circuit');
-  const x0 = bx0 - (Wu - dw) / 2, uid = Math.random().toString(36).slice(2, 7);
+  if (!PG) cuts.push(by1);
+  const xs = PG ? PG.xs : [bx0 - (Wu - dw) / 2], NC = xs.length, NR = cuts.length - 1;
+  const n = NR * NC, today = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }), title = esc(circuitName || 'Untitled circuit');
+  const uid = Math.random().toString(36).slice(2, 7);
   const pages = [];
   for (let k = 0; k < n; k++) {
-    const top = cuts[k], bot = cuts[k + 1], more = k < n - 1;
+    const r = Math.floor(k / NC), cc = k % NC, x0 = xs[cc], top = cuts[r], bot = cuts[r + 1], more = r < NR - 1;
     // (each sheet the same scale: its own band of the drawing, the rest clipped off; where it carries on, said so, and
     // an arrow at the end of each wire that crosses the break: pointing on, away from the wire, where it leaves the
     // sheet; pointing in, towards the wire, where it comes onto the next)
-    const cross = c => Wr.filter(w => w.x1 === w.x2 && w.y1 < c - 1 && w.y2 > c + 1).sort((a, b) => a.x1 - b.x1);
+    const cross = c => Wr.filter(w => w.x1 === w.x2 && w.y1 < c - 1 && w.y2 > c + 1 && w.x1 >= x0 && w.x1 < x0 + Wu).sort((a, b) => a.x1 - b.x1);
+    // (pages side by side: a level wire running on over the edge, an arrow pointing on at the edge it leaves by, and
+    // one pointing in at the edge it comes in by)
+    const crossX = c => Wr.filter(w => w.y1 === w.y2 && w.x1 < c - 1 && w.x2 > c + 1 && w.y1 >= top && w.y1 < bot).sort((a, b) => a.y1 - b.y1);
+    const arrowX = (x, y, label) => `<path class="arr" d="M${x} ${y - 13} L${x} ${y + 13} L${x + 22} ${y} Z" fill="#000" stroke="#000" stroke-width="2" stroke-linejoin="miter"/>`
+      + (label ? `<text x="${x + 4}" y="${y - 18}" font-size="18" font-weight="700">${esc(label)}</text>` : '');
     const arrow = (x, y, dir, label) => `<path class="arr" d="M${x - 13} ${y} L${x + 13} ${y} L${x} ${y + dir * 22} Z" fill="#000" stroke="#000" stroke-width="2" stroke-linejoin="miter"/>`
       + (label ? `<text x="${x + 18}" y="${y + dir * 16 + (dir > 0 ? 4 : 8)}" font-size="18" font-weight="700">${esc(label)}</text>` : '');
     let cont = '';
-    if (k) { cont += `<text x="${x0 + Wu - 10}" y="${top - M + 30}" font-size="20" text-anchor="end" font-weight="700">CONTINUED FROM SHEET ${k}</text>`;
+    if (r) { cont += `<text x="${x0 + Wu - 10}" y="${top - M + 30}" font-size="20" text-anchor="end" font-weight="700">CONTINUED FROM SHEET ${k - NC + 1}</text>`;
       for (const w of cross(top)) cont += arrow(w.x1, top - 24, 1, NUM.get(wNet(w))); }   // (in: the point at the wire's top end)
-    if (more) { cont += `<text x="${x0 + Wu - 10}" y="${bot + M - 14}" font-size="20" text-anchor="end" font-weight="700">CONTINUED ON SHEET ${k + 2}</text>`;
+    if (cc) { const ys = crossX(x0); if (ys.length) { cont += `<text transform="translate(${x0 + 14} ${(top + Math.min(bot, top + Hu)) / 2}) rotate(-90)" font-size="20" text-anchor="middle" font-weight="700">CONTINUED FROM SHEET ${k}</text>`;
+      for (const w of ys) cont += arrowX(x0 + 26, w.y1, NUM.get(wNet(w))); } }
+    if (cc < NC - 1) { const xr = x0 + Wu, ys = crossX(xr); if (ys.length) { cont += `<text transform="translate(${xr - 10} ${(top + Math.min(bot, top + Hu)) / 2}) rotate(90)" font-size="20" text-anchor="middle" font-weight="700">CONTINUED ON SHEET ${k + 2}</text>`;
+      for (const w of ys) cont += arrowX(xr - 50, w.y1, NUM.get(wNet(w))); } }
+    if (more) { cont += `<text x="${x0 + Wu - 10}" y="${bot + M - 14}" font-size="20" text-anchor="end" font-weight="700">CONTINUED ON SHEET ${k + NC + 1}</text>`;
       for (const w of cross(bot)) cont += arrow(w.x1, bot + 2, 1, NUM.get(wNet(w))); }   // (on: the point away below the wire's end)
     pages.push(`<div class="pr-page${landscape ? ' land' : ''}"><div class="pr-frame">
 <div class="pr-draw"><svg viewBox="${x0} ${top - M} ${Wu} ${Hu}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="pc${uid}${k}"><rect x="${x0}" y="${top}" width="${Wu}" height="${bot - top + 1}"/></clipPath></defs><g fill="none" stroke="#000" stroke-width="${PRINT_W}" stroke-linecap="round" stroke-linejoin="round"><g clip-path="url(#pc${uid}${k})">${g}</g>${cont}</g></svg></div>

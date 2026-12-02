@@ -53,7 +53,8 @@ MODULES = [
     "wires-edit.js",     # drawing, tidying and hit-testing wires
     "pointer.js",        # mouse and touch in Build mode (drag, reshape, box select)
     "camera.js",         # zoom and pan
-    "views.js",          # columns and split view while running; full screen
+    "views.js",
+    "page.js",           # page layout: the sheets of paper drawn over the circuit while building (as in Excel)          # columns and split view while running; full screen
     "refs.js",           # rung numbers and cross-references
     "overview.js",       # the overview strip
     "toolbar.js",        # the toolbar, Delete/Undo/Clear, keyboard shortcuts

@@ -14,7 +14,7 @@ const zMin = () => Math.max(0.25, Math.min(1, VIS_H1 / sheetH()));
 function applyCam() {
   if (typeof dragging === 'function' && dragging()) return;   // the view holds still under a drag in progress
   if (cam.fit) cam.z = barsOn() || LAYOUT ? zMin() : 1;   // (a circuit on supply boxes opens at its full width, and scrolls)
-  const H = sheetH(), SW = camW(), X0 = -SHEET_M, vw = viewW(), vh = viewH();   // (SW: the sheet with its margins, from X0)
+  const H = sheetH(), SW = camW(), X0 = pgCamX0(), vw = viewW(), vh = viewH();   // (SW: the sheet with its margins, from X0)
   // (zoomed out past the sheet: centred on it; but building on supply boxes, kept at the left, the room to its right
   // being free to build in: see workW)
   // Zoomed out past the sheet, the view can still be moved about (the scroll wheel, Shift + wheel, the middle

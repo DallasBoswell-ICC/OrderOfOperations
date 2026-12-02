@@ -8,7 +8,7 @@ function draw() {
   if (!barsOn()) { const n = fitWidth(); if (n > W) W = n; }   // (with supply boxes, the sheet grows to take in whatever's been added past its edge)
   LAYOUT = !editing && viewMode === 'columns' ? layoutColumns() : null;
   applyCam();
-  view.tag = 'a'; renderInto(svg, view, LAYOUT);
+  view.tag = 'a'; renderInto(svg, view, LAYOUT); drawPages(svg); showPageUI();
   VIEWS = [view];
   if (!editing && viewMode === 'split') { view2.tag = 'b'; renderInto(svg2, view2, null); VIEWS.push(view2); applyCam2(); }
   else { svg2.innerHTML = ''; view2 = {}; }

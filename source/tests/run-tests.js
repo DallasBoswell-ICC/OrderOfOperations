@@ -3953,6 +3953,47 @@ const DEF_CIRCUIT = `
     if (again !== '1no,2nc|0') out.push('drawn again in Circuit Builder from the print: ' + again);
     return out;
   });
+  await check('Page Layout (Dallas, 1 Dec 2026): the sheets drawn over the circuit as in Excel; per-circuit scale (Fit Width or a percentage) and paper turn; suggested page breaks between rungs that can be dragged and given back; saved with the circuit, undone, and followed exactly by the Print Diagram (pages across then down, arrows where wires run on)', async page => {
+    const out = [];
+    const json = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'current_flow_test.json'), 'utf8');
+    await page.evaluate(j => useCircuit(readCircuit(JSON.parse(j)), ''), json);
+    await page.click('#pg-toggle'); await page.waitForTimeout(150);
+    const g1 = await page.evaluate(() => { const g = pageGeom(); return { on: !!document.querySelector('.pg-layer'), f: g.f, cols: g.xs.length, rows: g.cuts.length - 1, label: document.getElementById('pg-scale').selectedOptions[0].textContent,
+      // no suggested break through a part or its name
+      cut: g.cuts.slice(1, -1).flatMap(y => parts.filter(p => { const r = selRect(p); return y > r.y && y < r.y + r.height; }).map(p => captionOf(p) + ' at ' + y)) }; });
+    if (!g1.on) out.push('no pages drawn');
+    if (g1.f !== .75 || g1.cols !== 1 || g1.label !== 'Fit Width (75%)') out.push(`Fit Width: ${g1.f} scale, ${g1.cols} across, "${g1.label}"`);
+    if (g1.cut.length) out.push('a suggested break cuts through: ' + g1.cut.join('; '));
+    const pr1 = await page.evaluate(() => { const r = printSheet('x', false); return [r.pages, r.landscape, +(r.scale / PRINT_SCALE).toFixed(2)].join(); });
+    if (pr1 !== `${g1.rows},false,0.75`) out.push(`printed as ${pr1}, laid out as ${g1.rows} sheets at 75%`);
+    // 100%: two pages across; the print has arrows where level wires run on to the page beside
+    await page.selectOption('#pg-scale', '100'); await page.waitForTimeout(100);
+    const g2 = await page.evaluate(() => { const g = pageGeom(), r = printSheet('x', false), h = document.createElement('div'); h.innerHTML = r.html;
+      return { cols: g.xs.length, rows: g.cuts.length - 1, pages: r.pages, side: [...h.querySelectorAll('text')].filter(t => /CONTINUED (ON|FROM) SHEET/.test(t.textContent) && /rotate/.test(t.getAttribute('transform') || '')).length }; });
+    if (g2.cols !== 2 || g2.pages !== g2.cols * g2.rows || !g2.side) out.push('at 100%: ' + JSON.stringify(g2));
+    // landscape
+    await page.click('[data-pgo="L"]'); await page.waitForTimeout(100);
+    if (!(await page.evaluate(() => printSheet('x', false).landscape))) out.push('Landscape not printed landscape');
+    // a break dragged up stays where it is put; double-click gives it back; undo undoes it
+    await page.click('[data-pgo="P"]'); await page.selectOption('#pg-scale', 'fit'); await page.waitForTimeout(100);
+    const drag = await page.evaluate(async () => {
+      const before = pageGeom().cuts[1], b = document.querySelector('.pg-break[data-i="1"]'), r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      const up = before - 600, sc = r.height ? 1 : 1, m = svg.getScreenCTM(), yy = y - 600 * m.d;
+      b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: x, clientY: y }));
+      document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: yy })); document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: x, clientY: yy }));
+      const after = pageGeom().cuts[1], saved = JSON.stringify(circuitData().pg), back = readCircuit(JSON.parse(JSON.stringify(circuitData()))).pg.b.join();
+      undo(); const undone = pageGeom().cuts[1]; redo();
+      document.querySelector('.pg-break[data-i="1"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      return { before, up, after, saved, back, undone, given: pageGeom().cuts[1], solid: null }; });
+    if (Math.abs(drag.after - drag.up) > 5) out.push(`dragged the break to ${drag.up}, it went to ${drag.after}`);
+    if (drag.saved !== `{"b":[${drag.after}]}` || drag.back !== String(drag.after)) out.push('saved as ' + drag.saved + ', read back ' + drag.back);
+    if (drag.undone !== drag.before) out.push('Undo left the break at ' + drag.undone);
+    if (drag.given !== drag.before) out.push('double-click did not give the break back: ' + drag.given);
+    // Page Layout off: no pages, and the print keeps the circuit's page setup
+    await page.click('#pg-toggle'); await page.waitForTimeout(100);
+    if (await page.evaluate(() => !!document.querySelector('.pg-layer'))) out.push('pages still drawn with Page Layout off');
+    return out;
+  });
   await check('Proximity switches (Dallas, 30 Nov 2026): NO and NC, the sensor on top pointing right, the steel plate fading in in front of it (clear of the body) and the indicator lit when worked, numbered PRS apart from limit switches, worked by hand or by a Position value, saved, renumbered when pasted, printed PRS, and crossing to Print Builder and back as proximity switches', async page => {
     const out = [];
     await page.selectOption('#preset', 'blank'); await page.waitForTimeout(60);
