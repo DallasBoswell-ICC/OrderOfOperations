@@ -763,7 +763,7 @@ body.ts #mode-group { display: none !important; }   /* (the pushbutton modes are
           <button type="button" class="tool small" data-show="overview" aria-pressed="true" data-tip="The overview strip: the whole circuit, small, down the right of the panel (when it is too long to fit). Press or drag on it to move the view."><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="11" height="16" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="15" y="2" width="3" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="15" y="5" width="3" height="5" fill="currentColor"/></svg><span>Overview</span></button>
         </div></div><div class="gname">Show</div></div>
       <div class="rgrp" id="pg-group"><div class="gbody">
-        <button type="button" class="tool big" id="pg-toggle" aria-pressed="false" data-tip="Page Layout: the sheets of paper drawn over the circuit, as in Excel. What sits inside a page prints on that sheet, in the same place. Drag a page break to move it"><svg viewBox="0 0 30 26" aria-hidden="true"><rect x="6" y="2" width="12" height="16" rx="1" fill="none" stroke="#cfcfcf" stroke-width="1.8"/><rect x="12" y="8" width="12" height="16" rx="1" fill="#2b2f36" stroke="#7fb2ff" stroke-width="1.8" stroke-dasharray="3 2"/></svg><span>Page Layout</span></button>
+        <button type="button" class="tool big" id="pg-toggle" aria-pressed="false" data-tip="Page Layout: the sheets of paper drawn over the circuit. What sits inside a page prints on that sheet, in the same place. Drag a page break to move it"><svg viewBox="0 0 30 26" aria-hidden="true"><rect x="6" y="2" width="12" height="16" rx="1" fill="none" stroke="#cfcfcf" stroke-width="1.8"/><rect x="12" y="8" width="12" height="16" rx="1" fill="#2b2f36" stroke="#7fb2ff" stroke-width="1.8" stroke-dasharray="3 2"/></svg><span>Page Layout</span></button>
         <div class="stack pg-stack">
           <div class="pg-row"><select id="pg-scale" aria-label="Print scale" data-tip="How big the circuit prints. Fit Width: as big as fits the whole width on one sheet. 100% is Print Builder's own size"><option value="fit">Fit Width</option><option value="100">100%</option><option value="90">90%</option><option value="80">80%</option><option value="75">75%</option><option value="70">70%</option><option value="67">67%</option><option value="60">60%</option><option value="50">50%</option><option value="40">40%</option><option value="33">33%</option><option value="25">25%</option></select><button type="button" class="tool small pg-reset" id="pg-reset" disabled aria-label="Reset Breaks" data-tip="Reset Breaks: give every page break you moved back to the program"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14.4 2.8l.1 3.9-3.9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
           <div class="seg" role="group" aria-label="Which way the paper is turned"><button type="button" data-pgo="P" aria-pressed="true" data-tip="Letter paper, upright">Portrait</button><button type="button" data-pgo="L" aria-pressed="false" data-tip="Letter paper, turned on its side">Landscape</button></div>
@@ -6343,7 +6343,7 @@ function say(t) { document.getElementById('msg').textContent = t || ''; }
    band) moved into its column, so nothing is drawn twice (see views.js). */
 let VIEWS = [view], view2 = {};
 function draw() {
-  needPaint = true;
+  needPaint = true; PG_GEOM = null;   // (the pages worked out again: page.js)
   if (!barsOn()) { const n = fitWidth(); if (n > W) W = n; }   // (with supply boxes, the sheet grows to take in whatever's been added past its edge)
   LAYOUT = !editing && viewMode === 'columns' ? layoutColumns() : null;
   applyCam();
@@ -8111,7 +8111,7 @@ function printSheet(drawnBy, fit = false) {
   // the sheet turned whichever way draws it bigger; Fit, the whole circuit on one sheet
   const plan = land => { const [rw, rh] = room(land), s = fit ? Math.min(rw / dw, rh / dh) : Math.min(PRINT_SCALE, rw / dw); return { land, s, rw, rh, n: Math.ceil(dh * s / rh - 1e-6) }; };
   // (Page Layout (page.js, 1 Dec 2026): the circuit's own pages, scale and breaks, exactly as drawn over it while building)
-  const PG = !fit && typeof pageGeom === 'function' ? pageGeom() : null;
+  const PG = !fit && typeof pageGeom === 'function' ? pageGeom(true) : null;
   let landscape, s, Wu, Hu;
   if (PG) { landscape = PG.land; s = PRINT_SCALE * PG.f; Wu = PG.FW; Hu = PG.FH; }
   else { const A = plan(false), B = plan(true), pl = B.s > A.s * 1.04 || (Math.abs(B.s - A.s) <= A.s * .04 && B.n < A.n) ? B : A; landscape = pl.land; s = pl.s; Wu = pl.rw / s; Hu = pl.rh / s; }
@@ -8984,8 +8984,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.b
 
 /* ---- js/page.js ---- */
 /* =====================================================================
-   Page Layout (Dallas, 1 Dec 2026): the sheets of paper drawn over the circuit while building, as in Excel's page
-   view, so you can see before you print what goes on which sheet. Whatever sits inside a page prints on that sheet,
+   Page Layout (Dallas, 1 Dec 2026): the sheets of paper drawn over the circuit while building, so you can see before you print what goes on which sheet. Whatever sits inside a page prints on that sheet,
    in the same place (the Print Diagram follows these pages exactly).
    - Each circuit keeps its own page setup (saved in its file as pg): its Scale (Fit Width, the largest of the steps
      that puts the whole width on one sheet, or a percentage: 100% = Print Builder's own size, a unit 1/312.5 in), and
@@ -9032,19 +9031,29 @@ function pageScale(ext = pageExtent()) {
   for (const s of PG_STEPS) if ((ext.r - PG_X0) * s / 100 <= room) return s / 100;
   return PG_STEPS[PG_STEPS.length - 1] / 100;
 }
-// where a page may end: not through a part (or its name), nor just over a level wire (its number sits above it)
-function pageFree() {
-  const busy = [];
-  for (const p of parts) { const r = selRect(p); busy.push([r.y - 6, r.y + r.height + 6]); }
-  for (const w of wires) if (w.y1 === w.y2) busy.push([w.y1 - 34, w.y1 + 10]);
-  return y => !busy.some(([a, b]) => y > a && y < b);
+// where a page may end: not through a part (or its name), nor just over a level wire (its number sits above it);
+// and how many wires run on over a break there (a long upright, a rail, counts for little). Both kept as arrays down
+// the circuit, 5 units a step, so finding the breaks costs next to nothing (Dallas, 1 Dec 2026: the page view was slow)
+function pageRows(bottom) {
+  const N = Math.max(1, Math.ceil(bottom / 5) + 2), busy = new Int32Array(N + 1), cross = new Float64Array(N + 1), at = y => Math.max(0, Math.min(N, Math.floor(y / 5)));
+  const mark = (a, b) => { const i = Math.ceil(a / 5 + 1e-9), j = Math.floor(b / 5 - 1e-9); if (j >= i && i <= N) { busy[Math.max(0, i)]++; busy[Math.min(N, j + 1)]--; } };   // (open interval (a, b))
+  for (const p of parts) { const r = selRect(p); mark(r.y - 6, r.y + r.height + 6); }
+  for (const w of wires) {
+    if (w.y1 === w.y2) mark(w.y1 - 34, w.y1 + 10);
+    else if (!(barsOn() && (w.x1 === 0 || w.x1 === W))) { const a = Math.min(w.y1, w.y2), b = Math.max(w.y1, w.y2), v = b - a > 600 ? .2 : 1, i = Math.ceil(a / 5 + 1e-9), j = Math.floor(b / 5 - 1e-9); if (j >= i) { cross[at(i * 5)] += v; cross[Math.min(N, j + 1)] -= v; } }
+  }
+  for (let i = 1; i <= N; i++) { busy[i] += busy[i - 1]; cross[i] += cross[i - 1]; }
+  return { free: y => y % 5 === 0 && y / 5 <= N ? busy[y / 5] === 0 : true, cross: y => y / 5 <= N ? cross[y / 5] : 0 };
 }
-// the pages: their scale, size (in circuit units), columns (left edges) and rows (each page's top, and the next one's)
-function pageGeom() {
+// the pages: their scale, size (in circuit units), columns (left edges) and rows (each page's top, and the next one's).
+// Worked out once each time the panel is drawn (draw clears it); the print works it out afresh
+var PG_GEOM = null;
+function pageGeom(fresh) {
+  if (PG_GEOM && !fresh) return PG_GEOM;
   const ext = pageExtent(), f = pageScale(ext), [aw, ah] = PG_AREA[PAGE.l ? 'L' : 'P'];
   const FW = aw / f, FH = ah / f, cols = Math.max(1, Math.ceil((ext.r - PG_X0) / FW));
   const xs = Array.from({ length: cols }, (_, i) => PG_X0 + i * FW);
-  const free = pageFree(), cuts = [0], mine = [], ups = wires.filter(w => w.x1 === w.x2 && !(barsOn() && (w.x1 === 0 || w.x1 === W))).map(w => [Math.min(w.y1, w.y2), Math.max(w.y1, w.y2)]);
+  const R = pageRows(ext.b + FH), cuts = [0], mine = [];
   let t = 0;
   while (t + FH < ext.b) {
     const lim = t + FH, own = PAGE.b.find(y => y > t + 20 && y <= lim);
@@ -9053,11 +9062,11 @@ function pageGeom() {
     // upright, a rail, counts for little, so a rung is kept with its branches), weighed against the room it would leave
     // empty at the foot of the page)
     if (c == null) { c = lim; let best = Infinity;
-      for (let y = Math.floor(lim / 5) * 5; y > t + FH * .35; y -= 5) if (free(y)) { const n = ups.reduce((m, [a, b]) => m + (a < y && b > y ? (b - a > 600 ? .2 : 1) : 0), 0) + 3 * (lim - y) / FH; if (n < best - 1e-9) { best = n; c = y; } } }
+      for (let y = Math.floor(lim / 5) * 5; y > t + FH * .35; y -= 5) if (R.free(y)) { const n = R.cross(y) + 3 * (lim - y) / FH; if (n < best - 1e-9) { best = n; c = y; } } }
     cuts.push(c); mine.push(own != null); t = c;
   }
   cuts.push(t + FH);   // (the last page: all of it, so you can see the room left on it)
-  return { f, land: PAGE.l, FW, FH, xs, cuts, mine, ext };
+  return (PG_GEOM = { f, land: PAGE.l, FW, FH, xs, cuts, mine, ext });
 }
 // the camera: the pages kept in view (see camera.js, views.js)
 const pgOn = () => PAGEV && editing && !LAYOUT;

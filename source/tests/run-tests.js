@@ -3953,7 +3953,7 @@ const DEF_CIRCUIT = `
     if (again !== '1no,2nc|0') out.push('drawn again in Circuit Builder from the print: ' + again);
     return out;
   });
-  await check('Page Layout (Dallas, 1 Dec 2026): the sheets drawn over the circuit as in Excel; per-circuit scale (Fit Width or a percentage) and paper turn; suggested page breaks between rungs that can be dragged and given back; saved with the circuit, undone, and followed exactly by the Print Diagram (pages across then down, arrows where wires run on)', async page => {
+  await check('Page Layout (Dallas, 1 Dec 2026): the sheets drawn over the circuit; per-circuit scale (Fit Width or a percentage) and paper turn; suggested page breaks between rungs that can be dragged and given back; saved with the circuit, undone, and followed exactly by the Print Diagram (pages across then down, arrows where wires run on)', async page => {
     const out = [];
     const json = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'current_flow_test.json'), 'utf8');
     await page.evaluate(j => useCircuit(readCircuit(JSON.parse(j)), ''), json);
@@ -3962,6 +3962,8 @@ const DEF_CIRCUIT = `
       // no suggested break through a part or its name
       cut: g.cuts.slice(1, -1).flatMap(y => parts.filter(p => { const r = selRect(p); return y > r.y && y < r.y + r.height; }).map(p => captionOf(p) + ' at ' + y)) }; });
     if (!g1.on) out.push('no pages drawn');
+    // (worked out once a drawing, not on every move of the view: Dallas, 1 Dec 2026, the page view was slow)
+    if (!(await page.evaluate(() => { const a = pageGeom(); for (let i = 0; i < 5; i++) { cam.fit = false; cam.x += 1; applyCam(); } return a === pageGeom(); }))) out.push('the pages are worked out again each time the view moves (slow)');
     if (g1.f !== .75 || g1.cols !== 1 || g1.label !== 'Fit Width (75%)') out.push(`Fit Width: ${g1.f} scale, ${g1.cols} across, "${g1.label}"`);
     if (g1.cut.length) out.push('a suggested break cuts through: ' + g1.cut.join('; '));
     const pr1 = await page.evaluate(() => { const r = printSheet('x', false); return [r.pages, r.landscape, +(r.scale / PRINT_SCALE).toFixed(2)].join(); });

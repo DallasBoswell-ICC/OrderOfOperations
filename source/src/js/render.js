@@ -4,7 +4,7 @@
    band) moved into its column, so nothing is drawn twice (see views.js). */
 let VIEWS = [view], view2 = {};
 function draw() {
-  needPaint = true;
+  needPaint = true; PG_GEOM = null;   // (the pages worked out again: page.js)
   if (!barsOn()) { const n = fitWidth(); if (n > W) W = n; }   // (with supply boxes, the sheet grows to take in whatever's been added past its edge)
   LAYOUT = !editing && viewMode === 'columns' ? layoutColumns() : null;
   applyCam();

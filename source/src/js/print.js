@@ -262,7 +262,7 @@ function printSheet(drawnBy, fit = false) {
   // the sheet turned whichever way draws it bigger; Fit, the whole circuit on one sheet
   const plan = land => { const [rw, rh] = room(land), s = fit ? Math.min(rw / dw, rh / dh) : Math.min(PRINT_SCALE, rw / dw); return { land, s, rw, rh, n: Math.ceil(dh * s / rh - 1e-6) }; };
   // (Page Layout (page.js, 1 Dec 2026): the circuit's own pages, scale and breaks, exactly as drawn over it while building)
-  const PG = !fit && typeof pageGeom === 'function' ? pageGeom() : null;
+  const PG = !fit && typeof pageGeom === 'function' ? pageGeom(true) : null;
   let landscape, s, Wu, Hu;
   if (PG) { landscape = PG.land; s = PRINT_SCALE * PG.f; Wu = PG.FW; Hu = PG.FH; }
   else { const A = plan(false), B = plan(true), pl = B.s > A.s * 1.04 || (Math.abs(B.s - A.s) <= A.s * .04 && B.n < A.n) ? B : A; landscape = pl.land; s = pl.s; Wu = pl.rw / s; Hu = pl.rh / s; }

@@ -1,6 +1,5 @@
 /* =====================================================================
-   Page Layout (Dallas, 1 Dec 2026): the sheets of paper drawn over the circuit while building, as in Excel's page
-   view, so you can see before you print what goes on which sheet. Whatever sits inside a page prints on that sheet,
+   Page Layout (Dallas, 1 Dec 2026): the sheets of paper drawn over the circuit while building, so you can see before you print what goes on which sheet. Whatever sits inside a page prints on that sheet,
    in the same place (the Print Diagram follows these pages exactly).
    - Each circuit keeps its own page setup (saved in its file as pg): its Scale (Fit Width, the largest of the steps
      that puts the whole width on one sheet, or a percentage: 100% = Print Builder's own size, a unit 1/312.5 in), and
@@ -47,19 +46,29 @@ function pageScale(ext = pageExtent()) {
   for (const s of PG_STEPS) if ((ext.r - PG_X0) * s / 100 <= room) return s / 100;
   return PG_STEPS[PG_STEPS.length - 1] / 100;
 }
-// where a page may end: not through a part (or its name), nor just over a level wire (its number sits above it)
-function pageFree() {
-  const busy = [];
-  for (const p of parts) { const r = selRect(p); busy.push([r.y - 6, r.y + r.height + 6]); }
-  for (const w of wires) if (w.y1 === w.y2) busy.push([w.y1 - 34, w.y1 + 10]);
-  return y => !busy.some(([a, b]) => y > a && y < b);
+// where a page may end: not through a part (or its name), nor just over a level wire (its number sits above it);
+// and how many wires run on over a break there (a long upright, a rail, counts for little). Both kept as arrays down
+// the circuit, 5 units a step, so finding the breaks costs next to nothing (Dallas, 1 Dec 2026: the page view was slow)
+function pageRows(bottom) {
+  const N = Math.max(1, Math.ceil(bottom / 5) + 2), busy = new Int32Array(N + 1), cross = new Float64Array(N + 1), at = y => Math.max(0, Math.min(N, Math.floor(y / 5)));
+  const mark = (a, b) => { const i = Math.ceil(a / 5 + 1e-9), j = Math.floor(b / 5 - 1e-9); if (j >= i && i <= N) { busy[Math.max(0, i)]++; busy[Math.min(N, j + 1)]--; } };   // (open interval (a, b))
+  for (const p of parts) { const r = selRect(p); mark(r.y - 6, r.y + r.height + 6); }
+  for (const w of wires) {
+    if (w.y1 === w.y2) mark(w.y1 - 34, w.y1 + 10);
+    else if (!(barsOn() && (w.x1 === 0 || w.x1 === W))) { const a = Math.min(w.y1, w.y2), b = Math.max(w.y1, w.y2), v = b - a > 600 ? .2 : 1, i = Math.ceil(a / 5 + 1e-9), j = Math.floor(b / 5 - 1e-9); if (j >= i) { cross[at(i * 5)] += v; cross[Math.min(N, j + 1)] -= v; } }
+  }
+  for (let i = 1; i <= N; i++) { busy[i] += busy[i - 1]; cross[i] += cross[i - 1]; }
+  return { free: y => y % 5 === 0 && y / 5 <= N ? busy[y / 5] === 0 : true, cross: y => y / 5 <= N ? cross[y / 5] : 0 };
 }
-// the pages: their scale, size (in circuit units), columns (left edges) and rows (each page's top, and the next one's)
-function pageGeom() {
+// the pages: their scale, size (in circuit units), columns (left edges) and rows (each page's top, and the next one's).
+// Worked out once each time the panel is drawn (draw clears it); the print works it out afresh
+var PG_GEOM = null;
+function pageGeom(fresh) {
+  if (PG_GEOM && !fresh) return PG_GEOM;
   const ext = pageExtent(), f = pageScale(ext), [aw, ah] = PG_AREA[PAGE.l ? 'L' : 'P'];
   const FW = aw / f, FH = ah / f, cols = Math.max(1, Math.ceil((ext.r - PG_X0) / FW));
   const xs = Array.from({ length: cols }, (_, i) => PG_X0 + i * FW);
-  const free = pageFree(), cuts = [0], mine = [], ups = wires.filter(w => w.x1 === w.x2 && !(barsOn() && (w.x1 === 0 || w.x1 === W))).map(w => [Math.min(w.y1, w.y2), Math.max(w.y1, w.y2)]);
+  const R = pageRows(ext.b + FH), cuts = [0], mine = [];
   let t = 0;
   while (t + FH < ext.b) {
     const lim = t + FH, own = PAGE.b.find(y => y > t + 20 && y <= lim);
@@ -68,11 +77,11 @@ function pageGeom() {
     // upright, a rail, counts for little, so a rung is kept with its branches), weighed against the room it would leave
     // empty at the foot of the page)
     if (c == null) { c = lim; let best = Infinity;
-      for (let y = Math.floor(lim / 5) * 5; y > t + FH * .35; y -= 5) if (free(y)) { const n = ups.reduce((m, [a, b]) => m + (a < y && b > y ? (b - a > 600 ? .2 : 1) : 0), 0) + 3 * (lim - y) / FH; if (n < best - 1e-9) { best = n; c = y; } } }
+      for (let y = Math.floor(lim / 5) * 5; y > t + FH * .35; y -= 5) if (R.free(y)) { const n = R.cross(y) + 3 * (lim - y) / FH; if (n < best - 1e-9) { best = n; c = y; } } }
     cuts.push(c); mine.push(own != null); t = c;
   }
   cuts.push(t + FH);   // (the last page: all of it, so you can see the room left on it)
-  return { f, land: PAGE.l, FW, FH, xs, cuts, mine, ext };
+  return (PG_GEOM = { f, land: PAGE.l, FW, FH, xs, cuts, mine, ext });
 }
 // the camera: the pages kept in view (see camera.js, views.js)
 const pgOn = () => PAGEV && editing && !LAYOUT;
