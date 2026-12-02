@@ -50,6 +50,7 @@ MODULES = [
     "print.js",          # the wire diagram print: a NEMA ladder diagram of the circuit on letter paper
     "parts-edit.js",     # adding parts
     "wires-attach.js",   # keeping wires attached when parts move; moving groups
+    "wiremodel.js",      # the wire model: each wire a path whose ends record what they are fastened to (stage 2)
     "wires-edit.js",     # drawing, tidying and hit-testing wires
     "pointer.js",        # mouse and touch in Build mode (drag, reshape, box select)
     "camera.js",         # zoom and pan

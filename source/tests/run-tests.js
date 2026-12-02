@@ -3963,6 +3963,25 @@ const DEF_CIRCUIT = `
     if (again !== '1no,2nc|0') out.push('drawn again in Circuit Builder from the print: ' + again);
     return out;
   });
+  await check('The wire model (Dallas, 2 Dec 2026, stage 2a): every wire becomes a path whose ends record what they are fastened to (a part\'s end, a bar, a junction, or nothing), and back again, with the same joins and the same wiring, on every ready-made circuit and test circuit', async page => {
+    const out = [], dir = path.join(__dirname, 'fixtures'), fs = require('fs');
+    const items = ['io', 'and', 'or', 'andor', 'three', 'seal', 'abc', 'traffic', 'stress', 'fwdrev'].map(k => [k, k]).concat(fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
+    for (const [name, src] of items) {
+      const r = await page.evaluate(src => {
+        if (src.length < 12) loadPreset(src); else useCircuit(readCircuit(JSON.parse(src)), '');
+        normalize(); if (src === 'seal' || src === 'stress') { wires[2].fault = 'open'; wires[5].fault = 'l2'; }   // (faults planted on wires go with them)
+        // (the wiring as the 5-unit steps it covers, and its faults: how it is cut into pieces may differ)
+        const cover = ws => { const s = new Set(); for (const w of ws) { const n = Math.round((Math.abs(w.x2 - w.x1) + Math.abs(w.y2 - w.y1)) / 5); for (let i = 0; i < n; i++) s.add([w.x1 + (w.x2 - w.x1) * (i + .5) / n, w.y1 + (w.y2 - w.y1) * (i + .5) / n].join()); } return [...s].sort().join(' '); };
+        const j0 = joinsOf(), c0 = cover(wires), f0 = wires.filter(w => w.fault).length;
+        const m = JSON.parse(JSON.stringify(modelOf())), ws = piecesOf(m);
+        const bad = m.wires.filter(w => [w.a, w.b].some(e => e && e.p != null && !(terms(parts[e.p]) || [])[e.i]));
+        return [j0 === joinsOf(parts, ws), c0 === cover(ws), f0 === ws.filter(w => w.fault).length, bad.length];
+      }, src);
+      if (!r[0]) out.push(name + ': not joined the same'); if (!r[1]) out.push(name + ': not wired the same'); if (!r[2]) out.push(name + ': faults lost'); if (r[3]) out.push(name + ': ' + r[3] + ' ends fastened to no such part end');
+    }
+    return out;
+  });
+
   await check('Page Layout (Dallas, 1 Dec 2026): the sheets drawn over the circuit; per-circuit scale (Fit Width or a percentage) and paper turn; suggested page breaks between rungs that can be dragged and given back; saved with the circuit, undone, and followed exactly by the Print Diagram (pages across then down, arrows where wires run on)', async page => {
     const out = [];
     const json = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'current_flow_test.json'), 'utf8');
