@@ -23,15 +23,18 @@ function modelOf(ps = parts, ws = wires) {
   const shared = k => term.has(k) || endN.has(k);
   // 1. cut each wire where something joins it partway along (a tee, or a part's end sitting on it)
   const pieces = [];
+  // (the points that can cut a wire, by row and by column, so each wire looks only along its own line)
+  const byY = new Map(), byX = new Map();
+  for (const k of new Set([...endN.keys(), ...term.keys()])) { const [x, y] = k.split(',').map(Number); if (!byY.has(y)) byY.set(y, []); byY.get(y).push(x); if (!byX.has(x)) byX.set(x, []); byX.get(x).push(y); }
   for (const w of ws) {
     const horiz = w.y1 === w.y2, cuts = [];
-    if (horiz) { const lo = Math.min(w.x1, w.x2), hi = Math.max(w.x1, w.x2); for (const k of new Set([...endN.keys(), ...term.keys()])) { const [x, y] = k.split(',').map(Number); if (y === w.y1 && x > lo && x < hi) cuts.push(x); } }
-    else { const lo = Math.min(w.y1, w.y2), hi = Math.max(w.y1, w.y2); for (const k of new Set([...endN.keys(), ...term.keys()])) { const [x, y] = k.split(',').map(Number); if (x === w.x1 && y > lo && y < hi) cuts.push(y); } }
+    if (horiz) { const lo = Math.min(w.x1, w.x2), hi = Math.max(w.x1, w.x2); for (const x of byY.get(w.y1) || []) if (x > lo && x < hi) cuts.push(x); }
+    else { const lo = Math.min(w.y1, w.y2), hi = Math.max(w.y1, w.y2); for (const y of byX.get(w.x1) || []) if (y > lo && y < hi) cuts.push(y); }
     const dir = horiz ? Math.sign(w.x2 - w.x1) : Math.sign(w.y2 - w.y1);
     cuts.sort((a, b) => (a - b) * dir);
     let at = [w.x1, w.y1];
-    for (const c of cuts) { const to = horiz ? [c, w.y1] : [w.x1, c]; pieces.push({ a: at, b: to, f: w.fault || null }); at = to; }
-    pieces.push({ a: at, b: [w.x2, w.y2], f: w.fault || null, last: true });
+    for (const c of cuts) { const to = horiz ? [c, w.y1] : [w.x1, c]; pieces.push({ a: at, b: to, f: w.fault || null, src: w.id }); at = to; }
+    pieces.push({ a: at, b: [w.x2, w.y2], f: w.fault || null, src: w.id, last: true });
     if (cuts.length && w.fault) { for (const q of pieces.slice(-cuts.length - 1)) q.f = null; pieces[pieces.length - 1 - Math.floor(cuts.length / 2)].f = w.fault; }   // (a fault stays on one piece: the middle one)
   }
   // 2. how many pieces end at each point; a point two pieces pass through, with nothing else there, is a bend
@@ -40,6 +43,12 @@ function modelOf(ps = parts, ws = wires) {
   const isBend = k => deg.get(k) === 2 && !term.has(k) && !bar(+k.split(',')[0]);
   // 3. follow the pieces from each end that is not a bend into paths
   const used = new Set(), out = [], nodes = [], nodeAt = new Map();
+  // (what joins what, for network.js: members 'w<id>@x,y' (a wire at a point of it), 't<part>:<terminal>', 'n<node>',
+  // 'bar@x,y'; joined into groups. Here, as the pieces are read, everything at a shared point; once the editor keeps the
+  // model itself, only what it records)
+  const par = new Map(), find = a => { if (!par.has(a)) par.set(a, a); let r = a; while (par.get(r) !== r) r = par.get(r); while (par.get(a) !== r) { const n = par.get(a); par.set(a, r); a = n; } return r; };
+  const join = (a, b) => { const x = find(a), y = find(b); if (x !== y) par.set(x, y); };
+  const wAt = (q, pt) => 'w' + q.src + '@' + K(...pt);
   const endOf = pt => {
     const k = K(...pt);
     if (term.has(k)) { const [p, i] = term.get(k)[0]; return { p, i }; }
@@ -48,11 +57,14 @@ function modelOf(ps = parts, ws = wires) {
     return null;
   };
   const walk = (i0, e0) => {
-    const pts = [], f = []; let i = i0, from = e0;
+    const pts = [], f = []; let i = i0, from = e0, prevQ = null, first = null, last = null;
     for (let g = 0; g < 100000; g++) {
       const q = pieces[i]; used.add(i);
       const s = from === 'a' ? q.a : q.b, t = from === 'a' ? q.b : q.a;
-      if (!pts.length) pts.push([...s]);
+      if (!pts.length) { pts.push([...s]); first = [q, s]; }
+      last = [q, t];
+      if (prevQ) join(wAt(prevQ, s), wAt(q, s));   // (a bend: the two pieces joined there)
+      prevQ = q;
       if (q.f) f.push([pts.length - 1, q.f]);
       pts.push([...t]);
       const k = K(...t); if (!isBend(k)) break;
@@ -64,6 +76,7 @@ function modelOf(ps = parts, ws = wires) {
     for (let j = 1; j < pts.length - 1; j++) { const [a, b, c] = [tidy[tidy.length - 1], pts[j], pts[j + 1]]; if (!((a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1]))) tidy.push(b); else for (const x of f) if (x[0] >= tidy.length) x[0]--; }
     tidy.push(pts[pts.length - 1]);
     const w = { pts: tidy, a: endOf(tidy[0]), b: endOf(tidy[tidy.length - 1]) };
+    for (const [e, [q, pt]] of [[w.a, first], [w.b, last]]) { const m = wAt(q, pt); find(m); if (e) join(m, e.p != null ? 't' + ps[e.p].id + ':' + e.i : e.bar ? 'bar@' + K(...pt) : 'n' + e.n); }
     if (f.length) w.f = f.map(([k, v]) => [Math.min(k, tidy.length - 2), v]);
     out.push(w);
   };
@@ -71,8 +84,16 @@ function modelOf(ps = parts, ws = wires) {
   pieces.forEach((q, i) => { if (!used.has(i)) walk(i, 'a'); });   // (a closed loop of bends only: started anywhere)
   // 4. parts' ends that meet with no wire between
   const pj = [];
-  for (const [, list] of term) for (let j = 1; j < list.length; j++) pj.push([...list[0], ...list[j]]);
-  return { wires: out, nodes, pj };
+  for (const [, list] of term) for (let j = 1; j < list.length; j++) { pj.push([...list[0], ...list[j]]); join('t' + ps[list[0][0]].id + ':' + list[0][1], 't' + ps[list[j][0]].id + ':' + list[j][1]); }
+  // the groups at each point (network.js names a junction by its point, and a second group at the same point after it)
+  const groupOf = new Map(), atPt = new Map();
+  for (const a of par.keys()) { const r = find(a); if (!groupOf.has(r)) groupOf.set(r, []); groupOf.get(r).push(a); }
+  const joins = new Map();   // member -> the junction's name
+  for (const [r, ms] of groupOf) { if (ms.length < 2) continue;
+    const at0 = ms.map(m => m.includes('@') ? m.split('@')[1] : null).find(Boolean) || (() => { const m = ms.find(s => s[0] === 't'); if (!m) return 'x'; const [pid, i] = m.slice(1).split(':'); const q = ps.find(z => String(z.id) === pid); return K(...terms(q)[+i]); })();
+    const n = atPt.get(at0) || 0; atPt.set(at0, n + 1); const name = n ? at0 + '|' + n : at0;
+    for (const m of ms) joins.set(m, name); }
+  return { wires: out, nodes, pj, joins };
 }
 // back to straight pieces (the ends put where what they are fastened to is now)
 function piecesOf(m, ps = parts) {

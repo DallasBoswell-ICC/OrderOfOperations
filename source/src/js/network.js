@@ -3,9 +3,14 @@
    at that point joins; wires that merely cross stay apart. A wire end on the left edge is fed from L1, on the
    right edge it returns to L2. */
 function network() {
-  const shared = new Set();
-  for (const w of wires) { shared.add(key(w.x1, w.y1)); shared.add(key(w.x2, w.y2)); }
-  for (const p of parts) for (const [x, y] of terms(p)) shared.add(key(x, y));
+  // (what joins what comes from the wire model (wiremodel.js, stage 2 step 1, Dallas 2 Dec 2026): a wire's point and a
+  // part's end are joined only where the model joins them; elsewhere each is a point of its own. For now the model is
+  // read from where the wires' ends meet, as before; the editor will keep it itself)
+  const J = modelOf(parts, wires).joins;
+  const WJ = new Map(); for (const [m, n] of J) if (m[0] === 'w') { const at = m.indexOf('@'), id = m.slice(1, at); if (!WJ.has(id)) WJ.set(id, new Map()); WJ.get(id).set(m.slice(at + 1), n); }
+  const wk = (w, x, y) => { const j = WJ.get(String(w.id)); return j ? j.get(key(x, y)) ?? null : null; };
+  const tk = (p, i, x, y) => J.get('t' + p.id + ':' + i) ?? (onBar(x) ? key(x, y) : key(x, y) + '#t' + p.id + ':' + i);
+  const shared = new Set(J.values());
   const nodes = [], index = new Map();
   const node = (x, y, k) => { if (!index.has(k)) { index.set(k, nodes.length); nodes.push({ x, y, k }); } return index.get(k); };
   const L1 = node(-1, 0, 'L1'), L2 = node(W + 1, 0, 'L2');
@@ -20,7 +25,7 @@ function network() {
     let prev = null, chain = [];
     for (let i = 0; i <= n; i++) {
       const x = w.x1 + (w.x2 - w.x1) * i / n, y = w.y1 + (w.y2 - w.y1) * i / n, k0 = key(x, y);
-      const id = node(x, y, shared.has(k0) ? k0 : k0 + '#' + w.id);
+      const jn = wk(w, x, y), id = node(x, y, jn ?? k0 + '#' + w.id);
       if (prev && i === brk && wf === 'open') {   // the break: drawn, but no way across it
         subs.push({ a: prev.id, b: id, x1: prev.x, y1: prev.y, x2: x, y2: y, wire: w });
         if (chain.length > 1) jedges.push({ kind: 'seg', a: chain[0], b: prev.id, len: (chain.length - 1) * len / n, chain });
@@ -34,7 +39,7 @@ function network() {
       if (prev) { edges.push({ a: prev.id, b: id, w: len / n, kind: 'w' }); subs.push({ a: prev.id, b: id, x1: prev.x, y1: prev.y, x2: x, y2: y, wire: w }); }
       chain.push(id);
       const sh = i === brk && (wf === 'l2' || wf === 'gnd');
-      if ((shared.has(k0) || sh) && chain.length > 1) { jedges.push({ kind: 'seg', a: chain[0], b: id, len: (chain.length - 1) * len / n, chain }); chain = [id]; }
+      if ((jn != null || sh) && chain.length > 1) { jedges.push({ kind: 'seg', a: chain[0], b: id, len: (chain.length - 1) * len / n, chain }); chain = [id]; }
       if (sh) (wf === 'gnd' ? toGnd : toL2).push(id);
       prev = { id, x, y };
     }
@@ -42,7 +47,7 @@ function network() {
   for (const p of parts) {
     if (isBox(p) || isPwr3(p) || p.t === 'mtr' || p.t === 'stand' || isMulti(p) || isGnd(p)) continue;   // (a stand-in: drawn, not run; supply boxes are not a way through: their connection points are L1 or L2, below; continuations: further down)
     const [[ax, ay], [bx, by]] = terms(p);
-    p._a = node(ax, ay, key(ax, ay)); p._b = node(bx, by, key(bx, by));
+    p._a = node(ax, ay, tk(p, 0, ax, ay)); p._b = node(bx, by, tk(p, 1, bx, by));
     // (a fault planted on a load, while running: open, no way through it electrically; shorted, its ends joined straight through
     // electrically (a dead short: what conducts, the voltages, the fuse that blows), though the current is still shown
     // reaching it and going on past it as it would through a load, so the wiring up to it lights as before)
@@ -57,7 +62,7 @@ function network() {
   const jmps = {};
   for (const p of parts) if (isJmp(p)) {
     p._c = node(p.x, p.y, 'jmp' + p.id);
-    p._t = terms(p).map(([x, y]) => { const i = node(x, y, key(x, y)); edges.push({ a: i, b: p._c, w: TERM(p), kind: 'w' }); jedges.push({ kind: 'seg', a: i, b: p._c, len: TERM(p), chain: [i, p._c] }); return i; });
+    p._t = terms(p).map(([x, y], j) => { const i = node(x, y, tk(p, j, x, y)); edges.push({ a: i, b: p._c, w: TERM(p), kind: 'w' }); jedges.push({ kind: 'seg', a: i, b: p._c, len: TERM(p), chain: [i, p._c] }); return i; });
     (jmps[p.L] = jmps[p.L] || []).push(p);
   }
   for (const k in jmps) for (let i = 1; i < jmps[k].length; i++) {
@@ -68,7 +73,7 @@ function network() {
   // from one drawing to the next, so the simulation can work them), closed while its primary is fed (see closed)
   const xfmFeeds = [];
   for (const p of parts) if (p.t === 'xfm') {
-    p._t = terms(p).map(([x, y]) => node(x, y, key(x, y)));
+    p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y)));
     if (p.ct) continue;   // (a centre-tapped one feeds its own split-phase supply, not the control circuit: below)
     const f1 = node(p.x, p.y - 1, 'xf1-' + p.id), f2 = node(p.x, p.y + 1, 'xf2-' + p.id);
     edges.push({ a: L1, b: f1, w: 0, kind: 'w' }, { a: L2, b: f2, w: 0, kind: 'w' }); xfmFeeds.push([f1, 1], [f2, 0]);
@@ -79,14 +84,14 @@ function network() {
   // three-phase parts: each pole of one is a switch inside it (p._poles: the same three objects from one drawing to the
   // next, like a transformer's), between its two ends on that line; a motor's terminals lead nowhere (see motorsNow)
   for (const p of parts) if (isPwr3(p)) {
-    p._t = terms(p).map(([x, y]) => node(x, y, key(x, y)));
+    p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y)));
     p._poles = p._poles || [0, 1, 2].map(i => ({ t: 'pp', id: p.id + '.' + i, i }));
     p._poles.forEach((k, i) => { Object.assign(k, { x: p, _a: p._t[2 * i], _b: p._t[2 * i + 1] }); edges.push({ a: k._a, b: k._b, w: 80, kind: 'part', part: k }); jedges.push({ kind: 'part', a: k._a, b: k._b, len: 80, part: k }); });
   }
   // an SPDT toggle switch (Dallas, 21 Nov 2026): its common and two throws; two ways through it (p._poles), common to throw
   // 1 (closed with the lever up) and common to throw 2 (closed with it down)
   for (const p of parts) if (p.t === 'sp2') {
-    p._t = terms(p).map(([x, y]) => node(x, y, key(x, y)));
+    p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y)));
     p._poles = p._poles || [0, 1].map(i => ({ t: 'pp', id: p.id + '.' + i, i }));
     p._poles.forEach((k, i) => { Object.assign(k, { x: p, _a: p._t[0], _b: p._t[i + 1] }); edges.push({ a: k._a, b: k._b, w: 120, kind: 'part', part: k }); jedges.push({ kind: 'part', a: k._a, b: k._b, len: 120, part: k }); });
   }
@@ -95,19 +100,19 @@ function network() {
   // a DPDT (Dallas, 21 Nov 2026, option A): two SPDTs worked together, the second 180 below the first: its ends the top common,
   // its throws 1 and 2, the bottom common, its throws 1 and 2; four ways through, each common to its throw 1 or 2
   for (const p of parts) if (p.t === 'dpd') {
-    p._t = terms(p).map(([x, y]) => node(x, y, key(x, y)));
+    p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y)));
     p._poles = p._poles || [0, 1, 2, 3].map(i => ({ t: 'pp', id: p.id + '.' + i, i }));
     p._poles.forEach((k, i) => { const c = i < 2 ? 0 : 3; Object.assign(k, { x: p, _a: p._t[c], _b: p._t[c + 1 + (i % 2)] }); edges.push({ a: k._a, b: k._b, w: 120, kind: 'part', part: k }); jedges.push({ kind: 'part', a: k._a, b: k._b, len: 120, part: k }); });
   }
   // (a crossover's or DPDT's two crossing ways are longer than its straight ones; a 3PST's third pole is as long as its
   // other two (Dallas, 26 Nov 2026: L3 had run out behind L1 and L2))
   for (const p of parts) if (p.t === 'xov' || p.t === 'dps' || p.t === 'tps' || isBrk(p) && p.t !== 'cbk') {
-    p._t = terms(p).map(([x, y]) => node(x, y, key(x, y)));
+    p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y)));
     p._poles = p._poles || (p.t === 'dps' || p.t === 'cbd' ? [0, 1] : p.t === 'tps' || p.t === 'cbt' ? [0, 1, 2] : [0, 1, 2, 3]).map(i => ({ t: 'pp', id: p.id + '.' + i, i }));
     const ends = p.t === 'tps' || p.t === 'cbt' ? [[0, 1], [2, 3], [4, 5]] : [[0, 1], [2, 3], [0, 3], [2, 1]].slice(0, p.t === 'dps' || p.t === 'cbd' ? 2 : 4);   // (a DPST: its two poles, top and bottom, across; a 3PST: its three)
     p._poles.forEach((k, i) => { Object.assign(k, { x: p, _a: p._t[ends[i][0]], _b: p._t[ends[i][1]] }); const w = i < 2 || p.t === 'tps' || p.t === 'cbt' ? 120 : 170; edges.push({ a: k._a, b: k._b, w, kind: 'part', part: k }); jedges.push({ kind: 'part', a: k._a, b: k._b, len: isBrk(p) ? 2 : w, part: k }); });   // (a DPST or 3PST circuit breaker: crossed at once, as a single one is)
   }
-  for (const p of parts) if (p.t === 'mtr') p._t = terms(p).map(([x, y]) => node(x, y, key(x, y)));
+  for (const p of parts) if (p.t === 'mtr') p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y)));
   const jadj = new Map(), feedV = new Map();
   for (const [i, v] of xfmFeeds) feedV.set(i, v);
   for (const i of toL2) { edges.push({ a: L2, b: i, w: 0, kind: 'w' }); feedV.set(i, 0); }   // (a wire shorted to L2)
@@ -124,7 +129,7 @@ function network() {
   const PH = {};
   for (const p of parts) if (isPh(p)) {
     const h = PH[p.L] ?? (PH[p.L] = node(-10 - phK(p.L), 0, 'PH' + p.L));
-    p._t = terms(p).map(([x, y]) => { const i = node(x, y, key(x, y)); edges.push({ a: h, b: i, w: 0, kind: 'w' }); return i; });
+    p._t = terms(p).map(([x, y], j) => { const i = node(x, y, tk(p, j, x, y)); edges.push({ a: h, b: i, w: 0, kind: 'w' }); return i; });
   }
   // a centre-tapped transformer's secondary: a split-phase supply of its own, X1, X2 and X0 (its middle) each a 'phase' (S1:,
   // S2: and S0: with its id, see phK), joined to its terminal through a switch inside it, closed while its primary is fed
@@ -137,11 +142,11 @@ function network() {
   // the supply boxes: every connection point of an L1 box is L1, of an L2 box L2
   for (const p of parts) if (isSrc(p)) {
     const one = p.t === 'l1';
-    p._t = terms(p).map(([x, y]) => { const i = node(x, y, key(x, y)); edges.push({ a: one ? L1 : L2, b: i, w: 0, kind: 'w' }); feeds.push({ x, y, t: one ? 'L1' : 'L2', box: p }); feedV.set(i, one ? 1 : 0); return i; });
+    p._t = terms(p).map(([x, y], j) => { const i = node(x, y, tk(p, j, x, y)); edges.push({ a: one ? L1 : L2, b: i, w: 0, kind: 'w' }); feeds.push({ x, y, t: one ? 'L1' : 'L2', box: p }); feedV.set(i, one ? 1 : 0); return i; });
   }
   // ground: each Ground part's end is earth (the meter holds it at 0 V; the circuit itself sends no current into it)
   const GND = [];
-  for (const p of parts) if (isGnd(p)) { p._t = terms(p).map(([x, y]) => node(x, y, key(x, y))); GND.push(p._t[0]); }
+  for (const p of parts) if (isGnd(p)) { p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y))); GND.push(p._t[0]); }
   // a wire shorted to ground (Dallas, 24 Nov 2026): in the control circuit, as shorted to L2 (its L2 is grounded) unless
   // every transformer feeding it has its secondary ungrounded; in the power circuit, joined to the earth (EARTH), which
   // the voltage system bonds to its neutral or its grounded phase (a short, so the fuse blows), or, ungrounded, to nothing
@@ -166,7 +171,7 @@ function network() {
   const hops = [];
   for (const v of wires) if (v.x1 === v.x2) for (const h of wires) if (h.y1 === h.y2) {
     const x = v.x1, y = h.y1;
-    if (x > Math.min(h.x1, h.x2) && x < Math.max(h.x1, h.x2) && y > Math.min(v.y1, v.y2) && y < Math.max(v.y1, v.y2) && !shared.has(key(x, y))) hops.push([x, y]);
+    if (x > Math.min(h.x1, h.x2) && x < Math.max(h.x1, h.x2) && y > Math.min(v.y1, v.y2) && y < Math.max(v.y1, v.y2) && !(wk(h, x, y) != null && wk(h, x, y) === wk(v, x, y))) hops.push([x, y]);
   }
   return { nodes, edges, adj, subs, L1, L2, feeds, hops, jedges, jadj, feedV, PH, GND, EARTH };
 }
