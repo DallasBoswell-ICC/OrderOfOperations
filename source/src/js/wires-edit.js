@@ -51,7 +51,7 @@ function addWire(segs) {
   ensureModel();   // (the model as it was, so the new wire is all that changed)
   snapshot();
   for (const s of segs) wires.push(Wr(...s));
-  WM_DRAWN = [[[segs[0][0], segs[0][1]], ...segs.map(s => [s[2], s[3]])]];
+  WM_DRAWN = [{ pts: [[segs[0][0], segs[0][1]], ...segs.map(s => [s[2], s[3]])] }];
   normalize(); sel = null; say(''); draw();
 }
 function hitWire(p) { return wires.find(w => p.x >= Math.min(w.x1, w.x2) - 10 && p.x <= Math.max(w.x1, w.x2) + 10 && p.y >= Math.min(w.y1, w.y2) - 10 && p.y <= Math.max(w.y1, w.y2) + 10); }

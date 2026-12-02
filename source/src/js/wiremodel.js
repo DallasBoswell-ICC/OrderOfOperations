@@ -163,8 +163,25 @@ function reconcile(old, drawn = []) {
   // a wire just drawn (stage 2 step 2): one path, fastened only at its two ends (a part's end, a bar, or wiring it ends
   // on), so whatever it passes over on its way is not joined to it
   const drawnW = [];
-  for (const pts of drawn) { const w = { pts: pts.map(q => [...q]) }, ps = pieces(w);
-    if (ps && ps.length && ps.every(([k, lo, hi]) => covered(k, lo, hi))) { for (const [k, lo, hi] of ps) take(k, lo, hi); drawnW.push({ id: WM_ID++, pts: w.pts, a: endAt(w.pts[0]), b: endAt(w.pts[w.pts.length - 1]) }); } }
+  // (and paths a move redrew (stage 2 step 3): fastened as they were, if what they were fastened to is there)
+  const given = (e, pt) => e === undefined ? endAt(pt) : !e ? null : e.pid != null ? (ok(e, pt) ? { ...e } : endAt(pt)) : e.bar ? (onBar(pt[0]) === e.bar ? { ...e } : endAt(pt))
+    : e.n != null ? ((nodes.get(e.n) && (nodes.get(e.n).x !== pt[0] || nodes.get(e.n).y !== pt[1])) ? endAt(pt) : (nodes.set(e.n, { id: e.n, x: pt[0], y: pt[1] }), { n: e.n })) : null;
+  // (a path laid partly along wiring already recorded (a run redrawn down a wire that was there): the stretch from each
+  // end up to that wiring is kept, ending on it (and joined to it there); an end right on it is joined to it (taps))
+  const taps = [];
+  const tidyPts = ps => { const o = [ps[0]]; for (let j = 1; j < ps.length - 1; j++) { const [a, b, c] = [o[o.length - 1], ps[j], ps[j + 1]]; if (!((a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1]))) o.push(b); } o.push(ps[ps.length - 1]); return o; };
+  const merges = [];   // (a path a move drew up to nothing: what its two ends were fastened to are joined)
+  for (const d of drawn) { if (d.pts.length === 1) { merges.push([given(d.a, d.pts[0]), given(d.b, d.pts[0])]); continue; }
+    const w = { pts: d.pts.map(q => [...q]) }, ps = pieces(w); if (!ps || !ps.length) continue;
+    if (ps.every(([k, lo, hi]) => covered(k, lo, hi))) { for (const [k, lo, hi] of ps) take(k, lo, hi); drawnW.push({ id: WM_ID++, pts: w.pts, a: given(d.a, w.pts[0]), b: given(d.b, w.pts[w.pts.length - 1]) }); continue; }
+    const dense = [w.pts[0]]; for (let k = 0; k < w.pts.length - 1; k++) { const [p1, p2] = [w.pts[k], w.pts[k + 1]], n = Math.round((Math.abs(p2[0] - p1[0]) + Math.abs(p2[1] - p1[1])) / SUB); for (let i = 1; i <= n; i++) dense.push([p1[0] + (p2[0] - p1[0]) * i / n, p1[1] + (p2[1] - p1[1]) * i / n]); }
+    const cov = []; for (let i = 0; i < dense.length - 1; i++) cov.push(covered(...lk(...dense[i], ...dense[i + 1])));
+    let i0 = 0; while (i0 < cov.length && cov[i0]) i0++;
+    let i1 = cov.length; while (i1 > i0 && cov[i1 - 1]) i1--;
+    for (const [from, upto, e, endPt] of [[0, i0, d.a, dense[0]], [i1, cov.length, d.b, dense[dense.length - 1]]]) {
+      if (upto > from) { const seg = tidyPts(dense.slice(from, upto + 1)); for (let i = from; i < upto; i++) take(...lk(...dense[i], ...dense[i + 1]));
+        const atStart = from === 0, rec = given(e, endPt); drawnW.push({ id: WM_ID++, pts: atStart ? seg : seg, a: atStart ? rec : null, b: atStart ? null : rec }); }
+      else { const rec = given(e, endPt); if (rec) taps.push([endPt, rec]); } } }
   // the rest of the wiring, as straight pieces again (broken where a wire ended: two wires meeting end to end at a
   // junction stay two)
   const R = [];
@@ -202,7 +219,23 @@ function reconcile(old, drawn = []) {
       break;
     }
   } };
-  fasten(drawnW); kept.push(...drawnW); fasten(fresh);
+  for (const d of drawnW) { fasten([d]); kept.push(d); }   // (each onto what is recorded so far, those drawn before it too)
+  fasten(fresh);
+  for (const [ra, rb] of merges) { const [nd, other] = ra && ra.n != null && rb && rb.n == null ? [ra, rb] : rb && rb.n != null && ra && ra.n == null ? [rb, ra] : [];
+    if (nd) for (const z of all) for (const s of ['a', 'b']) if (z[s] && z[s].n === nd.n) z[s] = { ...other }; }
+  // the taps: an end that came down right on wiring it is joined to (a loose end there takes it; partway along, the
+  // path is cut there and both halves are fastened to it)
+  for (const [pt, rec] of taps) for (const k of all.slice()) {
+    if (K(...k.pts[0]) === K(...pt) || K(...k.pts[k.pts.length - 1]) === K(...pt)) { const s = K(...k.pts[0]) === K(...pt) ? 'a' : 'b'; if (!k[s]) { k[s] = { ...rec }; break; } continue; }
+    let cut = null;
+    for (let j = 0; j < k.pts.length - 1 && !cut; j++) { const [p1, p2] = [k.pts[j], k.pts[j + 1]];
+      if (j > 0 && K(...p1) === K(...pt)) cut = [k.pts.slice(0, j + 1), k.pts.slice(j)];
+      else if ((p1[0] === p2[0] && pt[0] === p1[0] && pt[1] > Math.min(p1[1], p2[1]) && pt[1] < Math.max(p1[1], p2[1])) || (p1[1] === p2[1] && pt[1] === p1[1] && pt[0] > Math.min(p1[0], p2[0]) && pt[0] < Math.max(p1[0], p2[0])))
+        cut = [[...k.pts.slice(0, j + 1), [...pt]], [[...pt], ...k.pts.slice(j + 1)]]; }
+    if (!cut) continue;
+    const second = { id: WM_ID++, pts: cut[1].map(q => [...q]), a: { ...rec }, b: k.b };
+    k.pts = cut[0].map(q => [...q]); k.b = { ...rec }; all.push(second); break;
+  }
   // parts butted together: as read (only where their ends meet)
   const pj = m.pj.map(([a, i, b, j]) => [parts[a].id, i, parts[b].id, j]);
   return { wires: all.filter(w => w.pts.length > 1), nodes: [...nodes.values()].filter(n => all.some(w => (w.a && w.a.n === n.id) || (w.b && w.b.n === n.id))), pj };

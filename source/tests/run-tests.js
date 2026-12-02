@@ -643,7 +643,7 @@ const DEF_CIRCUIT = `
         moves++;
         if (groups() !== base) { out.push('moving ' + p.t + ' ' + p.L + ' by ' + dx + ', ' + dy + ' changed what connects to what'); restore(history.pop()); normalize(); }
       }
-      const d = circuitData(), c = readCircuit(JSON.parse(JSON.stringify(d))); parts = c.parts; wires = c.wires; W = c.w; normalize();
+      const d = circuitData(), c = readCircuit(JSON.parse(JSON.stringify(d))); parts = c.parts; wires = c.wires; W = c.w; WM = c.wm || null; normalize();   // (as Open does: the wiring as recorded)
       if (JSON.stringify(circuitData()) !== JSON.stringify(d)) out.push('saving and opening changed the circuit');
       for (let i = 0; i < moves; i++) undo();
       if (JSON.stringify(wires.map(w => [w.x1, w.y1, w.x2, w.y2]).sort()) !== orig) out.push('undoing every move did not bring back the original wiring');
@@ -1236,6 +1236,7 @@ const DEF_CIRCUIT = `
         P('sel', 420, 400, { L: 'S', n: 3, pos: 1, closedIn: [2], color: '#0070C0' }), P('lamp', 700, 400, { L: '', color: '#00B050' })];
       wires = [Wr(0, 160, 140, 160), Wr(260, 160, 640, 160), Wr(760, 160, W, 160), Wr(0, 400, 360, 400), Wr(480, 400, 640, 400), Wr(760, 400, W, 400)];
       normalize(); fitView(); fit(true); draw(); });   // (the view fitted, whatever the check before left it at)
+    await page.waitForTimeout(150);   // (settled: the line is grabbed where it is drawn)
     const line = () => page.evaluate(() => document.querySelector('.link-hit').getAttribute('d'));
     const d0 = await line();
     // grab the line where it crosses over, and pull it down 40 and left 100
@@ -4010,6 +4011,40 @@ const DEF_CIRCUIT = `
     if (!r.undone) out.push('after an undo, the wire across a part\'s end is joined to it');
     if (!r.moved) out.push('a wired lamp moved onto a wire is joined to it');
     if (!/not joined/.test(r.movedFlag)) out.push('a wired lamp moved onto a wire is not flagged: ' + r.movedFlag);
+    return out;
+  });
+
+  await check('Moving parts with the wire model (Dallas, 2 Dec 2026, stage 2 step 3): what follows a moved part is what is fastened to it; a wire only passing over its end stays put; a run redrawn keeps what its ends were fastened to and joins nothing it passes on the way; the dots shown while dragging are only where it will be joined', async page => {
+    const r = await page.evaluate(() => { const res = {}, A = () => parts.find(p => p.L === 'A');
+      const net = () => { const n = network(); return [n, components(n, e => e.kind === 'w')]; }, tj = (p, i) => { const [n, f] = net(); return f(i ? p._b : p._a); };
+      const wAt = (x, y) => wires.find(w => isEnd(w, x, y) || onSeg(w, x, y));
+      const move = (p, x, y) => { snapshot(); const m = movedWires(p, x, y); wires = m.wires; p.x = x; p.y = y; normalize(); draw(); return m; };
+      // a wire drawn across A's end, to a lamp's end
+      loadPreset('io'); normalize(); draw(); const L = newPart('lamp', 240, 300); parts.push(L); normalize(); draw(); addWire([[180, 100, 180, 300]]);
+      res.start = [(([n, f]) => f(L._a) !== f(n.L1))(net()), tj(L, 0) !== tj(A(), 0)];
+      // A moved along its rung: its own wires follow; the wire across its end stays where it was, still not joined to it
+      move(A(), 260, 160);
+      res.across = [wires.some(w => w.x1 === 180 && w.x2 === 180 && Math.min(w.y1, w.y2) === 100 && Math.max(w.y1, w.y2) === 300), tj(A(), 0) !== tj(L, 0)];
+      res.rung = (([n, f]) => f(A()._a) === f(n.L1))(net());
+      undo(); draw();
+      // the lamp moved: the run to it is redrawn, still fastened to it, and still not joined to A's end it passes
+      move(L, 280, 300); const t0 = terms(L)[0];
+      res.lamp = [wires.some(w => isEnd(w, ...t0)) && wiringIssues(network()).get(L.id) !== 'Sits on a wire it is not joined to', wires.some(w => isEnd(w, ...t0)), tj(L, 0) !== tj(A(), 0)];
+      res.flag = wiringIssues(network()).get(A().id) || '';
+      // the dots while dragging: none where a moved end comes down partway along a wire, one on a loose end
+      loadPreset('io'); normalize(); draw(); const L2 = newPart('lamp', 450, 400); parts.push(L2); normalize(); draw();
+      res.hitMid = movedWires(L2, 450, 200).hits.length;
+      addWire([[300, 300, 410, 300]]); res.hitLoose = movedWires(L2, 360, 300).hits.map(String);
+      return res; });
+    const out = [];
+    if (r.start.join() !== 'true,true') out.push('drawn: ' + r.start);
+    if (!r.across[0]) out.push('the wire across A\'s end moved with A');
+    if (!r.across[1]) out.push('A moved: joined to the wire that crossed its end');
+    if (!r.rung) out.push('A moved: its own wire to L1 did not follow');
+    if (r.lamp.join() !== 'true,true,true') out.push('the lamp moved: ' + r.lamp + ' (joined, wired, not joined to A)');
+    if (!/not joined/.test(r.flag)) out.push('A still sits on a wire it is not joined to, unflagged: ' + r.flag);
+    if (r.hitMid) out.push('a dot shown where an end comes down partway along a wire');
+    if (r.hitLoose.join() !== '300,300') out.push('the dots on a loose end: ' + r.hitLoose.join(' / '));
     return out;
   });
 
