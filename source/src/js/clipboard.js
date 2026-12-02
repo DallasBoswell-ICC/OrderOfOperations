@@ -36,7 +36,7 @@ function pasteClip() {
   const h = Math.max(...clip.parts.map(p => p.y + BODYH(p.t) / 2), ...clip.wires.flatMap(w => [w.y1, w.y2])) - top0;
   const aim = pastePt ? pastePt.y : cam.y + viewH() / 3;
   const busy = y0 => parts.some(p => p.x + TERM(p) >= x1 - 20 && p.x - TERM(p) <= x2 + 20 && p.y + BODYH(p.t) / 2 + 40 >= y0 && p.y - BODYH(p.t) / 2 - 40 <= y0 + h)
-    || wires.some(w => Math.max(w.x1, w.x2) >= x1 - 20 && Math.min(w.x1, w.x2) <= x2 + 20 && Math.max(w.y1, w.y2) + 40 >= y0 && Math.min(w.y1, w.y2) - 40 <= y0 + h && !(barsOn() && w.x1 === w.x2 && (w.x1 === 0 || w.x1 === W)));
+    || wires.some(w => Math.max(w.x1, w.x2) >= x1 - 20 && Math.min(w.x1, w.x2) <= x2 + 20 && Math.max(w.y1, w.y2) + 40 >= y0 && Math.min(w.y1, w.y2) - 40 <= y0 + h && !(w.x1 === w.x2 && onBar(w.x1)));
   let y0 = Math.max(60, snap(aim));
   for (let k = 0; k < 2000 && busy(y0); k++) y0 += G;
   const dy = snap(y0 - top0);

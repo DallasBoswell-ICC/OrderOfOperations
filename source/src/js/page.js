@@ -55,7 +55,7 @@ function pageRows(bottom) {
   for (const p of parts) { const r = selRect(p); mark(r.y - 6, r.y + r.height + 6); }
   for (const w of wires) {
     if (w.y1 === w.y2) mark(w.y1 - 34, w.y1 + 10);
-    else if (!(barsOn() && (w.x1 === 0 || w.x1 === W))) { const a = Math.min(w.y1, w.y2), b = Math.max(w.y1, w.y2), v = b - a > 600 ? .2 : 1, i = Math.ceil(a / 5 + 1e-9), j = Math.floor(b / 5 - 1e-9); if (j >= i) { cross[at(i * 5)] += v; cross[Math.min(N, j + 1)] -= v; } }
+    else if (!onBar(w.x1)) { const a = Math.min(w.y1, w.y2), b = Math.max(w.y1, w.y2), v = b - a > 600 ? .2 : 1, i = Math.ceil(a / 5 + 1e-9), j = Math.floor(b / 5 - 1e-9); if (j >= i) { cross[at(i * 5)] += v; cross[Math.min(N, j + 1)] -= v; } }
   }
   for (let i = 1; i <= N; i++) { busy[i] += busy[i - 1]; cross[i] += cross[i - 1]; }
   return { free: y => y % 5 === 0 && y / 5 <= N ? busy[y / 5] === 0 : true, cross: y => y / 5 <= N ? cross[y / 5] : 0 };

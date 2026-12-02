@@ -5,11 +5,15 @@ const key = (x, y) => x + ',' + y;
 const rotQ = (p, dx, dy) => { for (let k = 0; k < (p.rot || 0); k++) [dx, dy] = [-dy, dx]; return [p.x + dx, p.y + dy]; };
 // (a supply box: left, right and bottom; a continuation its top too)
 const terms = p => p.t === 'tps' || p.t === 'cbt' ? [[-60, -120], [60, -120], [-60, 0], [60, 0], [-60, 120], [60, 120]].map(([u, v]) => [p.x + (p.fx ? -u : u), p.y + v]) : p.t === 'dpd' ? [[-60, 0], [60, -SP2_DY], [60, SP2_DY], [-60, DPD_DY], [60, DPD_DY - SP2_DY], [60, DPD_DY + SP2_DY]].map(([u, v]) => [p.x + (p.fx ? -u : u), p.y + v]) : p.t === 'xov' || p.t === 'dps' || p.t === 'cbd' ? [[-60, -SP2_DY], [60, -SP2_DY], [-60, SP2_DY], [60, SP2_DY]].map(([u, v]) => [p.x + (p.fx ? -u : u), p.y + v]) : p.t === 'sp2' ? [[-60, 0], [60, -SP2_DY], [60, SP2_DY]].map(([u, v]) => [p.x + (p.fx ? -u : u), p.y + v]) : p.t === 'stand' ? (p.st || []).map(([u, v]) => [p.x + u, p.y + v]) : isPwr3(p) ? [-PWR_DY, 0, PWR_DY].flatMap(dy => [[p.x - 40, p.y + dy], [p.x + 40, p.y + dy]]) : p.t === 'mtr' ? [-PWR_DY, 0, PWR_DY].map(dy => [p.x - TERM(p), p.y + dy]) : p.t === 'mt1' ? [-MT1_DY, MT1_DY].map(dy => [p.x - TERM(p), p.y + dy]) : p.t === 'xfm' ? [[-XFM_TX, -XFM_TY], [XFM_TX, -XFM_TY], [-XFM_TX, XFM_TY], [XFM_TX, XFM_TY], ...(p.ct ? [[0, XFM_TY]] : [])].map(([dx, dy]) => [p.x + dx, p.y + dy]) : p.t === 'gnd' ? [[0, -TERM(p)]].map(([dx, dy]) => rotQ(p, dx, dy)) : p.t === 'fu1' ? [[-TERM(p), 0], [TERM(p), 0]].map(([dx, dy]) => rotQ(p, dx, dy)) : isBox(p) ? [[-TERM(p), 0], [TERM(p), 0], [0, TERM(p)], ...(isJmp(p) ? [[0, -TERM(p)]] : [])].map(([dx, dy]) => rotQ(p, dx, dy)) : [[-TERM(p), 0], [TERM(p), 0]].map(([dx, dy]) => rotQ(p, dx, dy));   // (a supply box: left, right and bottom; a two-ended part, turned)
-/* The sheet is as wide as it needs to be to fill the panel with the whole circuit in view: on a wide screen, or for a
-   tall circuit, the L2 bar moves out to the right edge and the wires fastened to it stretch to meet it. (It is never
-   narrower than W_MIN, nor so narrow that a part would end up past L2.) Once the L1 or L2 bar has been moved by hand,
-   the sheet keeps that length instead (W_USER), until a bar's handle is double-clicked. */
+/* Fixed coordinates (Dallas, 2 Dec 2026, stage 1 of the coordinates rework): the circuit's own numbers never depend on
+   the window. L1 is always x = 0 and the top of the sheet y = 0; the L2 bar is at x = W, just past the last part (never
+   narrower than W_MIN), or where it was put by hand (W_USER, until a bar's handle is double-clicked). Fitting the
+   circuit to the panel is the camera's job alone (camera.js): on a wide screen the circuit sits at its own width.
+   (Superseded: the L2 bar moved out to the panel's right edge and the wires on it stretched to meet it.) */
 let W = W_MIN, W_USER = null;
+// the bars: which one (if any) a point at x is on. L1 is always at x = 0 and L2 at x = W (on supply boxes, neither)
+const onBar = x => !barsOn() ? null : x === 0 ? 'L1' : x === W ? 'L2' : null;
+const barX = b => b === 'L1' ? 0 : W;
 function contentRight(floor = W_MIN) {
   let m = floor;
   for (const p of parts) m = Math.max(m, p.x + TERM(p) + 40);
@@ -25,9 +29,9 @@ function setWidth(nw) {
   W = nw; normalize();
   return true;
 }
-// the width that fills a panel of the given size (in screen pixels) with the whole circuit
-// (with supply boxes there's no L2 bar to stretch out: the sheet is just as wide as the circuit, viewed at 100%)
-function fitWidth(pw, ph) { return !barsOn() ? contentRight() + 120 : W_USER ? Math.max(contentRight(BAR_MIN), W_USER) : Math.max(contentRight(), Math.ceil((contentH() * pw / Math.max(ph, 1) - 2 * SHEET_M) / G) * G); }   // (less the margins either side)
+// the circuit's own width: the L2 bar just past the last part, or where it was put
+// (with supply boxes there's no L2 bar: the sheet is just as wide as the circuit)
+function fitWidth() { return !barsOn() ? contentRight() + 120 : W_USER ? Math.max(contentRight(BAR_MIN), W_USER) : contentRight(); }
 const BAR_MIN = 240;   // the shortest a circuit can be made by moving the bars
 // how far right the L1 bar can move: up to 40 units short of the first part or wire corner
 function leftRoom() {

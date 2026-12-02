@@ -95,7 +95,7 @@ document.getElementById('fz-list').addEventListener('click', e => {
   sel = selOne(w ? 'w' : 'p', o.id); draw();
 });
 document.getElementById('fz-random').addEventListener('click', () => {
-  const ps = parts.filter(p => canFault(p) && !p.fault), ws = wires.filter(w => !w.fault && !(barsOn() && (w.x1 === 0 || w.x2 === 0 || w.x1 === W || w.x2 === W) && w.x1 === w.x2));
+  const ps = parts.filter(p => canFault(p) && !p.fault), ws = wires.filter(w => !w.fault && !(w.x1 === w.x2 && onBar(w.x1)));
   const all = [...ps.map(p => [p, false]), ...ws.map(w => [w, true])];
   if (!all.length) { say('Nothing left to plant a fault on'); return; }
   const ok = all.filter(([x, w]) => faultsFor(x, w).length); if (!ok.length) { say('Nothing left to plant a fault on'); return; }

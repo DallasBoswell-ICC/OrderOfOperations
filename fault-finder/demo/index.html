@@ -2701,11 +2701,15 @@ const key = (x, y) => x + ',' + y;
 const rotQ = (p, dx, dy) => { for (let k = 0; k < (p.rot || 0); k++) [dx, dy] = [-dy, dx]; return [p.x + dx, p.y + dy]; };
 // (a supply box: left, right and bottom; a continuation its top too)
 const terms = p => p.t === 'tps' || p.t === 'cbt' ? [[-60, -120], [60, -120], [-60, 0], [60, 0], [-60, 120], [60, 120]].map(([u, v]) => [p.x + (p.fx ? -u : u), p.y + v]) : p.t === 'dpd' ? [[-60, 0], [60, -SP2_DY], [60, SP2_DY], [-60, DPD_DY], [60, DPD_DY - SP2_DY], [60, DPD_DY + SP2_DY]].map(([u, v]) => [p.x + (p.fx ? -u : u), p.y + v]) : p.t === 'xov' || p.t === 'dps' || p.t === 'cbd' ? [[-60, -SP2_DY], [60, -SP2_DY], [-60, SP2_DY], [60, SP2_DY]].map(([u, v]) => [p.x + (p.fx ? -u : u), p.y + v]) : p.t === 'sp2' ? [[-60, 0], [60, -SP2_DY], [60, SP2_DY]].map(([u, v]) => [p.x + (p.fx ? -u : u), p.y + v]) : p.t === 'stand' ? (p.st || []).map(([u, v]) => [p.x + u, p.y + v]) : isPwr3(p) ? [-PWR_DY, 0, PWR_DY].flatMap(dy => [[p.x - 40, p.y + dy], [p.x + 40, p.y + dy]]) : p.t === 'mtr' ? [-PWR_DY, 0, PWR_DY].map(dy => [p.x - TERM(p), p.y + dy]) : p.t === 'mt1' ? [-MT1_DY, MT1_DY].map(dy => [p.x - TERM(p), p.y + dy]) : p.t === 'xfm' ? [[-XFM_TX, -XFM_TY], [XFM_TX, -XFM_TY], [-XFM_TX, XFM_TY], [XFM_TX, XFM_TY], ...(p.ct ? [[0, XFM_TY]] : [])].map(([dx, dy]) => [p.x + dx, p.y + dy]) : p.t === 'gnd' ? [[0, -TERM(p)]].map(([dx, dy]) => rotQ(p, dx, dy)) : p.t === 'fu1' ? [[-TERM(p), 0], [TERM(p), 0]].map(([dx, dy]) => rotQ(p, dx, dy)) : isBox(p) ? [[-TERM(p), 0], [TERM(p), 0], [0, TERM(p)], ...(isJmp(p) ? [[0, -TERM(p)]] : [])].map(([dx, dy]) => rotQ(p, dx, dy)) : [[-TERM(p), 0], [TERM(p), 0]].map(([dx, dy]) => rotQ(p, dx, dy));   // (a supply box: left, right and bottom; a two-ended part, turned)
-/* The sheet is as wide as it needs to be to fill the panel with the whole circuit in view: on a wide screen, or for a
-   tall circuit, the L2 bar moves out to the right edge and the wires fastened to it stretch to meet it. (It is never
-   narrower than W_MIN, nor so narrow that a part would end up past L2.) Once the L1 or L2 bar has been moved by hand,
-   the sheet keeps that length instead (W_USER), until a bar's handle is double-clicked. */
+/* Fixed coordinates (Dallas, 2 Dec 2026, stage 1 of the coordinates rework): the circuit's own numbers never depend on
+   the window. L1 is always x = 0 and the top of the sheet y = 0; the L2 bar is at x = W, just past the last part (never
+   narrower than W_MIN), or where it was put by hand (W_USER, until a bar's handle is double-clicked). Fitting the
+   circuit to the panel is the camera's job alone (camera.js): on a wide screen the circuit sits at its own width.
+   (Superseded: the L2 bar moved out to the panel's right edge and the wires on it stretched to meet it.) */
 let W = W_MIN, W_USER = null;
+// the bars: which one (if any) a point at x is on. L1 is always at x = 0 and L2 at x = W (on supply boxes, neither)
+const onBar = x => !barsOn() ? null : x === 0 ? 'L1' : x === W ? 'L2' : null;
+const barX = b => b === 'L1' ? 0 : W;
 function contentRight(floor = W_MIN) {
   let m = floor;
   for (const p of parts) m = Math.max(m, p.x + TERM(p) + 40);
@@ -2721,9 +2725,9 @@ function setWidth(nw) {
   W = nw; normalize();
   return true;
 }
-// the width that fills a panel of the given size (in screen pixels) with the whole circuit
-// (with supply boxes there's no L2 bar to stretch out: the sheet is just as wide as the circuit, viewed at 100%)
-function fitWidth(pw, ph) { return !barsOn() ? contentRight() + 120 : W_USER ? Math.max(contentRight(BAR_MIN), W_USER) : Math.max(contentRight(), Math.ceil((contentH() * pw / Math.max(ph, 1) - 2 * SHEET_M) / G) * G); }   // (less the margins either side)
+// the circuit's own width: the L2 bar just past the last part, or where it was put
+// (with supply boxes there's no L2 bar: the sheet is just as wide as the circuit)
+function fitWidth() { return !barsOn() ? contentRight() + 120 : W_USER ? Math.max(contentRight(BAR_MIN), W_USER) : contentRight(); }
 const BAR_MIN = 240;   // the shortest a circuit can be made by moving the bars
 // how far right the L1 bar can move: up to 40 units short of the first part or wire corner
 function leftRoom() {
@@ -6321,8 +6325,8 @@ const selCount = () => sel ? sel.parts.size + sel.wires.size + (sel.terms ? sel.
    the bar or by Shift-clicking them. Moved with a group, they slide along their bar (they never leave it). A terminal
    is named by its bar and height: 'L1:200'. */
 const termKey = (x, y) => (x === 0 ? 'L1:' : 'L2:') + y;
-const selHasT = (x, y) => !!sel && !!sel.terms && (x === 0 || x === W) && sel.terms.has(termKey(x, y));
-const barTerms = () => { const m = new Map(); if (barsOn()) for (const w of wires) for (const [x, y] of [[w.x1, w.y1], [w.x2, w.y2]]) if (x === 0 || x === W) m.set(termKey(x, y), [x, y]); return m; };
+const selHasT = (x, y) => !!sel && !!sel.terms && !!onBar(x) && sel.terms.has(termKey(x, y));
+const barTerms = () => { const m = new Map(); for (const w of wires) for (const [x, y] of [[w.x1, w.y1], [w.x2, w.y2]]) if (onBar(x)) m.set(termKey(x, y), [x, y]); return m; };
 // undo and redo: each change remembers how things were before it (a new change forgets what could be redone)
 const history = [], future = [];
 function remember(s) { history.push(s); if (history.length > 100) history.shift(); future.length = 0; }
@@ -8377,7 +8381,7 @@ function pointInfo(x, y, skip = new Set(), skipPart = null) {
   const skipP = skipPart instanceof Set ? skipPart : new Set(skipPart ? [skipPart] : []);
   for (const w of wires) { if (skip.has(w)) continue; if (isEnd(w, x, y)) ends++; else if (onSeg(w, x, y)) interior = true; }
   for (const q of parts) if (!skipP.has(q)) for (const [tx, ty] of terms(q)) if (tx === x && ty === y) term = true;
-  return { ends, interior, term, bar: barsOn() && (x === 0 || x === W) };
+  return { ends, interior, term, bar: !!onBar(x) };
 }
 const connects = i => i.ends > 0 || i.interior || i.term || i.bar;
 function chainFrom(S, w, stop) {
@@ -8433,10 +8437,10 @@ function movedGroup(partIds, wireIds0, dx, dy, termIds) {
 function movedGroup1(partIds, wireIds, dx, dy, termIds) {
   const P = parts.filter(p => partIds.has(p.id)), PS = new Set(P);
   // a selected terminal on a bar moves with the group, but only up or down: it slides along its bar
-  const onSelBar = (x, y) => barsOn() && (x === 0 || x === W) && termIds.has(termKey(x, y));
+  const onSelBar = (x, y) => !!onBar(x) && termIds.has(termKey(x, y));
   const to = (x, y) => onSelBar(x, y) ? [x, y + dy] : [x + dx, y + dy];
   // a selected wire fastened to a part that is staying put (or to a bar) stays fastened: it is redrawn, not carried along
-  const fixedPt = (x, y) => !onSelBar(x, y) && ((barsOn() && (x === 0 || x === W)) || parts.some(q => !partIds.has(q.id) && terms(q).some(([a, b]) => a === x && b === y)));
+  const fixedPt = (x, y) => !onSelBar(x, y) && (!!onBar(x) || parts.some(q => !partIds.has(q.id) && terms(q).some(([a, b]) => a === x && b === y)));
   const WS = wires.filter(w => wireIds.has(w.id) && !fixedPt(w.x1, w.y1) && !fixedPt(w.x2, w.y2));
   const pts = new Map();
   for (const p of P) for (const [x, y] of terms(p)) pts.set(key(x, y), [x + dx, y + dy]);
@@ -8455,7 +8459,7 @@ function movedGroup1(partIds, wireIds, dx, dy, termIds) {
     }
     // an end sitting right on the end of a part that stays put (or on a bar), joined with no wire between: a wire is
     // drawn to keep them joined
-    if ((dx || dy) && !onSelBar(x, y) && ((barsOn() && (x === 0 || x === W)) || parts.some(q => !partIds.has(q.id) && terms(q).some(([a, b]) => a === x && b === y))))
+    if ((dx || dy) && !onSelBar(x, y) && (!!onBar(x) || parts.some(q => !partIds.has(q.id) && terms(q).some(([a, b]) => a === x && b === y))))
       add.push(...route([x, y], 'h', NM, null));
   }
   const hits = [];
@@ -8492,7 +8496,7 @@ function normalize() {
   const add = (m, k, a, b, id) => { if (a === b) return; if (!m.has(k)) m.set(k, []); m.get(k).push([Math.min(a, b), Math.max(a, b), [id]]); };
   // (a wire lying along L1 or L2 does nothing, as the bar joins everything on it, and it would hide behind the bar
   // where it cannot be picked, leaving stray screw terminals: such pieces are dropped, as when a run to a bar slides)
-  for (const w of wires) { if (w.y1 === w.y2) add(Hs, w.y1, w.x1, w.x2, w.id); else if (w.x1 === w.x2 && !(barsOn() && (w.x1 === 0 || w.x1 === W))) add(Vs, w.x1, w.y1, w.y2, w.id); }
+  for (const w of wires) { if (w.y1 === w.y2) add(Hs, w.y1, w.x1, w.x2, w.id); else if (w.x1 === w.x2 && !onBar(w.x1)) add(Vs, w.x1, w.y1, w.y2, w.id); }
   // Wires in line that overlap become one. Two that only meet end to end become one too, unless they meet on a wire
   // running across: there their ends make a junction (as when parallel branches are wired into the middle of a run),
   // and joined up they would only cross it, hopping over it instead of connecting.
@@ -9040,7 +9044,7 @@ function pageRows(bottom) {
   for (const p of parts) { const r = selRect(p); mark(r.y - 6, r.y + r.height + 6); }
   for (const w of wires) {
     if (w.y1 === w.y2) mark(w.y1 - 34, w.y1 + 10);
-    else if (!(barsOn() && (w.x1 === 0 || w.x1 === W))) { const a = Math.min(w.y1, w.y2), b = Math.max(w.y1, w.y2), v = b - a > 600 ? .2 : 1, i = Math.ceil(a / 5 + 1e-9), j = Math.floor(b / 5 - 1e-9); if (j >= i) { cross[at(i * 5)] += v; cross[Math.min(N, j + 1)] -= v; } }
+    else if (!onBar(w.x1)) { const a = Math.min(w.y1, w.y2), b = Math.max(w.y1, w.y2), v = b - a > 600 ? .2 : 1, i = Math.ceil(a / 5 + 1e-9), j = Math.floor(b / 5 - 1e-9); if (j >= i) { cross[at(i * 5)] += v; cross[Math.min(N, j + 1)] -= v; } }
   }
   for (let i = 1; i <= N; i++) { busy[i] += busy[i - 1]; cross[i] += cross[i - 1]; }
   return { free: y => y % 5 === 0 && y / 5 <= N ? busy[y / 5] === 0 : true, cross: y => y / 5 <= N ? cross[y / 5] : 0 };
@@ -9239,26 +9243,31 @@ document.querySelectorAll('[data-show]').forEach(b => { b.setAttribute('aria-pre
    ===================================================================== */
 const ovEl = document.getElementById('overview'), ovCanvas = document.getElementById('ov-canvas'), ovBox = document.getElementById('ov-view');
 const OV_W = 72;
-let ovGeom = null, ovTimer = 0, ovLast = 0;
+let ovGeom = null, ovTimer = 0, ovLast = 0, ovSize = null, ovBoxKey = '';
 // does the strip belong on screen? (decided as if it were there, so showing it never makes it unneeded)
 function overviewWanted() {
   if (!SHOW.overview || (!editing && viewMode === 'columns')) return false;
-  // (a sheet that widens to fill the panel always fits it whole: no strip needed)
-  if (!W_USER && (editing || viewMode === 'normal')) return false;
   const pane = document.getElementById('pane1'), w = Math.max(1, pane.clientWidth - OV_W), h = pane.clientHeight || 1;
-  return canvasH() > W * h / w + 1;
+  // (needed only when the whole circuit can't be fitted into the panel: fitted, the view zooms out no further than a
+  // quarter: camera.js zMin)
+  return canvasH() > camW() * h / w / .25 + 1;
 }
 function showOverview() {
   const want = overviewWanted();
-  if (ovEl.hidden === !want) { if (want) drawOverview(); return; }
-  ovEl.hidden = !want;
+  // (already showing: brought up to date a few times a second at most, as while running: the panel is drawn again
+  // often, and redrawing the strip each time slowed big circuits, e.g. the drill station's timers in Real Time)
+  if (ovEl.hidden === !want) { if (want) overviewTick(); return; }
+  ovEl.hidden = !want; ovSize = null;
   document.getElementById('pane1').classList.toggle('with-ov', want);
   fit(editing || viewMode === 'normal'); draw();
 }
 function drawOverview() {
   if (ovEl.hidden) return;
   ovLast = performance.now();
-  const r = ovEl.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, cw = Math.max(1, Math.round(r.width * dpr)), ch = Math.max(1, Math.round(r.height * dpr));
+  // (its size read only when it is shown or the window changes: reading it every time forces the browser to lay out the
+  // whole page there and then, which with a big circuit running cost more than the drawing itself)
+  if (!ovSize) { const b = ovEl.getBoundingClientRect(); ovSize = { width: b.width, height: b.height }; }
+  const r = ovSize, dpr = window.devicePixelRatio || 1, cw = Math.max(1, Math.round(r.width * dpr)), ch = Math.max(1, Math.round(r.height * dpr));
   if (ovCanvas.width !== cw || ovCanvas.height !== ch) { ovCanvas.width = cw; ovCanvas.height = ch; }
   const H = canvasH(), pad = 6 * dpr, s = Math.min((cw - 2 * pad) / W, (ch - 2 * pad) / H), ox = (cw - W * s) / 2, oy = pad;
   ovGeom = { s: s / dpr, ox: ox / dpr, oy: oy / dpr };
@@ -9296,12 +9305,18 @@ function ovView() {
   if (ovEl.hidden || !ovGeom) return;
   const { s, ox, oy } = ovGeom, vw = viewW(), vh = viewH();
   const x = ox + Math.max(0, cam.x) * s, y = oy + Math.max(0, cam.y) * s, w = Math.min(W, vw) * s, h = Math.min(canvasH(), vh) * s;
+  // (only when it has moved: setting its style marks the page for laying out again, and with a big circuit running the
+  // next frame then paid for laying out the whole panel)
+  const k = [x, y, w, h].map(v => Math.round(v * 10)).join(); if (k === ovBoxKey) return; ovBoxKey = k;
   Object.assign(ovBox.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
 }
 // while running, kept up with the current (a few times a second, not every frame)
 function overviewTick() {
   if (ovEl.hidden) return;
-  const due = 250 - (performance.now() - ovLast);
+  // (while current is still on the move, only every 2 s; then once it settles: a big circuit's run is not held up by
+  // the strip, which on a slow computer would show in how fast the current travels)
+  const busy = !editing && typeof busyQueue === 'function' && busyQueue();
+  const due = (busy ? 2000 : 250) - (performance.now() - ovLast);
   if (due <= 0) drawOverview(); else if (!ovTimer) ovTimer = setTimeout(() => { ovTimer = 0; drawOverview(); }, due);
 }
 ovEl.addEventListener('pointerdown', e => {
@@ -9313,7 +9328,7 @@ ovEl.addEventListener('pointerdown', e => {
   const up = () => { ovEl.removeEventListener('pointermove', go); ovEl.removeEventListener('pointerup', up); };
   ovEl.addEventListener('pointermove', go); ovEl.addEventListener('pointerup', up);
 });
-window.addEventListener('resize', () => showOverview());
+window.addEventListener('resize', () => { ovSize = null; showOverview(); });
 
 /* ---- js/toolbar.js ---- */
 // toolbar parts: drag one onto the panel, or click it to put it in a free spot there (see placeFree)
@@ -9593,7 +9608,7 @@ function pasteClip() {
   const h = Math.max(...clip.parts.map(p => p.y + BODYH(p.t) / 2), ...clip.wires.flatMap(w => [w.y1, w.y2])) - top0;
   const aim = pastePt ? pastePt.y : cam.y + viewH() / 3;
   const busy = y0 => parts.some(p => p.x + TERM(p) >= x1 - 20 && p.x - TERM(p) <= x2 + 20 && p.y + BODYH(p.t) / 2 + 40 >= y0 && p.y - BODYH(p.t) / 2 - 40 <= y0 + h)
-    || wires.some(w => Math.max(w.x1, w.x2) >= x1 - 20 && Math.min(w.x1, w.x2) <= x2 + 20 && Math.max(w.y1, w.y2) + 40 >= y0 && Math.min(w.y1, w.y2) - 40 <= y0 + h && !(barsOn() && w.x1 === w.x2 && (w.x1 === 0 || w.x1 === W)));
+    || wires.some(w => Math.max(w.x1, w.x2) >= x1 - 20 && Math.min(w.x1, w.x2) <= x2 + 20 && Math.max(w.y1, w.y2) + 40 >= y0 && Math.min(w.y1, w.y2) - 40 <= y0 + h && !(w.x1 === w.x2 && onBar(w.x1)));
   let y0 = Math.max(60, snap(aim));
   for (let k = 0; k < 2000 && busy(y0); k++) y0 += G;
   const dy = snap(y0 - top0);
@@ -10157,7 +10172,7 @@ document.getElementById('fz-list').addEventListener('click', e => {
   sel = selOne(w ? 'w' : 'p', o.id); draw();
 });
 document.getElementById('fz-random').addEventListener('click', () => {
-  const ps = parts.filter(p => canFault(p) && !p.fault), ws = wires.filter(w => !w.fault && !(barsOn() && (w.x1 === 0 || w.x2 === 0 || w.x1 === W || w.x2 === W) && w.x1 === w.x2));
+  const ps = parts.filter(p => canFault(p) && !p.fault), ws = wires.filter(w => !w.fault && !(w.x1 === w.x2 && onBar(w.x1)));
   const all = [...ps.map(p => [p, false]), ...ws.map(w => [w, true])];
   if (!all.length) { say('Nothing left to plant a fault on'); return; }
   const ok = all.filter(([x, w]) => faultsFor(x, w).length); if (!ok.length) { say('Nothing left to plant a fault on'); return; }
@@ -10671,7 +10686,7 @@ document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click'
 }));
 // fit the panel in the window without scrolling
 // the panel spans the page and takes the height the window has left; returns true if its size changed
-// (with widen, the sheet is also made as wide as the panel needs, so the whole circuit fills it edge to edge)
+// (with widen, the sheet is also brought to the circuit's own width: the L2 bar just past the last part, or where it was put)
 let fitKey = '';
 function fit(widen) {
   if (typeof dragging === 'function' && dragging()) return false;   // never rescale the view under a drag in progress
@@ -10696,7 +10711,7 @@ function fit(widen) {
   if (over > 0 && h > 320) { h = Math.max(320, h - over); st.style.height = h + 'px'; }
   // (the main view: the whole panel, or in split view its first pane)
   const w = svg.clientWidth || st.clientWidth || 1, hh = svg.clientHeight || h;
-  const widened = !!widen && (editing || viewMode === 'normal') && setWidth(fitWidth(w, hh));
+  const widened = !!widen && (editing || viewMode === 'normal') && setWidth(fitWidth());
   const vis = camW() * hh / w;
   if (widened) { VIS_H1 = vis; return true; }
   if (Math.abs(vis - VIS_H1) < 0.5) return false;

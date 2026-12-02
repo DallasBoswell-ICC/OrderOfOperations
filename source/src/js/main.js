@@ -85,7 +85,7 @@ document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click'
 }));
 // fit the panel in the window without scrolling
 // the panel spans the page and takes the height the window has left; returns true if its size changed
-// (with widen, the sheet is also made as wide as the panel needs, so the whole circuit fills it edge to edge)
+// (with widen, the sheet is also brought to the circuit's own width: the L2 bar just past the last part, or where it was put)
 let fitKey = '';
 function fit(widen) {
   if (typeof dragging === 'function' && dragging()) return false;   // never rescale the view under a drag in progress
@@ -110,7 +110,7 @@ function fit(widen) {
   if (over > 0 && h > 320) { h = Math.max(320, h - over); st.style.height = h + 'px'; }
   // (the main view: the whole panel, or in split view its first pane)
   const w = svg.clientWidth || st.clientWidth || 1, hh = svg.clientHeight || h;
-  const widened = !!widen && (editing || viewMode === 'normal') && setWidth(fitWidth(w, hh));
+  const widened = !!widen && (editing || viewMode === 'normal') && setWidth(fitWidth());
   const vis = camW() * hh / w;
   if (widened) { VIS_H1 = vis; return true; }
   if (Math.abs(vis - VIS_H1) < 0.5) return false;

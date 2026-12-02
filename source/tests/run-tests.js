@@ -2758,28 +2758,29 @@ const DEF_CIRCUIT = `
     return out;
   });
 
-  await check('A tall circuit on a wide screen fills the panel edge to edge (with the sheet\'s margins): L2 moves out, its wires stretch, files stay the same', async page => {
+  await check('Fixed coordinates (Dallas, 2 Dec 2026, stage 1): the window never changes the circuit: a tall circuit on a wide screen keeps its own width (L2 just past the last part), the whole of it fitted into the panel by zooming, the same at any window size; it runs', async page => {
     const out = [];
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.selectOption('#preset', 'three'); await page.waitForTimeout(150);
     const look = () => page.evaluate(() => { const st = document.getElementById('stage').getBoundingClientRect(), m = svg.getScreenCTM();
-      return { left: m.e - SHEET_M * m.a, right: m.e + (W + SHEET_M) * m.a, sl: st.left, sr: st.right, top: m.f, bottom: m.f + canvasH() * m.d, sb: st.bottom, W, issues: wiringIssues(network()).size, data: JSON.stringify(circuitData()) }; });
+      return { left: m.e - SHEET_M * m.a, right: m.e + (W + SHEET_M) * m.a, sl: st.left, sr: st.right, top: m.f, bottom: m.f + canvasH() * m.d, st: st.top, sb: st.bottom, W, own: contentRight(), issues: wiringIssues(network()).size, data: JSON.stringify(circuitData()), wires: JSON.stringify(wires) }; });
     let v = await look();
-    if (v.W <= 880) out.push('the sheet did not widen (W ' + v.W + ')');
-    if (Math.abs(v.left - v.sl) > 4 || Math.abs(v.right - v.sr) > 4) out.push('the sheet does not reach both edges of the panel: ' + [v.left, v.right, v.sl, v.sr].map(Math.round).join(' '));
-    if (v.issues) out.push('L2 wires came loose when the sheet widened');
-    const saved = v.data;
+    if (v.W !== v.own) out.push(`the L2 bar is at ${v.W}, not just past the last part (${v.own})`);
+    if (v.left < v.sl - 4 || v.right > v.sr + 4) out.push('the sheet runs past the panel: ' + [v.left, v.right, v.sl, v.sr].map(Math.round).join(' '));
+    if (v.top < v.st - 4 || v.bottom > v.sb + 4) out.push('the whole circuit is not in view when fitted');
+    if (v.issues) out.push('wiring issues: ' + v.issues);
+    const saved = v.data, ws = v.wires;
     await page.click('#tab-run'); await page.waitForTimeout(150);
-    v = await look();
-    if (Math.abs(v.left - v.sl) > 4 || Math.abs(v.right - v.sr) > 4) out.push('in Run, the sheet does not reach both edges');
     const on = await page.evaluate(new Function(STEP + `step(2); press('B', true); step(8); return !!coilOn[parts.find(p => p.t === 'coil').id];`));
-    if (!on) out.push('X did not pick up on the widened sheet');
+    if (!on) out.push('X did not pick up');
     await page.click('#tab-edit');
-    await page.setViewportSize({ width: 1000, height: 900 }); await page.waitForTimeout(250);
-    v = await look();
-    if (v.issues) out.push('L2 wires came loose when the window narrowed');
-    if (v.data !== saved) out.push('the saved circuit changed with the window size');
-    await page.click('#undo'); await page.waitForTimeout(100);
+    for (const [w, h] of [[1000, 900], [1300, 700], [1900, 1000]]) {
+      await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250);
+      v = await look();
+      if (v.wires !== ws) out.push(`at ${w}×${h} the wires were moved`);
+      if (v.data !== saved) out.push(`at ${w}×${h} the saved circuit changed`);
+    }
+    await page.setViewportSize({ width: 1000, height: 900 }); await page.waitForTimeout(150);   // (as the checks after this one have always run)
     return out;
   });
 
@@ -3639,7 +3640,9 @@ const DEF_CIRCUIT = `
   await check('The drill station runs: AUTO seals in, a two-hand MACHINE CYCLE starts the table and clamp, and drill 1 extends in AUTO', async page => {
     const out = [], json = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'drill-station.json'), 'utf8');
     await page.evaluate(j => useCircuit(readCircuit(JSON.parse(j)), ''), json);
-    await page.evaluate(() => { setMode(true); setSpeed(10); setTimersReal(true); });
+    // (the overview strip off, as when this check was written: in Real Time at 10x the handover from TR6 to rung 9 is
+    // a close race with the wall clock, which anything else drawing can tip; see Part 15 of the spec)
+    await page.evaluate(() => { SHOW.overview = false; showOverview(); setMode(true); setSpeed(10); setTimersReal(true); });
     const settle = async () => { for (let i = 0; i < 300; i++) { await page.waitForTimeout(40); if (await page.evaluate(() => !busyQueue() && simT > busyUntil + .5 && !Object.keys(autoRel).length)) return; } };
     const on = l => page.evaluate(l => { const p = parts.find(q => q.label === l); return !!coilOn[p.id]; }, l);
     const click = async l => { await page.evaluate(l => { const k = parts.find(q => q.label === l).L; press(k, true); autoRel[k] = true; }, l); await settle(); };
@@ -3656,6 +3659,7 @@ const DEF_CIRCUIT = `
     for (let i = 0; i < 60 && !await on('CR26'); i++) await page.waitForTimeout(50);
     if (!await on('CR22')) out.push('drill 1 cycle relay CR22 not in');
     if (!await on('CR26')) out.push('drill 1 extend relay CR26 not in (its selector\'s AUTO drawing feeds wire 105 from below)');
+    await page.evaluate(() => { SHOW.overview = true; showOverview(); });
     return out;
   });
 

@@ -7,26 +7,31 @@
    ===================================================================== */
 const ovEl = document.getElementById('overview'), ovCanvas = document.getElementById('ov-canvas'), ovBox = document.getElementById('ov-view');
 const OV_W = 72;
-let ovGeom = null, ovTimer = 0, ovLast = 0;
+let ovGeom = null, ovTimer = 0, ovLast = 0, ovSize = null, ovBoxKey = '';
 // does the strip belong on screen? (decided as if it were there, so showing it never makes it unneeded)
 function overviewWanted() {
   if (!SHOW.overview || (!editing && viewMode === 'columns')) return false;
-  // (a sheet that widens to fill the panel always fits it whole: no strip needed)
-  if (!W_USER && (editing || viewMode === 'normal')) return false;
   const pane = document.getElementById('pane1'), w = Math.max(1, pane.clientWidth - OV_W), h = pane.clientHeight || 1;
-  return canvasH() > W * h / w + 1;
+  // (needed only when the whole circuit can't be fitted into the panel: fitted, the view zooms out no further than a
+  // quarter: camera.js zMin)
+  return canvasH() > camW() * h / w / .25 + 1;
 }
 function showOverview() {
   const want = overviewWanted();
-  if (ovEl.hidden === !want) { if (want) drawOverview(); return; }
-  ovEl.hidden = !want;
+  // (already showing: brought up to date a few times a second at most, as while running: the panel is drawn again
+  // often, and redrawing the strip each time slowed big circuits, e.g. the drill station's timers in Real Time)
+  if (ovEl.hidden === !want) { if (want) overviewTick(); return; }
+  ovEl.hidden = !want; ovSize = null;
   document.getElementById('pane1').classList.toggle('with-ov', want);
   fit(editing || viewMode === 'normal'); draw();
 }
 function drawOverview() {
   if (ovEl.hidden) return;
   ovLast = performance.now();
-  const r = ovEl.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, cw = Math.max(1, Math.round(r.width * dpr)), ch = Math.max(1, Math.round(r.height * dpr));
+  // (its size read only when it is shown or the window changes: reading it every time forces the browser to lay out the
+  // whole page there and then, which with a big circuit running cost more than the drawing itself)
+  if (!ovSize) { const b = ovEl.getBoundingClientRect(); ovSize = { width: b.width, height: b.height }; }
+  const r = ovSize, dpr = window.devicePixelRatio || 1, cw = Math.max(1, Math.round(r.width * dpr)), ch = Math.max(1, Math.round(r.height * dpr));
   if (ovCanvas.width !== cw || ovCanvas.height !== ch) { ovCanvas.width = cw; ovCanvas.height = ch; }
   const H = canvasH(), pad = 6 * dpr, s = Math.min((cw - 2 * pad) / W, (ch - 2 * pad) / H), ox = (cw - W * s) / 2, oy = pad;
   ovGeom = { s: s / dpr, ox: ox / dpr, oy: oy / dpr };
@@ -64,12 +69,18 @@ function ovView() {
   if (ovEl.hidden || !ovGeom) return;
   const { s, ox, oy } = ovGeom, vw = viewW(), vh = viewH();
   const x = ox + Math.max(0, cam.x) * s, y = oy + Math.max(0, cam.y) * s, w = Math.min(W, vw) * s, h = Math.min(canvasH(), vh) * s;
+  // (only when it has moved: setting its style marks the page for laying out again, and with a big circuit running the
+  // next frame then paid for laying out the whole panel)
+  const k = [x, y, w, h].map(v => Math.round(v * 10)).join(); if (k === ovBoxKey) return; ovBoxKey = k;
   Object.assign(ovBox.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
 }
 // while running, kept up with the current (a few times a second, not every frame)
 function overviewTick() {
   if (ovEl.hidden) return;
-  const due = 250 - (performance.now() - ovLast);
+  // (while current is still on the move, only every 2 s; then once it settles: a big circuit's run is not held up by
+  // the strip, which on a slow computer would show in how fast the current travels)
+  const busy = !editing && typeof busyQueue === 'function' && busyQueue();
+  const due = (busy ? 2000 : 250) - (performance.now() - ovLast);
   if (due <= 0) drawOverview(); else if (!ovTimer) ovTimer = setTimeout(() => { ovTimer = 0; drawOverview(); }, due);
 }
 ovEl.addEventListener('pointerdown', e => {
@@ -81,4 +92,4 @@ ovEl.addEventListener('pointerdown', e => {
   const up = () => { ovEl.removeEventListener('pointermove', go); ovEl.removeEventListener('pointerup', up); };
   ovEl.addEventListener('pointermove', go); ovEl.addEventListener('pointerup', up);
 });
-window.addEventListener('resize', () => showOverview());
+window.addEventListener('resize', () => { ovSize = null; showOverview(); });
