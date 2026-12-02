@@ -687,16 +687,12 @@ body.ts #mode-group { display: none !important; }   /* (the pushbutton modes are
       <select id="preset" class="qsel" aria-label="Start from a ready-made circuit" data-tip="Start from a ready-made circuit">
           <option value="">Start from…</option>
           <option value="blank">Blank</option>
-          <option value="seal">Start / Stop with a seal-in</option>
-          <option value="abc">ABC sequence start</option>
-          <option value="traffic">Traffic light</option>
-          <option value="fwdrev">FWD/REV Template</option>
-          <option value="stress">Stress test (every hard case)</option>
-          <option value="io">A → X</option>
+          <option value="io">A to X</option>
           <option value="and">AND</option>
           <option value="or">OR</option>
           <option value="andor">AND + OR</option>
-          <option value="three">Three rungs into X</option>
+          <option value="seal">Start/Stop Seal-In</option>
+          <option value="fwdrev">FWD/REV Template</option>
         </select>
       <button type="button" class="filebtn" id="open-btn" data-tip="Open a saved circuit file, or paste a circuit code">
           <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 5h5l2 2h7v9H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Open</button>
@@ -2585,12 +2581,12 @@ const PRESETS = {
   blank: () => [[], []],
   io: () => [[B('A', 220, 200), C('X', 700, 200)], [Wr(0, 200, 180, 200), Wr(260, 200, 640, 200), Wr(760, 200, W, 200)]],
   and: () => [[B('A', 180, 200), B('B', 360, 200), C('X', 700, 200)], [Wr(0, 200, 140, 200), Wr(220, 200, 320, 200), Wr(400, 200, 640, 200), Wr(760, 200, W, 200)]],
-  or: () => [[B('A', 300, 140), B('B', 300, 260), C('X', 700, 200)],
-    [Wr(0, 200, 160, 200), Wr(160, 140, 160, 260), Wr(160, 140, 260, 140), Wr(160, 260, 260, 260), Wr(340, 140, 440, 140), Wr(340, 260, 440, 260),
-     Wr(440, 140, 440, 260), Wr(440, 200, 640, 200), Wr(760, 200, W, 200)]],
-  andor: () => [[B('A', 140, 200), B('B', 360, 140), B('C', 360, 260), C('X', 700, 200)],
-    [Wr(0, 200, 100, 200), Wr(180, 200, 240, 200), Wr(240, 140, 240, 260), Wr(240, 140, 320, 140), Wr(240, 260, 320, 260), Wr(400, 140, 480, 140), Wr(400, 260, 480, 260),
-     Wr(480, 140, 480, 260), Wr(480, 200, 640, 200), Wr(760, 200, W, 200)]],
+  // (parallel buttons 180 apart, the coil level with the top one: the redesigned buttons' bodies reach 104 above the
+  // wire, with the name above that (Dallas, 2 Dec 2026: respaced))
+  or: () => [[B('A', 300, 200), B('B', 300, 380), C('X', 700, 200)],
+    [Wr(0, 200, 260, 200), Wr(160, 200, 160, 380), Wr(160, 380, 260, 380), Wr(340, 200, 640, 200), Wr(340, 380, 440, 380), Wr(440, 380, 440, 200), Wr(760, 200, W, 200)]],
+  andor: () => [[B('A', 140, 200), B('B', 360, 200), B('C', 360, 380), C('X', 700, 200)],
+    [Wr(0, 200, 100, 200), Wr(180, 200, 320, 200), Wr(240, 200, 240, 380), Wr(240, 380, 320, 380), Wr(400, 200, 640, 200), Wr(400, 380, 480, 380), Wr(480, 380, 480, 200), Wr(760, 200, W, 200)]],
 };
 // three rungs, each an NC button then two NO buttons in parallel, all feeding one coil:
 // X = (NOT A AND (B OR C)) OR (NOT D AND (F OR G)) OR (NOT E AND (H OR I))

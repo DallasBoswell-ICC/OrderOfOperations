@@ -7,6 +7,9 @@
    all visible to the checks, so they can set up circuits and read back exactly what is lit and when.
    Needs Node.js and Playwright (npm install playwright, or set NODE_PATH to where it is installed). */
 const path = require('path');
+// a ready-made circuit picked as the Start from list would pick it (some are kept for the checks but are no longer in
+// the list: Dallas, 2 Dec 2026)
+const pickPreset = (page, k) => page.evaluate(k => { const s = document.getElementById('preset'), o = new Option(k, k); s.add(o); s.value = k; s.dispatchEvent(new Event('change', { bubbles: true })); o.remove(); }, k);
 const BUILD_S2 = String.raw`(opt) => { sel = null; loadPreset('blank'); VSYS = '208'; PH_COL = [...VSYS_LIST['208'].col]; W = 1800;
       for (const [L, x] of [['1', 120], ['2', 220]]) parts.push(newPart('ph-' + L, x, 80));
       const t1 = newPart('xfm', 500, 300); if (opt.pr) t1.pr = opt.pr; if (opt.ug) t1.ug = true; if (opt.s24) t1.s24 = true; parts.push(t1);
@@ -62,7 +65,7 @@ const SETTLED = `const settledBad = () => { const W = presenceWant(); let bad = 
 const STEP = LAST + `const step = dt => { const end = simT + dt; while (simT < end) { simT = Math.min(end, simT + 1 / 60); runEvents(simT); } };`;
 // put the page into Run mode with a given ready-made circuit
 async function runPreset(page, name) {
-  await page.selectOption('#preset', name);
+  await pickPreset(page, name);
   await page.click('#tab-run');
 }
 // build a circuit from data inside the page
@@ -123,7 +126,7 @@ const DEF_CIRCUIT = `
   await check('Every ready-made circuit is wired correctly', async page => {
     const out = [];
     for (const k of ['io', 'and', 'or', 'andor', 'three', 'seal', 'abc', 'traffic', 'stress']) {
-      await page.selectOption('#preset', k);
+      await pickPreset(page, k);
       const iss = await issuesNow(page);
       if (iss.length) out.push(`${k}: ${JSON.stringify(iss)}`);
     }
@@ -237,7 +240,10 @@ const DEF_CIRCUIT = `
   });
 
   // the circuit from the "outputs not energizing" video: AND + OR, with Y teed off between C and where B and C meet
-  const TEE_CIRCUIT = `[parts, wires] = PRESETS.andor(); parts.push(C('Y', 700, 320)); wires.push(Wr(460, 260, 460, 320), Wr(460, 320, 640, 320), Wr(760, 320, W, 320));`;
+  // (the AND + OR circuit as it was laid out before it was respaced on 2 Dec 2026: these checks were built on it)
+  const TEE_CIRCUIT = `parts = [B('A', 140, 200), B('B', 360, 140), B('C', 360, 260), C('X', 700, 200)];
+    wires = [Wr(0, 200, 100, 200), Wr(180, 200, 240, 200), Wr(240, 140, 240, 260), Wr(240, 140, 320, 140), Wr(240, 260, 320, 260), Wr(400, 140, 480, 140), Wr(400, 260, 480, 260),
+     Wr(480, 140, 480, 260), Wr(480, 200, 640, 200), Wr(760, 200, W, 200)]; parts.push(C('Y', 700, 320)); wires.push(Wr(460, 260, 460, 320), Wr(460, 320, 640, 320), Wr(760, 320, W, 320));`;
   await check('Y teed off between two branches: energizes from either branch, never flickers', async page => {
     await loadCircuit(page, TEE_CIRCUIT);
     await page.click('#tab-run');
@@ -488,7 +494,7 @@ const DEF_CIRCUIT = `
   });
 
   await check('Relay contacts: ABC sequence start, every order of taps, and NC contacts open when their coil picks up', async page => {
-    await page.selectOption('#preset', 'abc');
+    await pickPreset(page, 'abc');
     if ((await issuesNow(page)).length) return ['ABC circuit not wired: ' + JSON.stringify(await issuesNow(page))];
     await page.click('#tab-run');
     const r = await page.evaluate(new Function(STEP + `
@@ -583,7 +589,7 @@ const DEF_CIRCUIT = `
       n.P = b.J; n.Q = c.P; n.T = c.Q; n.U = b.H || b.K; n.V = b.H || b.K; n.Z = false;
       if (JSON.stringify(n) === JSON.stringify(c)) break; c = n; } return c; };`;
   await check('Stress test circuit: random taps and toggles always match the ladder logic, no flicker, buzzer keeps buzzing', async page => {
-    await page.selectOption('#preset', 'stress');
+    await pickPreset(page, 'stress');
     if ((await issuesNow(page)).length) return ['stress circuit not wired: ' + JSON.stringify(await issuesNow(page))];
     await page.click('#tab-run');
     return page.evaluate(new Function(STEP + STRESS_LOGIC + `
@@ -605,7 +611,7 @@ const DEF_CIRCUIT = `
   });
 
   await check('Stress test circuit: button mashing faster than the relays can follow always settles back to a clean start', async page => {
-    await page.selectOption('#preset', 'stress'); await page.click('#tab-run');
+    await pickPreset(page, 'stress'); await page.click('#tab-run');
     return page.evaluate(new Function(STEP + `
       const out = []; let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, all = 'SABCDEGJHK';
       let maxQ = 0; const stepQ = dt => { const end = simT + dt; while (simT < end - 1e-9) { simT = Math.min(end, simT + 1 / 60); runEvents(simT); maxQ = Math.max(maxQ, queue.length); } };
@@ -621,7 +627,7 @@ const DEF_CIRCUIT = `
   });
 
   await check('Stress test circuit: moving parts at random never changes what connects to what; save, open and undo bring it back exactly', async page => {
-    await page.selectOption('#preset', 'stress');
+    await pickPreset(page, 'stress');
     return page.evaluate(() => {
       const out = []; let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       const groups = () => { const net = network(), f = components(net, e => e.kind === 'w'), m = new Map();
@@ -755,7 +761,7 @@ const DEF_CIRCUIT = `
     try { await page.waitForFunction(() => coilOn[parts.find(p => p.t === 'coil').id], null, { timeout: 1000, polling: 'raf' }); } catch (_) { out.push('X not in within a second at 300×'); }
     const ms = await page.evaluate(t0 => performance.now() - t0, t0); if (ms > 400) out.push('X took ' + Math.round(ms) + ' ms at 300×');
     // the stress circuit with its buzzer going: frames stay short
-    await page.selectOption('#preset', 'stress'); await page.waitForTimeout(150); await page.evaluate(() => press('G', true));
+    await pickPreset(page, 'stress'); await page.waitForTimeout(150); await page.evaluate(() => press('G', true));
     const fr = await page.evaluate(() => new Promise(res => { const ts = []; let last = performance.now(); const f = () => { const n = performance.now(); ts.push(n - last); last = n; if (ts.length < 90) requestAnimationFrame(f); else res(ts); }; requestAnimationFrame(f); }));
     fr.sort((a, b) => a - b); if (fr[45] > 40) out.push('frames take ' + Math.round(fr[45]) + ' ms with the buzzer going at 300×');
     await page.click('[data-speed="1"]');
@@ -764,7 +770,7 @@ const DEF_CIRCUIT = `
 
   await check('Traffic light preset: opens exactly as saved, runs through to S; a settled circuit is not repainted until something happens', async page => {
     const out = [];
-    await page.selectOption('#preset', 'traffic');
+    await pickPreset(page, 'traffic');
     const d = await page.evaluate(() => circuitData());
     if (d.w !== 800 || !d.fw || d.parts.length !== 27 || d.wires.length !== 39) out.push('traffic light not as saved: ' + JSON.stringify([d.w, d.fw, d.parts.length, d.wires.length]));
     await page.click('#tab-run'); await page.waitForTimeout(100);
@@ -784,7 +790,7 @@ const DEF_CIRCUIT = `
 
   await check('Renaming a coil takes its contacts with it; the slider snaps to round speeds', async page => {
     const out = [];
-    await page.selectOption('#preset', 'abc');   // X has three contacts (seal-in and two interlocks)
+    await pickPreset(page, 'abc');   // X has three contacts (seal-in and two interlocks)
     const xy = await page.evaluate(() => { const p = parts.find(q => q.t === 'coil' && q.L === 'X'); return [p.x, p.y]; });
     await page.mouse.click(...await scr(page, ...xy)); await page.waitForTimeout(60);
     await page.fill('#o-letter', 'Q'); await page.dispatchEvent('#o-letter', 'change');
@@ -806,7 +812,7 @@ const DEF_CIRCUIT = `
 
   await check('A button drawn more than once shows a link badge on each drawing, and selecting one outlines the others', async page => {
     const out = [];
-    await page.selectOption('#preset', 'stress');   // E is drawn twice
+    await pickPreset(page, 'stress');   // E is drawn twice
     const badges = await page.evaluate(() => parts.filter(p => p.t === 'btn').map(p => [p.L, !!view.parts.get(p.id).linked]));
     for (const [L, b] of badges) { const many = badges.filter(x => x[0] === L).length > 1; if (b !== many) out.push(`${L}: badge ${b} but drawn ${badges.filter(x => x[0] === L).length} time(s)`); }
     const es = await page.evaluate(() => parts.filter(p => p.t === 'btn' && p.L === 'E').map(p => [p.x, p.y]));
@@ -818,7 +824,7 @@ const DEF_CIRCUIT = `
 
   await check('A button drawn more than once: the first is drawn as the main one, the rest as secondary; Make main swaps them', async page => {
     const out = [];
-    await page.selectOption('#preset', 'stress');   // E is drawn twice
+    await pickPreset(page, 'stress');   // E is drawn twice
     const looks = () => page.evaluate(() => parts.filter(p => p.t === 'btn' && p.L === 'E').map(p => [p.id, !!view.parts.get(p.id).sec]));
     let l = await looks();
     if (l[0][1] || !l[1][1]) out.push('expected the first E main and the second secondary: ' + JSON.stringify(l));
@@ -1137,7 +1143,7 @@ const DEF_CIRCUIT = `
 
   await check('Labels: a button or coil can show a name instead of its letter; shared by a button drawn twice; long ones shrink to fit; saved', async page => {
     const out = [];
-    await page.selectOption('#preset', 'stress');   // E is drawn twice
+    await pickPreset(page, 'stress');   // E is drawn twice
     const at = async (L, t) => { const p = await page.evaluate(([L, t]) => { const q = parts.find(q => q.L === L && q.t === t); return [q.x, q.y]; }, [L, t]); await page.mouse.click(...await scr(page, ...p)); await page.waitForTimeout(50); };
     await at('E', 'btn'); await page.click('#p-label'); await page.keyboard.type('Jog');
     await at('M', 'coil'); await page.click('#o-label'); await page.keyboard.type('Motor');
@@ -1229,7 +1235,7 @@ const DEF_CIRCUIT = `
     await page.evaluate(() => { W = W_MIN; parts = [P('sel', 200, 160, { L: 'S', n: 3, pos: 1, closedIn: [0], color: '#0070C0' }), P('lamp', 700, 160, { L: '', color: '#FF0032' }),
         P('sel', 420, 400, { L: 'S', n: 3, pos: 1, closedIn: [2], color: '#0070C0' }), P('lamp', 700, 400, { L: '', color: '#00B050' })];
       wires = [Wr(0, 160, 140, 160), Wr(260, 160, 640, 160), Wr(760, 160, W, 160), Wr(0, 400, 360, 400), Wr(480, 400, 640, 400), Wr(760, 400, W, 400)];
-      normalize(); fit(true); draw(); });
+      normalize(); fitView(); fit(true); draw(); });   // (the view fitted, whatever the check before left it at)
     const line = () => page.evaluate(() => document.querySelector('.link-hit').getAttribute('d'));
     const d0 = await line();
     // grab the line where it crosses over, and pull it down 40 and left 100
@@ -2468,7 +2474,7 @@ const DEF_CIRCUIT = `
   });
   await check('Print preview zoom: +, −, the percentage (100%), Fit, Ctrl + the wheel and Ctrl+0; opens fitted again', async page => {
     const out = [];
-    await page.selectOption('#preset', 'stress'); await page.waitForTimeout(100);
+    await pickPreset(page, 'stress'); await page.waitForTimeout(100);
     await page.click('#print-btn'); await page.waitForTimeout(200);
     const st = () => page.evaluate(() => [parseFloat(document.querySelector('#pd-view .pr-page').style.zoom), document.getElementById('pz-level').textContent, document.getElementById('pz-fit').getAttribute('aria-pressed')]);
     const fit = await st(); if (fit[2] !== 'true') out.push('opens not fitted: ' + fit);
@@ -2749,7 +2755,7 @@ const DEF_CIRCUIT = `
     const out = [];
     for (const [w, h] of [[1600, 900], [1100, 800]]) {
       await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150);
-      await page.selectOption('#preset', 'three'); await page.waitForTimeout(150);
+      await pickPreset(page, 'three'); await page.waitForTimeout(150);
       const r = await page.evaluate(() => { const st = document.getElementById('stage').getBoundingClientRect(), vb = svg.viewBox.baseVal;
         return { stageW: st.width, x: vb.x, y: vb.y, w: vb.width, h: vb.height, H: canvasH(), W }; });
       if (r.stageW < w - 40) out.push(`${w}px window: panel only ${Math.round(r.stageW)}px wide`);
@@ -2761,7 +2767,7 @@ const DEF_CIRCUIT = `
   await check('Fixed coordinates (Dallas, 2 Dec 2026, stage 1): the window never changes the circuit: a tall circuit on a wide screen keeps its own width (L2 just past the last part), the whole of it fitted into the panel by zooming, the same at any window size; it runs', async page => {
     const out = [];
     await page.setViewportSize({ width: 1600, height: 900 });
-    await page.selectOption('#preset', 'three'); await page.waitForTimeout(150);
+    await pickPreset(page, 'three'); await page.waitForTimeout(150);
     const look = () => page.evaluate(() => { const st = document.getElementById('stage').getBoundingClientRect(), m = svg.getScreenCTM();
       return { left: m.e - SHEET_M * m.a, right: m.e + (W + SHEET_M) * m.a, sl: st.left, sr: st.right, top: m.f, bottom: m.f + canvasH() * m.d, st: st.top, sb: st.bottom, W, own: contentRight(), issues: wiringIssues(network()).size, data: JSON.stringify(circuitData()), wires: JSON.stringify(wires) }; });
     let v = await look();
@@ -2847,7 +2853,7 @@ const DEF_CIRCUIT = `
 
   await check('Saving and opening: a circuit code brings back exactly the same circuit', async page => {
     const out = [];
-    await page.selectOption('#preset', 'three');
+    await pickPreset(page, 'three');
     const before = await page.evaluate(() => JSON.stringify(circuitData()));
     await page.click('#save-btn'); await page.waitForTimeout(150);
     const code = await page.inputValue('#save-code');
@@ -2923,7 +2929,7 @@ const DEF_CIRCUIT = `
 
   await check('The circuit is still there after the page is reloaded', async page => {
     const out = [];
-    await page.selectOption('#preset', 'three');
+    await pickPreset(page, 'three');
     await mouseDrag(page, [340, 340], [340, 360]);   // change something
     const before = await page.evaluate(() => JSON.stringify(circuitData()));
     await page.waitForTimeout(600);
@@ -2935,7 +2941,7 @@ const DEF_CIRCUIT = `
 
   await check('A selection box can start anywhere, even on the grey round the sheet zoomed right out; its outline stays clear at any zoom', async page => {
     const out = [];
-    await page.selectOption('#preset', 'three');
+    await pickPreset(page, 'three');
     for (let i = 0; i < 6; i++) await page.click('#zoom-out');
     await page.waitForTimeout(150);
     const r = await page.evaluate(() => { const m = svg.getScreenCTM(), b = svg.getBoundingClientRect(), xs = parts.map(q => m.a * q.x + m.e), ys = parts.map(q => m.d * q.y + m.f);
@@ -2952,7 +2958,7 @@ const DEF_CIRCUIT = `
 
   await check('Holding Space and dragging moves the view (as in Print Builder), without picking or moving anything; not while typing', async page => {
     const out = [];
-    await page.selectOption('#preset', 'three');
+    await pickPreset(page, 'three');
     for (let i = 0; i < 3; i++) await page.click('#zoom-in');
     await page.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
     const p0 = await page.evaluate(() => { const b = svg.getBoundingClientRect(), m = svg.getScreenCTM(), c = [b.left + b.width / 2, b.top + b.height / 2];
@@ -3890,7 +3896,7 @@ const DEF_CIRCUIT = `
       undo(); out.undone = CIRC_SPEED; redo();
       const d = circuitData(); setSpeed(1); useCircuit(readCircuit(JSON.parse(JSON.stringify(d))), 'x'); out.reopened = speed;
       setSpeed(5); click('spd-here'); out.here = localStorage.getItem(SPEED_KEY);
-      document.getElementById('preset').value = 'traffic'; document.getElementById('preset').dispatchEvent(new Event('change')); out.preset = [speed, CIRC_SPEED];
+      document.getElementById('preset').value = 'seal'; document.getElementById('preset').dispatchEvent(new Event('change')); out.preset = [speed, CIRC_SPEED];
       useCircuit(readCircuit(JSON.parse(JSON.stringify(d))), 'x'); out.own = speed; out.data = circuitData();
       click('spd-circ-clr'); out.cleared = [CIRC_SPEED, circuitData().sp];
       click('spd-here-clr'); out.hereCleared = localStorage.getItem(SPEED_KEY); loadPreset('andor'); startSpeed(); out.back1 = speed;
