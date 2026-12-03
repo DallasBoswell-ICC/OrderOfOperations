@@ -23,6 +23,8 @@ function circuitData() {
   const w = W_USER ? W : contentRight(), x = v => barsOn() && v === W ? w : v;   // (a length set by moving the bars is kept)
   return {
     app: APP_ID, v: 2, name: circuitName || '', w, ...(W_USER ? { fw: 1 } : {}), ...(barsOn() ? {} : { pw: 'boxes' }), ...(SRC_COL !== SRC_DEFAULT ? { sc: SRC_COL } : {}), ...(VSYS !== '480' ? { vs: VSYS } : {}), ...(TINT_OPS ? {} : { bt: 0 }), ...(PH_COL.join() !== VSYS_LIST[VSYS].col.join() ? { pc: PH_COL.map(c => c.slice(1)) } : {}),   // (the voltage system: none saved means 480Y/277, as before there was a choice)
+    // (each part's lasting ID, in the same order (stage 3 step 1): kept for good, so a print knows which part is which)
+    pi: parts.map(p => p.id),
     parts: parts.map(p => { if (p.t === 'stand') return ['stand', p.x, p.y, p.L || '', 0, 1, '', null, null, p.desc || '', { t: p.sym, r: p.srot || 0, o: p.st }];   // (a stand-in for a Print Builder part: what it stands for, kept whole)
       const a = [p.estop ? 'est' : p.t === 'lsw' && p.prox ? 'prx' : p.t, p.x, p.y, p.L, p.nc ? 1 : 0, p.maint === false ? 0 : 1, (p.color || '').replace('#', '')]; if (isTimer(p)) { a.push(p.delay); if (p.tof) a.push(1); } if (p.t === 'con' && p.inst) a.push(1); if ((p.t === 'lsw' || flips(p) || isBrk(p)) && p.held) a.push(1); if (HILO(p.t) && p.low) a.push(1); if (turns7(p) && p.rot) a.push(p.rot); if (p.label) { while (a.length < 9) a.push(null); a.push(p.label); }
       if (p.t === 'sel') { while (a.length < 7) a.push(null); a.length = 7; a.push(selN(p), (p.closedIn || []).reduce((m, i) => m | 1 << i, 0), null, (p.names || []).join('/'), p.pos || 0); }   // a selector switch: positions, closed-in mask, (no label), names, start
@@ -132,6 +134,10 @@ function readCircuit(d) {
   const sp = Number.isFinite(+d.sp) && +d.sp >= 0.1 && +d.sp <= 300 ? +d.sp : null;
   // (the wiring as recorded, when the file has it: checked, and turned back into the model; it is brought up to date
   // against the wires above (reconcile), so anything that doesn't match them is read from the wires instead)
+  // (each part's lasting ID as saved (stage 3 step 1): any missing or repeated gets a new one; the wires are numbered on
+  // above them all, so no wire takes a part's number)
+  if (Array.isArray(d.pi)) { const seen = new Set(), sv = ps.map((p, i) => { const n = +d.pi[i]; if (!Number.isInteger(n) || n < 1 || n > 1e9 || seen.has(n)) return null; seen.add(n); return n; });
+    let top = Math.max(0, ...seen); ps.forEach((p, i) => { p.id = sv[i] != null ? sv[i] : ++top; }); for (const q of ws) q.id = ++top; nextId = Math.max(nextId, top + 1); }
   let wm = null;
   try { if (d.wm && Array.isArray(d.wm.w)) { const fin2 = v => Number.isFinite(+v) ? Math.round(+v) : NaN, ids = d.wm.n.map(() => WM_ID++);
     const e = v => v == null ? null : v === 'L1' || v === 'L2' ? { bar: v } : Array.isArray(v) ? (ps[v[0]] ? { pid: ps[v[0]].id, i: +v[1] } : null) : ids[v] != null ? { n: ids[v] } : null;

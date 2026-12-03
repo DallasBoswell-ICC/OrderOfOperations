@@ -4111,6 +4111,26 @@ const DEF_CIRCUIT = `
     return out;
   });
 
+  await check('Lasting part IDs (Dallas, 2 Dec 2026, stage 3 step 1): each part keeps its ID through saving and opening, a part deleted takes only its own with it, a pasted copy gets new ones, a damaged list is mended; each print symbol made from a part carries that ID', async page => {
+    const r = await page.evaluate(() => { const res = {}, again = () => { useCircuit(readCircuit(JSON.parse(JSON.stringify(circuitData()))), ''); draw(); };
+      loadPreset('seal'); normalize(); draw(); const ids0 = parts.map(p => p.id);
+      again(); res.kept = JSON.stringify(parts.map(p => p.id)) === JSON.stringify(ids0);
+      res.wiresAbove = wires.every(w => !ids0.includes(w.id));
+      const gone = parts[1].id; parts.splice(1, 1); normalize(); draw(); again(); res.afterDelete = JSON.stringify(parts.map(p => p.id)) === JSON.stringify(ids0.filter(i => i !== gone));
+      sel = { parts: new Set([parts[0].id]), wires: new Set() }; copySel(); pastePt = null; pasteClip(); draw(); const nu = parts[parts.length - 1].id; again(); res.pasted = !ids0.includes(nu) && parts.some(p => p.id === nu);
+      const d = circuitData(); d.pi[1] = d.pi[0]; d.pi[2] = 'x'; const c = readCircuit(d); res.mended = new Set(c.parts.map(p => p.id)).size === c.parts.length && c.parts[0].id === d.pi[0];
+      loadPreset('seal'); normalize(); draw(); res.data = circuitData(); return res; });
+    const syms = await withPB(page, pb => pb.evaluate(d => { openCircuit(d, undefined, 'tight'); $('link-dlg').close(); return doc.sheets.flatMap(s => s.parts).filter(p => p.cbi != null).map(p => [p.cbi, p.cb]); }, r.data));
+    const out = [];
+    if (!r.kept) out.push('saved and opened: the parts\' IDs changed');
+    if (!r.wiresAbove) out.push('a wire took a part\'s number');
+    if (!r.afterDelete) out.push('a part deleted: the others\' IDs changed');
+    if (!r.pasted) out.push('a pasted copy did not get a new ID of its own');
+    if (!r.mended) out.push('a repeated or damaged ID was not mended');
+    if (!syms.length || !syms.every(([i, cb]) => cb === r.data.pi[i])) out.push('print symbols: ' + JSON.stringify(syms.slice(0, 6)) + ' (want each carrying its part\'s ID)');
+    return out;
+  });
+
   await check('Page Layout (Dallas, 1 Dec 2026): the sheets drawn over the circuit; per-circuit scale (Fit Width or a percentage) and paper turn; suggested page breaks between rungs that can be dragged and given back; saved with the circuit, undone, and followed exactly by the Print Diagram (pages across then down, arrows where wires run on)', async page => {
     const out = [];
     const json = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'current_flow_test.json'), 'utf8');

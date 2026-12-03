@@ -490,6 +490,8 @@ function linkMerge(old, nu, cbi, ownCol = new Set()) {
   if (old.ph) nu.ph = old.ph.map(a => [map(a[0]), ...a.slice(1)]).filter(a => a[0] >= 0);
   if (old.pn) nu.pn = old.pn.map(map).filter(i => i >= 0);
   if (old.sp) nu.sp = old.sp;   // (the speed the circuit starts at)
+  // (each part still there keeps its lasting ID; a part new on the print gets one when opened)
+  if (Array.isArray(old.pi)) { nu.pi = nu.parts.map(() => null); for (const [o, n] of oi) if (Number.isInteger(old.pi[o])) nu.pi[n] = old.pi[o]; }
   if (old.fl) nu.fl = old.fl.map(([i, f]) => [map(i), f]).filter(a => a[0] >= 0);
   // (a fault on a wire: kept where the same run of wire is there still)
   const wi = new Map(nu.wires.map((w, i) => [w.slice(0, 4).join(','), i])), wmap = i => { const w = old.wires[i]; if (!w) return -1; const k = w.slice(0, 4).join(','), r = [w[2], w[3], w[0], w[1]].join(','); return wi.has(k) ? wi.get(k) : wi.has(r) ? wi.get(r) : -1; };
@@ -581,7 +583,7 @@ function circuitToPrint(d, env) {
   const COLN = { 'FF0032': 'RED', '00B050': 'GREEN', 'FFDC00': 'YELLOW', 'FF9600': 'AMBER', '0070C0': 'BLUE', 'FFFFFF': 'WHITE', '7030A0': 'VIOLET', 'EC008C': 'MAGENTA', '99E600': 'LIME', '00D2BE': 'TEAL' };
   let plN = 0; const jmpSeen = new Map();
   for (const { r, ts } of parts0) {
-    const o = { id: uid('p'), x: r.x, y: r.y, rot: 0, desc: '', cbi: r.i };
+    const o = { id: uid('p'), x: r.x, y: r.y, rot: 0, desc: '', cbi: r.i, ...(Array.isArray(d.pi) && Number.isInteger(d.pi[r.i]) ? { cb: d.pi[r.i] } : {}) };   // (cb: the part's lasting ID in Circuit Builder, stage 3)
     let t = null;
     switch (r.t) {
       case 'btn': t = r.nc ? (r.maint ? 'pbm_nc' : 'pb_nc') : (r.maint ? 'pbm_no' : 'pb_no'); o.tag = tagOf.get('B:' + r.L); o.desc = descOf.get('B:' + r.L) || ''; break;
