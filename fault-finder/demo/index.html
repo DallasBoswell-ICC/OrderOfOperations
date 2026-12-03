@@ -1668,6 +1668,24 @@ function linkById(doc) {
     if (!rot7 && row[7] !== undefined) { while (a.length < 7) a.push(null); a[7] = row[7]; }
     return { row: a, o }; });
   const oToN = new Map(); R.forEach((r, n) => { if (r.o != null) oToN.set(r.o, n); });
+  // (where each part is on the print, and whether it was moved there (Dallas, 3 Dec 2026: a part moved on the print follows it))
+  const PP = new Map((Array.isArray(doc.link.pp) ? doc.link.pp : []).map(([i, k, x, y]) => [i, [k, x, y]]));
+  const prAt = R.map((r, n) => { const it = b.idx[n], s = it && doc.sheets[it.k], q = s && s.parts.find(p => p.id === it.id); return q ? { k: it.k, x: +q.x, y: +q.y, cbi: q.cbi } : null; });
+  // (moved, that is, against what is round it: a print drawn closer, or shifted as a whole, moves nothing. Each part's shift on the print
+  // against the shift there of the others on its sheet (across: those on its own row, if any; both ways: as between the nearest
+  // above and below, or left and right))
+  const shift = R.map((r, n) => { if (r.o == null || !prAt[n] || prAt[n].cbi == null || !PP.has(prAt[n].cbi)) return null; const [k, x, y] = PP.get(prAt[n].cbi); return { k, x, y, dx: prAt[n].x - x, dy: prAt[n].y - y, sheet: k !== prAt[n].k }; });
+  const expect = (pairs, v) => { if (!pairs.length) return 0; const eq = pairs.filter(([a]) => a === v); if (eq.length) return eq.reduce((s, q) => s + q[1], 0) / eq.length;
+    const lo = pairs.filter(([a]) => a < v).sort((u, w) => w[0] - u[0])[0], hi = pairs.filter(([a]) => a > v).sort((u, w) => u[0] - w[0])[0];
+    return lo && hi ? lo[1] + (hi[1] - lo[1]) * (v - lo[0]) / (hi[0] - lo[0]) : (lo || hi)[1]; };
+  const close = (a, c) => Math.abs(a - c) <= 10, mode = vs => { let best = vs[0], bn = 0; for (const v of vs) { const c = vs.filter(u => close(u, v)).length; if (c > bn) { bn = c; best = v; } } return best; };
+  const moved = shift.map((s, n) => { if (!s) return false; if (s.sheet) return true;
+    const others = shift.filter((q, m) => q && m !== n && !q.sheet && q.k === s.k); if (!others.length) return s.dx !== 0 || s.dy !== 0;
+    // (across: shifted as most of the others are; down: as the others on its row, or as the rows round it)
+    const xOK = others.filter(q => close(q.dx, s.dx)).length * 2 >= others.length;
+    const row = others.filter(q => q.y === s.y), rows = new Map(); for (const q of others) { if (!rows.has(q.y)) rows.set(q.y, []); rows.get(q.y).push(q.dy); }
+    const yOK = row.length ? close(mode(row.map(q => q.dy)), s.dy) : close(expect([...rows].map(([y, ds]) => [y, mode(ds)]), s.y), s.dy);
+    return !xOK || !yOK; });
   // what the print joins, terminal by terminal ('n:j': part n's terminal j; L1, L2: the bars)
   const P = linkPrintNets(doc), D = linkUF(), byPrint = new Map(b.idx.map((it, n) => it ? [it.k + ':' + it.id, n] : null).filter(Boolean));
   const at0 = nu.parts.map(row => linkRowTerms(row).map(q => q.join(',')));
@@ -1685,9 +1703,9 @@ function linkById(doc) {
   const jmpJoin = U => { const J = new Map(); R.forEach((r, n) => { if (r.row[0] !== 'jmp') return; const key = String(r.row[3]); linkRowTerms(r.row).forEach((q, j) => { if (J.has(key)) U.u(n + ':' + j, J.get(key)); else J.set(key, n + ':' + j); }); }); };
   jmpJoin(D); boxJoin(D);
   // the circuit's own wiring, its ends on the parts still there
-  const endKey = e => e == null ? null : e === 'L1' || e === 'L2' ? (bars ? e : null) : Array.isArray(e) ? (oToN.has(e[0]) && R[oToN.get(e[0])].row[0] === old.parts[e[0]][0] ? oToN.get(e[0]) + ':' + e[1] : undefined) : 'N' + e;
+  const endKey = e => e == null ? null : e === 'L1' || e === 'L2' ? (bars ? e : null) : Array.isArray(e) ? (oToN.has(e[0]) && !moved[oToN.get(e[0])] && R[oToN.get(e[0])].row[0] === old.parts[e[0]][0] ? oToN.get(e[0]) + ':' + e[1] : undefined) : 'N' + e;
   let paths = old.wm.w.map(([pts, a, b2]) => ({ pts: pts.map(q => [+q[0], +q[1]]), a: endKey(a), b: endKey(b2), ea: a, eb: b2 })).filter(w => w.a !== undefined && w.b !== undefined);
-  const pj = (old.wm.j || []).filter(([o1, , o2]) => oToN.has(o1) && oToN.has(o2)).map(([o1, i1, o2, i2]) => [oToN.get(o1) + ':' + i1, oToN.get(o2) + ':' + i2]);
+  const pj = (old.wm.j || []).filter(([o1, , o2]) => oToN.has(o1) && oToN.has(o2) && !moved[oToN.get(o1)] && !moved[oToN.get(o2)]).map(([o1, i1, o2, i2]) => [oToN.get(o1) + ':' + i1, oToN.get(o2) + ':' + i2]);
   const comps = () => { const K = linkUF(); paths.forEach((w, i) => { K.f('w' + i); for (const e of [w.a, w.b]) if (e) K.u('w' + i, e); }); for (const [x, y] of pj) K.u(x, y); jmpJoin(K); boxJoin(K); return K; };
   // a run joining what the print keeps apart: out (and everything joined with it, to be wired again as the print says)
   { const K = comps(), roots = new Map(), real = k => /^\d+:\d+$/.test(k) || k === 'L1' || k === 'L2';
@@ -1698,20 +1716,36 @@ function linkById(doc) {
   // where each part's terminals are now
   const T = R.map(r => linkRowTerms(r.row));
   const ptOf = k => k === 'L1' || k === 'L2' ? null : (([n, j]) => T[n][j])(k.split(':').map(Number));
-  // a part new on the print: where the print puts it, moved along (then down) clear of the others
-  { const placed = R.map((r, n) => r.o != null ? linkCbBox(r.row) : null);
+  // a part moved on the print, and a part new on it: where the print puts it, moved along clear of the others
+  { const placed = R.map((r, n) => r.o != null && !moved[n] ? linkCbBox(r.row) : null);
     const clash = (bx, n) => placed.some((q, i) => i !== n && q && Math.min(q.x1, bx.x1) - Math.max(q.x0, bx.x0) > -10 && Math.min(q.y1, bx.y1) - Math.max(q.y0, bx.y0) > -10);
-    // (beside what it is wired to: kept where the print puts it from the nearest part it is joined to that is back at its own
-    // place, or else the nearest such part)
-    const mates = R.map((r, n) => r.o != null ? n : -1).filter(n => n >= 0), dist2 = (a, c) => Math.abs(+a[1] - +c[1]) + Math.abs(+a[2] - +c[2]);
+    // (from the nearest part on its sheet that is at its own place, one it is wired to if there is one: as far from it as on the
+    // print. Without the print's places, from the drawing made of the print)
+    const mates = R.map((r, n) => r.o != null && !moved[n] ? n : -1).filter(n => n >= 0), dist2 = (a, c) => Math.abs(+a[1] - +c[1]) + Math.abs(+a[2] - +c[2]);
     const netsOf = n => new Set(at0[n].map((_, j) => D.has(n + ':' + j) ? D.f(n + ':' + j) : null).filter(Boolean));
-    R.forEach((r, n) => { if (r.o != null) return; let bx = linkCbBox(r.row); if (!bx) return;
+    const order = R.map((r, n) => n).filter(n => moved[n]).concat(R.map((r, n) => n).filter(n => R[n].o == null));
+    for (const n of order) { const r = R[n]; let bx = linkCbBox(r.row); if (!bx) continue;
       const move = (dx, dy) => { r.row[1] = +r.row[1] + dx; r.row[2] = +r.row[2] + dy; };
-      { const mine = netsOf(n), wired = mates.filter(m => [...netsOf(m)].some(x => mine.has(x))), pool = wired.length ? wired : mates;
-        const m = pool.reduce((best, m) => best == null || dist2(nu.parts[m], nu.parts[n]) < dist2(nu.parts[best], nu.parts[n]) ? m : best, null);
-        if (m != null) { move(+R[m].row[1] - +nu.parts[m][1], +R[m].row[2] - +nu.parts[m][2]); bx = linkCbBox(r.row); } }
+      const mine = netsOf(n), p = prAt[n], onSheet = p ? mates.filter(m => prAt[m] && prAt[m].k === p.k) : [];
+      const wired = (onSheet.length ? onSheet : mates).filter(m => [...netsOf(m)].some(x => mine.has(x))), pool = wired.length ? wired : onSheet.length ? onSheet : mates;
+      // (across and down each mapped on its own, by the parts on that sheet at their own places: on the line of one of them (a
+      // rung, a column), on it in the circuit too; between two, as far between; past them all, as far past)
+      if (p && onSheet.length) { const map1 = (pairs, v) => { const eq = pairs.filter(([a]) => a === v); if (eq.length) return eq[0][1];
+          const lo = pairs.filter(([a]) => a < v).sort((u, w) => w[0] - u[0])[0], hi = pairs.filter(([a]) => a > v).sort((u, w) => u[0] - w[0])[0];
+          return lo && hi ? lo[1] + (hi[1] - lo[1]) * (v - lo[0]) / (hi[0] - lo[0]) : lo ? lo[1] + v - lo[0] : hi[1] + v - hi[0]; };
+        // (a part moved on its own sheet: where it was on the print, it was at its own place: that too)
+        const own = moved[n] && PP.has(p.cbi) && PP.get(p.cbi)[0] === p.k ? [[PP.get(p.cbi)[1], +old.parts[r.o][1], PP.get(p.cbi)[2], +old.parts[r.o][2]]] : [];
+        // (across: in line with one of them, in line with it; else as far as it moved on the print (the print's rungs are drawn out to
+        // the width of the sheet, so as far between would be too little))
+        const xs = onSheet.map(m => [prAt[m].x, +R[m].row[1]]), eqx = xs.find(([a]) => a === p.x);
+        r.row[1] = Math.round((eqx ? eqx[1] : own.length ? own[0][1] + p.x - own[0][0] : map1(xs, p.x)) / 20) * 20;
+        r.row[2] = Math.round(map1(onSheet.map(m => [prAt[m].y, +R[m].row[2]]).concat(own.map(q => [q[2], q[3]])), p.y) / 20) * 20; bx = linkCbBox(r.row); }
+      else { const m = pool.reduce((a, q) => a == null || dist2(nu.parts[q], nu.parts[n]) < dist2(nu.parts[a], nu.parts[n]) ? q : a, null);
+        if (m != null) { if (moved[n]) { r.row[1] = +nu.parts[n][1]; r.row[2] = +nu.parts[n][2]; } move(+R[m].row[1] - +nu.parts[m][1], +R[m].row[2] - +nu.parts[m][2]); bx = linkCbBox(r.row); } }
+      // (on the bars: kept clear of L1, its ends two squares in from it at least)
+      if (bars) { const lx = Math.min(...linkRowTerms(r.row).map(q => q[0])); if (lx < 40) { move(40 - lx, 0); bx = linkCbBox(r.row); } }
       for (let g = 0; g < 200 && clash(bx, n); g++) { move(20, 0); bx = linkCbBox(r.row); }
-      placed[n] = bx; T[n] = linkRowTerms(r.row); }); }
+      placed[n] = bx; T[n] = linkRowTerms(r.row); } }
   // (the L2 bar moved out past a part added beyond it: the wires to it go on to it)
   const W0 = bars ? Math.max(+old.w, Math.ceil((Math.max(...T.flat().map(q => q[0])) + 40) / 20) * 20) : +old.w;
   if (bars && W0 !== +old.w) for (const w of paths) for (const [e, i] of [[w.a, 0], [w.b, w.pts.length - 1]]) if (e === 'L2') w.pts[i] = [W0, w.pts[i][1]];
@@ -1725,12 +1759,13 @@ function linkById(doc) {
   const netOf = k => D.has(k) ? D.f(k) : k, segsOf = (w, net) => { for (let i = 1; i < w.pts.length; i++) SEG.push([w.pts[i - 1], w.pts[i], net]); };
   { const KK = comps(); paths.forEach((w, i) => { const ends = [w.a, w.b].filter(e => e && e[0] !== 'N'); segsOf(w, ends.length ? netOf(ends[0]) : 'w' + KK.f('w' + i)); }); }
   T.forEach((ts, n) => ts.forEach((q, j) => TP.push([q, netOf(n + ':' + j)])));
-  const BX = R.map(r => linkCbBox(r.row)).filter(b => b && b.two);
+  const BX = R.map((r, n) => { const b = linkCbBox(r.row); return b && b.two ? { ...b, row: T[n][0][1] } : null; }).filter(Boolean);
   const clear = (P2, net) => { for (let i = 1; i < P2.length; i++) { const a = P2[i - 1], b = P2[i];
       for (const [q, n2] of TP) if (n2 !== net && on(q, a, b)) return false;
       for (const [c, d, n2] of SEG) { if (n2 === net) continue; if (on(c, a, b) || on(d, a, b) || on(a, c, d) || on(b, c, d)) return false;
         const h1 = a[1] === b[1], h2 = c[1] === d[1]; if (h1 === h2 && (h1 ? a[1] === c[1] && Math.min(Math.max(a[0], b[0]), Math.max(c[0], d[0])) > Math.max(Math.min(a[0], b[0]), Math.min(c[0], d[0])) : a[0] === c[0] && Math.min(Math.max(a[1], b[1]), Math.max(c[1], d[1])) > Math.max(Math.min(a[1], b[1]), Math.min(c[1], d[1])))) return false; }
-      for (const x of BX) { const X0 = x.x0 + 8, X1 = x.x1 - 8, Y0 = x.y0 + 8, Y1 = x.y1 - 8; if ((a[1] === b[1] && a[1] > Y0 && a[1] < Y1 && Math.max(a[0], b[0]) > X0 && Math.min(a[0], b[0]) < X1) || (a[0] === b[0] && a[0] > X0 && a[0] < X1 && Math.max(a[1], b[1]) > Y0 && Math.min(a[1], b[1]) < Y1)) return false; } }
+      // (kept well clear of a part's body above and below its own wire, which is drawn bigger than its terminals' room)
+      for (const x of BX) { const off = a[1] === b[1] && a[1] === x.row ? -8 : 26, X0 = x.x0 + 8, X1 = x.x1 - 8, Y0 = x.y0 - off, Y1 = x.y1 + off; if ((a[1] === b[1] && a[1] > Y0 && a[1] < Y1 && Math.max(a[0], b[0]) > X0 && Math.min(a[0], b[0]) < X1) || (a[0] === b[0] && a[0] > X0 && a[0] < X1 && Math.max(a[1], b[1]) > Y0 && Math.min(a[1], b[1]) < Y1)) return false; } }
     return true; };
   for (const g of nets.values()) { const groups = [...g.values()]; if (groups.length < 2) continue;
     groups.sort((x, y) => (y.includes('L1') || y.includes('L2')) - (x.includes('L1') || x.includes('L2')) || y.length - x.length);
@@ -1740,7 +1775,7 @@ function linkById(doc) {
         if (!pa && !pz) continue;
         const net = D.f(a), tries = [];
         if (!pa || !pz) { const p = pa || pz, bx = (pa ? z : a) === 'L1' ? 0 : W0; tries.push([p, [bx, p[1]]]); }
-        else { if (pa[0] === pz[0] || pa[1] === pz[1]) tries.push([pa, pz]);
+        else { if (pa[0] === pz[0] || pa[1] === pz[1]) tries.push([pa, pz]); tries.push([pa, [pz[0], pa[1]], pz], [pa, [pa[0], pz[1]], pz]);   // (straight, then one corner, then two)
           const mx = Math.round((pa[0] + pz[0]) / 40) * 20, my = Math.round((pa[1] + pz[1]) / 40) * 20;
           for (let s = 0; s <= 30; s++) for (const sg of s ? [1, -1] : [1]) { tries.push([pa, [mx + sg * s * 20, pa[1]], [mx + sg * s * 20, pz[1]], pz]); tries.push([pa, [pa[0], my + sg * s * 20], [pz[0], my + sg * s * 20], pz]); } }
         const pts = tries.map(q => q.filter((v, i, s) => !i || v[0] !== s[i - 1][0] || v[1] !== s[i - 1][1])).find(q => clear(q, net));
@@ -1754,6 +1789,7 @@ function linkById(doc) {
   const all = paths.concat(newPaths), maxX = Math.max(W0, ...T.flat().map(q => q[0] + 40), ...all.flatMap(w => w.pts.map(q => q[0])));
   const out = { ...nu, v: 2, w: bars ? W0 : nu.w, parts: rows, pi: rows.map((r, n) => nu.pi[n]), wm: { w: all.map(w => [w.pts, enc(w.a), enc(w.b)]), n: nodeIds.map(k => (old.wm.n || [])[+k.slice(1)] || [0, 0]), j: pj.map(([x, y]) => [...x.split(':').map(Number), ...y.split(':').map(Number)]) } };
   delete out.wires;
+  if (old.fw != null && bars && W0 === +old.w) out.fw = old.fw; else delete out.fw;   // (L2 where it was set by hand, still)
   // (a fault on a wire: kept where its run is still there)
   const pieces = all.flatMap(w => w.pts.slice(1).map((q, i) => [w.pts[i], q])), onIt = (x, y) => pieces.some(([p, q]) => x >= Math.min(p[0], q[0]) && x <= Math.max(p[0], q[0]) && y >= Math.min(p[1], q[1]) && y <= Math.max(p[1], q[1]));
   const oldW = old.wires || [], mid = w => [(w[0] + w[2]) / 2, (w[1] + w[3]) / 2];
@@ -1765,8 +1801,8 @@ function linkById(doc) {
   const pToC = new Map(), cToP = new Map();
   for (let n = 0; n < rows.length; n++) for (let j = 0; j < T[n].length; j++) { const k = n + ':' + j; if (!D.has(k)) continue; const pk = D.f(k), ck = C.f('t' + T[n][j].join(','));
     if ((pToC.has(pk) && pToC.get(pk) !== ck) || (cToP.has(ck) && cToP.get(ck) !== pk)) { LINK_WHY = 'joins: ' + k + ' ' + JSON.stringify(T[n][j]); return null; } pToC.set(pk, ck); cToP.set(ck, pk); }
-  const kept = R.filter(r => r.o != null).length, added = R.length - kept, gone = old.parts.length - kept;
-  const notes = { changed: [...b.notes.changed.filter(s => !/^Drawn again/.test(s)), `Put back part by part: ${kept} part${kept === 1 ? '' : 's'} at ${kept === 1 ? 'its own place' : 'their own places'}${added ? `, ${added} added from the print` : ''}${gone ? `, ${gone} taken out` : ''}${newPaths.length ? `; ${newPaths.length} new wire${newPaths.length === 1 ? '' : 's'} where the print joins differently` : ''}`], left: b.notes.left };
+  const kept = R.filter(r => r.o != null).length, added = R.length - kept, gone = old.parts.length - kept, nMoved = moved.filter(Boolean).length, home = kept - nMoved;
+  const notes = { changed: [...b.notes.changed.filter(s => !/^Drawn again/.test(s)), `Put back part by part: ${home} part${home === 1 ? '' : 's'} at ${home === 1 ? 'its own place' : 'their own places'}${nMoved ? `, ${nMoved} moved where the print moved ${nMoved === 1 ? 'it' : 'them'}` : ''}${added ? `, ${added} added from the print` : ''}${gone ? `, ${gone} taken out` : ''}${newPaths.length ? `; ${newPaths.length} new wire${newPaths.length === 1 ? '' : 's'} where the print joins differently` : ''}`], left: b.notes.left };
   return { data: out, notes, idx: b.idx };
 }
 
@@ -2429,7 +2465,9 @@ function circuitToPrint(d, env) {
   const tf = doc.tb.fields.find(f => /title/i.test(f.label)); if (tf) tf.value = d.name || 'Circuit';
   // (stage 3 step 4, Dallas, 2 Dec 2026: a circuit with lasting part IDs comes back part by part (linkById), so its print keeps no
   // maps of where things went (v: 3); one without them (an older file) keeps them, to come back the old way)
-  if (Array.isArray(d0.pi)) doc.link = { from: 'circuit-builder', v: 3, cb: d0, fp: linkFingerprint(doc) }; else
+  // (and where it put each part made from the circuit (pp: [index in the circuit, sheet, x, y]), so a part moved on the print can be
+  // seen to have moved (Dallas, 3 Dec 2026: it then moves in the circuit too))
+  if (Array.isArray(d0.pi)) doc.link = { from: 'circuit-builder', v: 3, cb: d0, fp: linkFingerprint(doc), pp: doc.sheets.flatMap((s, k) => s.parts.filter(p => p.cbi != null).map(p => [p.cbi, k, p.x, p.y])) }; else
   doc.link = { from: 'circuit-builder', v: 2, cb: d0, ox: OX, ...(OXs.some(v => v !== OX) ? { oxs: OXs } : {}), oy: sheets.map((_, k) => OY(k)), sy, ...(syMap ? { sk: syMap[0], sn: syMap[1] } : {}), ...(xb ? { xb } : {}), ...(ylink ? { ym: ylink } : {}), fp: linkFingerprint(doc) };
   return { doc, notes: { changed, left }, ask };
 }

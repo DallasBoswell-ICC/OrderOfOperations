@@ -4131,12 +4131,14 @@ const DEF_CIRCUIT = `
     return out;
   });
 
-  await check('A changed print back by part ID (Dallas, 2 Dec 2026, stage 3 steps 2 and 3): each part still on the print at its own place in the circuit, even one moved on the print, its wiring kept where unchanged; a part taken off the print is gone with its wires; a part added on the print comes in clear of the others; joined just as the print joins it', async page => {
+  await check('A changed print back by part ID (Dallas, 2 Dec 2026, stage 3 steps 2 and 3): each part still on the print at its own place in the circuit, its wiring kept where unchanged; one moved on the print moved as far in the circuit (Dallas, 3 Dec 2026); a part taken off the print is gone with its wires; a part added on the print comes in clear of the others; joined just as the print joins it', async page => {
     await page.evaluate(NETSIG + 'window.netSig = netSig;');
     const d = await page.evaluate(() => { loadPreset('seal'); normalize(); draw(); return circuitData(); });
     const prints = await withPB(page, pb => pb.evaluate(d => { const base = circuitToPrint(d, { uid, defaultTB, long: 'tight' }).doc, S = () => doc.sheets[0], out = {};
       const fresh = () => { loadDoc(JSON.parse(JSON.stringify(base))); doc.link.fp = 'changed'; };
       fresh(); out.same = JSON.parse(JSON.stringify(doc));
+      // (the whole print shifted two squares right: nothing moved against anything else)
+      fresh(); { for (const p of S().parts) p.x += 40; for (const w of S().wires) w.pts = (w.pts || []).map(q => [q[0] + 40, q[1]]); for (const nd of S().nodes) nd.x += 40; out.shifted = JSON.parse(JSON.stringify(doc)); }
       fresh(); { const c = S().parts.find(p => /^con_/.test(p.t)); moveItems(S(), new Set([c.id]), 80, 0); tidy(S()); out.moved = JSON.parse(JSON.stringify(doc)); out.movedTag = c.tag; }
       fresh(); { const c = S().parts.find(p => /^con_/.test(p.t)); S().wires = S().wires.filter(w => w.a.p !== c.id && w.b.p !== c.id); S().parts = S().parts.filter(p => p !== c); out.gone = JSON.parse(JSON.stringify(doc)); }
       fresh(); { const c = S().parts.find(p => p.t === 'coil'), q = { ...JSON.parse(JSON.stringify(c)), id: uid('p'), tag: 'Y' }; delete q.cb; delete q.cbi; q.y += 240; S().parts.push(q); out.added = JSON.parse(JSON.stringify(doc)); }
@@ -4146,8 +4148,12 @@ const DEF_CIRCUIT = `
       return out; }, d));
     const r = await page.evaluate(([P, d]) => { const res = {}, pos = c => c.parts.map(a => a.slice(0, 3).join()).join(' ');
       const back = k => printToCircuit(P[k]);
+      { const b = back('shifted'); res.shifted = [pos(b.data) === pos(d), !/moved where/.test(b.notes.changed.join())]; }
       { const b = back('same'); res.same = [pos(b.data) === pos(d), netSig(b.data) === netSig(d), /part by part/.test(b.notes.changed.join())]; }
-      { const b = back('moved'); res.moved = [pos(b.data) === pos(d), netSig(b.data) === netSig(d)]; }
+      // (Dallas, 3 Dec 2026: a part moved on the print moves in the circuit too, as far, its wiring drawn again to it; the rest stays)
+      { const b = back('moved'), ci = d.parts.findIndex(a => a[0] === 'con'), c = b.data.parts.find(a => a[0] === 'con'), rest = x => x.parts.filter(a => a[0] !== 'con').map(a => a.slice(0, 3).join()).join(' ');
+        useCircuit(readCircuit(b.data), ''); draw();
+        res.movedTo = c && [c[1], c[2], d.parts[ci][1], d.parts[ci][2]]; res.moved = [!!c && +c[1] === +d.parts[ci][1] + 80 && +c[2] === +d.parts[ci][2], rest(b.data) === rest(d), wiringIssues(network()).size === 0, /moved where the print moved it/.test(b.notes.changed.join())]; }
       { const b = back('gone'); const left = d.parts.filter(a => a[0] !== 'con'); res.gone = [b.data.parts.length === d.parts.length - 1, b.data.parts.every(a => d.parts.some(q => q.slice(0, 3).join() === a.slice(0, 3).join())), linkV1(b.data).wires.length < linkV1(d).wires.length];
         useCircuit(readCircuit(b.data), ''); draw(); res.goneIssues = [...wiringIssues(network()).values()].length; }
       { const b = back('added'); const ys = b.data.parts.filter(a => a[0] === 'coil'); const C = linkCheck(P.added, { data: b.data, map: [] });
@@ -4155,15 +4161,16 @@ const DEF_CIRCUIT = `
       { const b = back('rewired'); res.rewired = [/part by part/.test(b.notes.changed.join()), /new wire/.test(b.notes.changed.join()), pos(b.data) === pos(d)]; }
       return res; }, [prints, d]);
     const out = [];
+    if (r.shifted.join() !== 'true,true') out.push('the whole print shifted: ' + r.shifted + ' (every part at its own place, none taken as moved)');
     if (r.same.join() !== 'true,true,true') out.push('unchanged but marked changed: ' + r.same + ' (same places, joined the same, put back part by part)');
-    if (r.moved.join() !== 'true,true') out.push('a contact moved on the print: ' + r.moved + ' (at its own place, joined the same)');
+    if (r.moved.join() !== 'true,true,true,true') out.push('a contact moved on the print: ' + r.moved + ' ' + JSON.stringify(r.movedTo) + ' (moved as far in the circuit, the rest where they were, wired with nothing flagged, said so)');
     if (r.gone.join() !== 'true,true,true') out.push('a contact taken off the print: ' + r.gone + ' (one fewer part, the rest where they were, fewer wires)');
     if (r.added.join() !== 'true,0,true') out.push('a coil added on the print: ' + r.added + ' (two coils, none on another, the rest where they were)');
     if (r.rewired.join() !== 'true,true,true') out.push('rewired on the print: ' + r.rewired + ' (put back part by part, a new wire, parts where they were)');
     return out;
   });
 
-  await check('Prints keep no coordinate maps (Dallas, 2 Dec 2026, stage 3 step 4): a print made from a circuit with lasting part IDs carries only the circuit and its fingerprint, and still comes back part by part (a part added on it beside what it is wired to); one made from an older circuit file keeps its maps', async page => {
+  await check('Prints keep no coordinate maps (Dallas, 2 Dec 2026, stage 3 step 4): a print made from a circuit with lasting part IDs carries only the circuit, its fingerprint and where it put each part, and still comes back part by part (a part added on it beside what it is wired to); one made from an older circuit file keeps its maps', async page => {
     const [d, old] = await page.evaluate(() => { loadPreset('seal'); normalize(); draw(); const d = circuitData(), old = { ...d }; delete old.pi; delete old.wm; old.v = 1; old.wires = linkV1(d).wires; return [d, old]; });
     const P = await withPB(page, pb => pb.evaluate(([d, old]) => { const a = circuitToPrint(d, { uid, defaultTB, long: 'tight' }).doc, b = circuitToPrint(old, { uid, defaultTB, long: 'tight' }).doc;
       const c = JSON.parse(JSON.stringify(a)); c.link.fp = 'changed'; const S = c.sheets[0], coil = S.parts.find(p => p.t === 'coil'), con = S.parts.find(p => /^con_/.test(p.t));
@@ -4172,7 +4179,7 @@ const DEF_CIRCUIT = `
     const r = await page.evaluate(P => { const b = printToCircuit(P.added), y = b.data.parts.find(a => a[0] === 'coil' && a[3] === 'Y'), C = linkCheck(P.added, { data: b.data, map: [] });
       return [/part by part/.test(b.notes.changed.join()), !!y && +y[2] > 200 && +y[2] < 700, C.over, C.thru]; }, P);
     const out = [];
-    if (P.keys !== 'cb,fp,from,v') out.push('a print from a circuit with IDs carries: ' + P.keys);
+    if (P.keys !== 'cb,fp,from,pp,v') out.push('a print from a circuit with IDs carries: ' + P.keys);
     if (!/oy/.test(P.oldKeys)) out.push('a print from an older circuit file lost its maps: ' + P.oldKeys);
     if (r.join() !== 'true,true,0,0') out.push('changed (a coil added, wired to the seal-in contact): ' + r + ' (part by part, the coil near the rungs, none on another, no wire through a part)');
     return out;
