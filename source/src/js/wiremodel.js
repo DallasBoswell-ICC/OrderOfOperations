@@ -139,6 +139,9 @@ var WM_DRAWN = null;   // (a wire just drawn, as its path: fastened only at its 
 function ensureModel() { const s = wmSig(); if (!WM || WM.sig !== s) { WM = reconcile(WM, WM_DRAWN || []); WM.sig = s; } WM_DRAWN = null; return WM; }
 function reconcile(old, drawn = []) {
   const K = (x, y) => x + ',' + y, byId = new Map(parts.map(p => [p.id, p]));
+  // (a model left from another circuit, as when the parts and wires are replaced wholesale: none of the parts it is
+  // fastened to is here. It is not used: the wiring is read afresh)
+  if (old) { const ids = new Set(); for (const w of old.wires) for (const e of [w.a, w.b]) if (e && e.pid != null) ids.add(e.pid); if (ids.size && ![...ids].some(id => byId.has(id))) old = null; }
   // the wiring now, line by line: on each row (h) and column (v), the stretches covered (merged), and where wires end
   const L = new Map(), E = new Map();
   const lk = (x1, y1, x2, y2) => y1 === y2 ? ['h' + y1, Math.min(x1, x2), Math.max(x1, x2)] : ['v' + x1, Math.min(y1, y2), Math.max(y1, y2)];
@@ -169,12 +172,13 @@ function reconcile(old, drawn = []) {
   // (a path laid partly along wiring already recorded (a run redrawn down a wire that was there): the stretch from each
   // end up to that wiring is kept, ending on it (and joined to it there); an end right on it is joined to it (taps))
   const taps = [];
+  const densify = P => { const d = [P[0]]; for (let k = 0; k < P.length - 1; k++) { const [p1, p2] = [P[k], P[k + 1]], n = Math.round((Math.abs(p2[0] - p1[0]) + Math.abs(p2[1] - p1[1])) / SUB); for (let i = 1; i <= n; i++) d.push([p1[0] + (p2[0] - p1[0]) * i / n, p1[1] + (p2[1] - p1[1]) * i / n]); } return d; };
   const tidyPts = ps => { const o = [ps[0]]; for (let j = 1; j < ps.length - 1; j++) { const [a, b, c] = [o[o.length - 1], ps[j], ps[j + 1]]; if (!((a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1]))) o.push(b); } o.push(ps[ps.length - 1]); return o; };
   const merges = [];   // (a path a move drew up to nothing: what its two ends were fastened to are joined)
   for (const d of drawn) { if (d.pts.length === 1) { merges.push([given(d.a, d.pts[0]), given(d.b, d.pts[0])]); continue; }
     const w = { pts: d.pts.map(q => [...q]) }, ps = pieces(w); if (!ps || !ps.length) continue;
     if (ps.every(([k, lo, hi]) => covered(k, lo, hi))) { for (const [k, lo, hi] of ps) take(k, lo, hi); drawnW.push({ id: WM_ID++, pts: w.pts, a: given(d.a, w.pts[0]), b: given(d.b, w.pts[w.pts.length - 1]) }); continue; }
-    const dense = [w.pts[0]]; for (let k = 0; k < w.pts.length - 1; k++) { const [p1, p2] = [w.pts[k], w.pts[k + 1]], n = Math.round((Math.abs(p2[0] - p1[0]) + Math.abs(p2[1] - p1[1])) / SUB); for (let i = 1; i <= n; i++) dense.push([p1[0] + (p2[0] - p1[0]) * i / n, p1[1] + (p2[1] - p1[1]) * i / n]); }
+    const dense = densify(w.pts);
     const cov = []; for (let i = 0; i < dense.length - 1; i++) cov.push(covered(...lk(...dense[i], ...dense[i + 1])));
     let i0 = 0; while (i0 < cov.length && cov[i0]) i0++;
     let i1 = cov.length; while (i1 > i0 && cov[i1 - 1]) i1--;
@@ -182,6 +186,19 @@ function reconcile(old, drawn = []) {
       if (upto > from) { const seg = tidyPts(dense.slice(from, upto + 1)); for (let i = from; i < upto; i++) take(...lk(...dense[i], ...dense[i + 1]));
         const atStart = from === 0, rec = given(e, endPt); drawnW.push({ id: WM_ID++, pts: atStart ? seg : seg, a: atStart ? rec : null, b: atStart ? null : rec }); }
       else { const rec = given(e, endPt); if (rec) taps.push([endPt, rec]); } } }
+  // what is left of a recorded path that was cut, shortened or partly redrawn (stage 2 step 4: a wire deleted, a run
+  // slid, an end pulled off, a part turned): each stretch of it still there is kept as recorded, so it is joined to
+  // nothing it only passes over; it keeps what its own ends were fastened to (a part's end there now if that has moved:
+  // a flipped switch), and a stretch's cut end is fastened to a part's end or bar there (a part put into the wire), or else loose until wiring
+  // drawn on from it is fastened there
+  if (old) { const keptIds = new Set(kept.map(w => w.id));
+    for (const w of old.wires) { if (keptIds.has(w.id) || !pieces(w)) continue;
+      const dense = densify(w.pts), cov = []; for (let i = 0; i < dense.length - 1; i++) cov.push(covered(...lk(...dense[i], ...dense[i + 1])));
+      for (let i = 0; i < cov.length;) { if (!cov[i]) { i++; continue; } let j = i; while (j < cov.length && cov[j]) j++;
+        for (let c = i; c < j; c++) take(...lk(...dense[c], ...dense[c + 1]));
+        const end = (s, pt) => { const e = w[s]; if (e && ok(e, pt)) { if (e.n != null && !nodes.has(e.n)) { const n = old.nodes.find(m => m.id === e.n); nodes.set(n.id, { ...n }); } return { ...e }; } return endAt(pt); };
+        kept.push({ id: WM_ID++, pts: tidyPts(dense.slice(i, j + 1)), a: i === 0 ? end('a', dense[0]) : endAt(dense[i]), b: j === cov.length ? end('b', dense[dense.length - 1]) : endAt(dense[j]) });
+        i = j; } } }
   // the rest of the wiring, as straight pieces again (broken where a wire ended: two wires meeting end to end at a
   // junction stay two)
   const R = [];

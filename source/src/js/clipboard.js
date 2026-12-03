@@ -15,6 +15,13 @@ function copySel() {
   if (!sel || !selCount()) { say('Select something to copy first.'); return false; }
   const ps = parts.filter(p => sel.parts.has(p.id)), ws = wires.filter(w => sel.wires.has(w.id));
   clip = JSON.parse(JSON.stringify({ parts: ps, wires: ws }, (k, v) => k.startsWith('_') ? undefined : v));
+  // (stage 2 step 4: the recorded paths lying wholly in the copied wiring go with it, with what their ends are
+  // fastened to among the copied parts, so the copy is joined just as the original is, and no more)
+  { const L = new Map(); for (const w of ws) { const h = w.y1 === w.y2, k = h ? 'h' + w.y1 : 'v' + w.x1; if (!L.has(k)) L.set(k, []); L.get(k).push(h ? [Math.min(w.x1, w.x2), Math.max(w.x1, w.x2)] : [Math.min(w.y1, w.y2), Math.max(w.y1, w.y2)]); }
+    for (const [k, l] of L) { l.sort((a, b) => a[0] - b[0]); const o = []; for (const iv of l) { const z = o[o.length - 1]; if (z && iv[0] <= z[1]) z[1] = Math.max(z[1], iv[1]); else o.push([...iv]); } L.set(k, o); }
+    const inside = (p1, p2) => { const h = p1[1] === p2[1], k = h ? 'h' + p1[1] : 'v' + p1[0], lo = h ? Math.min(p1[0], p2[0]) : Math.min(p1[1], p2[1]), hi = h ? Math.max(p1[0], p2[0]) : Math.max(p1[1], p2[1]); return (L.get(k) || []).some(([a, b]) => a <= lo && b >= hi); };
+    const pi = new Map(ps.map((p, i) => [p.id, i])), end = e => !e ? null : e.pid != null ? (pi.has(e.pid) ? { p: pi.get(e.pid), i: e.i } : undefined) : e.bar ? { bar: e.bar } : { n: e.n };
+    clip.paths = ensureModel().wires.filter(w => w.pts.every((q, j) => !j || inside(w.pts[j - 1], q))).map(w => ({ pts: w.pts.map(q => [...q]), a: end(w.a), b: end(w.b) })); }
   const n = ps.length + ws.length; say(`Copied ${n} item${n > 1 ? 's' : ''}. Press Ctrl+V (or Paste) to put a copy in.`);
   updateClipButtons(); return true;
 }
@@ -61,6 +68,8 @@ function pasteClip() {
   });
   const nw = clip.wires.map(w => Wr(fx(w.x1), w.y1 + dy, fx(w.x2), w.y2 + dy));
   parts.push(...np); wires.push(...nw);
+  if (clip.paths) { const nn = new Map(), end = e => e === undefined ? undefined : !e ? null : e.p != null ? { pid: np[e.p].id, i: e.i } : e.bar ? { bar: e.bar } : { n: nn.has(e.n) ? nn.get(e.n) : (nn.set(e.n, WM_ID++), nn.get(e.n)) };
+    WM_DRAWN = clip.paths.map(w => ({ pts: w.pts.map(([x, y]) => [fx(x), y + dy]), a: end(w.a), b: end(w.b) })); }
   const ids = new Set(nw.map(w => w.id));
   normalize();
   sel = { parts: new Set(np.map(p => p.id)), wires: new Set(wires.filter(w => ids.has(w.id)).map(w => w.id)) };

@@ -8490,15 +8490,7 @@ function movedGroup1(partIds, wireIds, dx, dy, termIds, M, segP) {
     for (const s of ['a', 'b']) { const [ex, ey] = endPt(Pw, s); if (ex === x && ey === y) { const e = Pw[s]; return !e || (e.pid != null && partIds.has(e.pid)); } }
     return false; };
   // a run followed along its own path from a point to where the path ends (or something already moving)
-  const chain = (S, w, used) => { const Pw = segP.get(w), segs = [w]; let cur = w, at = S;
-    for (let g = 0; g < 400; g++) {
-      const o = cur.x1 === at[0] && cur.y1 === at[1] ? [cur.x2, cur.y2] : [cur.x1, cur.y1];
-      if (!Pw || (endPt(Pw, 'a')[0] === o[0] && endPt(Pw, 'a')[1] === o[1]) || (endPt(Pw, 'b')[0] === o[0] && endPt(Pw, 'b')[1] === o[1])) return { segs, far: o };
-      const next = wires.find(x => x !== cur && segP.get(x) === Pw && isEnd(x, o[0], o[1]));
-      if (!next || segs.includes(next) || used.has(next)) return { segs, far: o };
-      segs.push(next); cur = next; at = o;
-    }
-    return { segs, far: at }; };
+  const chain = (S, w, used) => pathChain(S, w, segP, used);
   const used = new Set(WS), add = WS.map(w => Object.assign([...to(w.x1, w.y1), ...to(w.x2, w.y2)], { id: w.id, P: segP.get(w) }));
   const tag = (pieces, Pw) => pieces.map(q => Object.assign(q, { P: Pw }));
   for (const [k, NM] of pts) {
@@ -8536,6 +8528,18 @@ function movedGroup1(partIds, wireIds, dx, dy, termIds, M, segP) {
     paths.push({ pts: out, a: Pw.a && { ...Pw.a }, b: Pw.b && { ...Pw.b } });
   }
   return { wires: wires.filter(w => !used.has(w)).concat(add.map(q => q.id ? { id: q.id, x1: q[0], y1: q[1], x2: q[2], y2: q[3] } : Wr(q[0], q[1], q[2], q[3]))), hits, paths };
+}
+// a run followed along its own recorded path, from a point on it to where the path ends (or something already moving)
+function pathChain(S, w, segP, used = new Set()) {
+  const Pw = segP.get(w), segs = [w], at0 = s => s === 'a' ? Pw.pts[0] : Pw.pts[Pw.pts.length - 1]; let cur = w, at = S;
+  for (let g = 0; g < 400; g++) {
+    const o = cur.x1 === at[0] && cur.y1 === at[1] ? [cur.x2, cur.y2] : [cur.x1, cur.y1];
+    if (!Pw || (at0('a')[0] === o[0] && at0('a')[1] === o[1]) || (at0('b')[0] === o[0] && at0('b')[1] === o[1])) return { segs, far: o };
+    const next = wires.find(x => x !== cur && segP.get(x) === Pw && isEnd(x, o[0], o[1]));
+    if (!next || segs.includes(next) || used.has(next)) return { segs, far: o };
+    segs.push(next); cur = next; at = o;
+  }
+  return { segs, far: at };
 }
 // (two parts' ends, or a part's end and a bar, recorded as joined with no wire between)
 function joinedThere(M, x, y, partIds) {
@@ -8703,6 +8707,9 @@ var WM_DRAWN = null;   // (a wire just drawn, as its path: fastened only at its 
 function ensureModel() { const s = wmSig(); if (!WM || WM.sig !== s) { WM = reconcile(WM, WM_DRAWN || []); WM.sig = s; } WM_DRAWN = null; return WM; }
 function reconcile(old, drawn = []) {
   const K = (x, y) => x + ',' + y, byId = new Map(parts.map(p => [p.id, p]));
+  // (a model left from another circuit, as when the parts and wires are replaced wholesale: none of the parts it is
+  // fastened to is here. It is not used: the wiring is read afresh)
+  if (old) { const ids = new Set(); for (const w of old.wires) for (const e of [w.a, w.b]) if (e && e.pid != null) ids.add(e.pid); if (ids.size && ![...ids].some(id => byId.has(id))) old = null; }
   // the wiring now, line by line: on each row (h) and column (v), the stretches covered (merged), and where wires end
   const L = new Map(), E = new Map();
   const lk = (x1, y1, x2, y2) => y1 === y2 ? ['h' + y1, Math.min(x1, x2), Math.max(x1, x2)] : ['v' + x1, Math.min(y1, y2), Math.max(y1, y2)];
@@ -8733,12 +8740,13 @@ function reconcile(old, drawn = []) {
   // (a path laid partly along wiring already recorded (a run redrawn down a wire that was there): the stretch from each
   // end up to that wiring is kept, ending on it (and joined to it there); an end right on it is joined to it (taps))
   const taps = [];
+  const densify = P => { const d = [P[0]]; for (let k = 0; k < P.length - 1; k++) { const [p1, p2] = [P[k], P[k + 1]], n = Math.round((Math.abs(p2[0] - p1[0]) + Math.abs(p2[1] - p1[1])) / SUB); for (let i = 1; i <= n; i++) d.push([p1[0] + (p2[0] - p1[0]) * i / n, p1[1] + (p2[1] - p1[1]) * i / n]); } return d; };
   const tidyPts = ps => { const o = [ps[0]]; for (let j = 1; j < ps.length - 1; j++) { const [a, b, c] = [o[o.length - 1], ps[j], ps[j + 1]]; if (!((a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1]))) o.push(b); } o.push(ps[ps.length - 1]); return o; };
   const merges = [];   // (a path a move drew up to nothing: what its two ends were fastened to are joined)
   for (const d of drawn) { if (d.pts.length === 1) { merges.push([given(d.a, d.pts[0]), given(d.b, d.pts[0])]); continue; }
     const w = { pts: d.pts.map(q => [...q]) }, ps = pieces(w); if (!ps || !ps.length) continue;
     if (ps.every(([k, lo, hi]) => covered(k, lo, hi))) { for (const [k, lo, hi] of ps) take(k, lo, hi); drawnW.push({ id: WM_ID++, pts: w.pts, a: given(d.a, w.pts[0]), b: given(d.b, w.pts[w.pts.length - 1]) }); continue; }
-    const dense = [w.pts[0]]; for (let k = 0; k < w.pts.length - 1; k++) { const [p1, p2] = [w.pts[k], w.pts[k + 1]], n = Math.round((Math.abs(p2[0] - p1[0]) + Math.abs(p2[1] - p1[1])) / SUB); for (let i = 1; i <= n; i++) dense.push([p1[0] + (p2[0] - p1[0]) * i / n, p1[1] + (p2[1] - p1[1]) * i / n]); }
+    const dense = densify(w.pts);
     const cov = []; for (let i = 0; i < dense.length - 1; i++) cov.push(covered(...lk(...dense[i], ...dense[i + 1])));
     let i0 = 0; while (i0 < cov.length && cov[i0]) i0++;
     let i1 = cov.length; while (i1 > i0 && cov[i1 - 1]) i1--;
@@ -8746,6 +8754,19 @@ function reconcile(old, drawn = []) {
       if (upto > from) { const seg = tidyPts(dense.slice(from, upto + 1)); for (let i = from; i < upto; i++) take(...lk(...dense[i], ...dense[i + 1]));
         const atStart = from === 0, rec = given(e, endPt); drawnW.push({ id: WM_ID++, pts: atStart ? seg : seg, a: atStart ? rec : null, b: atStart ? null : rec }); }
       else { const rec = given(e, endPt); if (rec) taps.push([endPt, rec]); } } }
+  // what is left of a recorded path that was cut, shortened or partly redrawn (stage 2 step 4: a wire deleted, a run
+  // slid, an end pulled off, a part turned): each stretch of it still there is kept as recorded, so it is joined to
+  // nothing it only passes over; it keeps what its own ends were fastened to (a part's end there now if that has moved:
+  // a flipped switch), and a stretch's cut end is fastened to a part's end or bar there (a part put into the wire), or else loose until wiring
+  // drawn on from it is fastened there
+  if (old) { const keptIds = new Set(kept.map(w => w.id));
+    for (const w of old.wires) { if (keptIds.has(w.id) || !pieces(w)) continue;
+      const dense = densify(w.pts), cov = []; for (let i = 0; i < dense.length - 1; i++) cov.push(covered(...lk(...dense[i], ...dense[i + 1])));
+      for (let i = 0; i < cov.length;) { if (!cov[i]) { i++; continue; } let j = i; while (j < cov.length && cov[j]) j++;
+        for (let c = i; c < j; c++) take(...lk(...dense[c], ...dense[c + 1]));
+        const end = (s, pt) => { const e = w[s]; if (e && ok(e, pt)) { if (e.n != null && !nodes.has(e.n)) { const n = old.nodes.find(m => m.id === e.n); nodes.set(n.id, { ...n }); } return { ...e }; } return endAt(pt); };
+        kept.push({ id: WM_ID++, pts: tidyPts(dense.slice(i, j + 1)), a: i === 0 ? end('a', dense[0]) : endAt(dense[i]), b: j === cov.length ? end('b', dense[dense.length - 1]) : endAt(dense[j]) });
+        i = j; } } }
   // the rest of the wiring, as straight pieces again (broken where a wire ended: two wires meeting end to end at a
   // junction stay two)
   const R = [];
@@ -9044,14 +9065,21 @@ svg.addEventListener('pointerdown', e => {
   // several things selected and one of them grabbed: move them all together
   if (selCount() > 1 && ((q && selHasP(q.id)) || (!q && w && selHasW(w.id)))) return groupDrag(e, { x: p.x, y: p.y });
   // a wire end, even one fastened to a part or a bar: pull it off and put it somewhere else
+  // (stage 2 step 4: the run pulled is the end's own recorded path, back to where that path ends; it is drawn again
+  // from there, still fastened there, and its end is fastened to whatever it is dropped on)
   if (he) {
-    const { w: ww, x, y } = he, ch = chainFrom([x, y], ww), id = ww.id;
-    const last = ch.segs[ch.segs.length - 1], fOri = last.y1 === last.y2 ? 'h' : 'v', F = ch.far, ids = new Set(ch.segs.map(z => z.id));
-    const v = [...ch.segs].reverse().find(z => z.x1 === z.x2);
+    const { w: ww, x, y } = he, id = ww.id;
     return liveDrag(e, r => {
-      const M = [clampX(r.x), clampY(r.y)];
+      const MM = ensureModel(), segP = new Map(); wires = splitByPath(wires, new Set(), MM, segP);
+      const on = (z, q) => q.y1 === q.y2 ? z.y1 === z.y2 && z.y1 === q.y1 && Math.min(z.x1, z.x2) >= Math.min(q.x1, q.x2) && Math.max(z.x1, z.x2) <= Math.max(q.x1, q.x2)
+        : z.x1 === z.x2 && z.x1 === q.x1 && Math.min(z.y1, z.y2) >= Math.min(q.y1, q.y2) && Math.max(z.y1, z.y2) <= Math.max(q.y1, q.y2);
+      const w0 = wires.find(z => isEnd(z, x, y) && on(z, ww)); if (!w0) return [];
+      const ch = pathChain([x, y], w0, segP), Pw = segP.get(w0), F = ch.far, last = ch.segs[ch.segs.length - 1], fOri = last.y1 === last.y2 ? 'h' : 'v';
+      const v = [...ch.segs].reverse().find(z => z.x1 === z.x2), M = [clampX(r.x), clampY(r.y)], gone = new Set(ch.segs);
       const added = (F[0] === M[0] && F[1] === M[1]) ? [] : route(F, fOri, M, v ? v.x1 : null).map(z => Wr(...z));
-      wires = wires.filter(z => !ids.has(z.id)).concat(added);
+      wires = wires.filter(z => !gone.has(z)).concat(added);
+      const farRec = !Pw ? undefined : Pw.pts[0][0] === F[0] && Pw.pts[0][1] === F[1] ? Pw.a : Pw.pts[Pw.pts.length - 1][0] === F[0] && Pw.pts[Pw.pts.length - 1][1] === F[1] ? Pw.b : undefined;
+      WM_DRAWN = added.length ? [{ pts: [F, ...added.map(z => [z.x2, z.y2])], a: farRec && { ...farRec } }] : null;
       return connects(pointInfo(M[0], M[1], new Set(added))) ? [M] : [];
     }, () => { sel = selOne('w', id); });
   }
@@ -9097,6 +9125,10 @@ svg.addEventListener('pointerdown', e => {
       }
       add.push([ends[0][0] + (horiz ? 0 : d), ends[0][1] + (horiz ? d : 0), ends[1][0] + (horiz ? 0 : d), ends[1][1] + (horiz ? d : 0)]);
       wires = wires.filter(z => !drop.has(z)).concat(add.filter(z => z[0] !== z[2] || z[1] !== z[3]).map(z => Wr(...z)));
+      // (stage 2 step 4: the run slid and the two stretches to it, one path fastened only at its ends: it joins nothing
+      // it is slid across)
+      { const P = [[add[0][0], add[0][1]], [add[0][2], add[0][3]], [add[1][2], add[1][3]], [add[1][0], add[1][1]]].filter((q, i, a) => !i || q[0] !== a[i - 1][0] || q[1] !== a[i - 1][1]);
+        WM_DRAWN = P.length > 1 ? [{ pts: P }] : null; }
       return [];
     }, () => { sel = selOne('w', id); });
   }
@@ -9952,6 +9984,13 @@ function copySel() {
   if (!sel || !selCount()) { say('Select something to copy first.'); return false; }
   const ps = parts.filter(p => sel.parts.has(p.id)), ws = wires.filter(w => sel.wires.has(w.id));
   clip = JSON.parse(JSON.stringify({ parts: ps, wires: ws }, (k, v) => k.startsWith('_') ? undefined : v));
+  // (stage 2 step 4: the recorded paths lying wholly in the copied wiring go with it, with what their ends are
+  // fastened to among the copied parts, so the copy is joined just as the original is, and no more)
+  { const L = new Map(); for (const w of ws) { const h = w.y1 === w.y2, k = h ? 'h' + w.y1 : 'v' + w.x1; if (!L.has(k)) L.set(k, []); L.get(k).push(h ? [Math.min(w.x1, w.x2), Math.max(w.x1, w.x2)] : [Math.min(w.y1, w.y2), Math.max(w.y1, w.y2)]); }
+    for (const [k, l] of L) { l.sort((a, b) => a[0] - b[0]); const o = []; for (const iv of l) { const z = o[o.length - 1]; if (z && iv[0] <= z[1]) z[1] = Math.max(z[1], iv[1]); else o.push([...iv]); } L.set(k, o); }
+    const inside = (p1, p2) => { const h = p1[1] === p2[1], k = h ? 'h' + p1[1] : 'v' + p1[0], lo = h ? Math.min(p1[0], p2[0]) : Math.min(p1[1], p2[1]), hi = h ? Math.max(p1[0], p2[0]) : Math.max(p1[1], p2[1]); return (L.get(k) || []).some(([a, b]) => a <= lo && b >= hi); };
+    const pi = new Map(ps.map((p, i) => [p.id, i])), end = e => !e ? null : e.pid != null ? (pi.has(e.pid) ? { p: pi.get(e.pid), i: e.i } : undefined) : e.bar ? { bar: e.bar } : { n: e.n };
+    clip.paths = ensureModel().wires.filter(w => w.pts.every((q, j) => !j || inside(w.pts[j - 1], q))).map(w => ({ pts: w.pts.map(q => [...q]), a: end(w.a), b: end(w.b) })); }
   const n = ps.length + ws.length; say(`Copied ${n} item${n > 1 ? 's' : ''}. Press Ctrl+V (or Paste) to put a copy in.`);
   updateClipButtons(); return true;
 }
@@ -9998,6 +10037,8 @@ function pasteClip() {
   });
   const nw = clip.wires.map(w => Wr(fx(w.x1), w.y1 + dy, fx(w.x2), w.y2 + dy));
   parts.push(...np); wires.push(...nw);
+  if (clip.paths) { const nn = new Map(), end = e => e === undefined ? undefined : !e ? null : e.p != null ? { pid: np[e.p].id, i: e.i } : e.bar ? { bar: e.bar } : { n: nn.has(e.n) ? nn.get(e.n) : (nn.set(e.n, WM_ID++), nn.get(e.n)) };
+    WM_DRAWN = clip.paths.map(w => ({ pts: w.pts.map(([x, y]) => [fx(x), y + dy]), a: end(w.a), b: end(w.b) })); }
   const ids = new Set(nw.map(w => w.id));
   normalize();
   sel = { parts: new Set(np.map(p => p.id)), wires: new Set(wires.filter(w => ids.has(w.id)).map(w => w.id)) };

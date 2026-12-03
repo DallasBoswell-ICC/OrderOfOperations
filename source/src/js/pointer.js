@@ -139,14 +139,21 @@ svg.addEventListener('pointerdown', e => {
   // several things selected and one of them grabbed: move them all together
   if (selCount() > 1 && ((q && selHasP(q.id)) || (!q && w && selHasW(w.id)))) return groupDrag(e, { x: p.x, y: p.y });
   // a wire end, even one fastened to a part or a bar: pull it off and put it somewhere else
+  // (stage 2 step 4: the run pulled is the end's own recorded path, back to where that path ends; it is drawn again
+  // from there, still fastened there, and its end is fastened to whatever it is dropped on)
   if (he) {
-    const { w: ww, x, y } = he, ch = chainFrom([x, y], ww), id = ww.id;
-    const last = ch.segs[ch.segs.length - 1], fOri = last.y1 === last.y2 ? 'h' : 'v', F = ch.far, ids = new Set(ch.segs.map(z => z.id));
-    const v = [...ch.segs].reverse().find(z => z.x1 === z.x2);
+    const { w: ww, x, y } = he, id = ww.id;
     return liveDrag(e, r => {
-      const M = [clampX(r.x), clampY(r.y)];
+      const MM = ensureModel(), segP = new Map(); wires = splitByPath(wires, new Set(), MM, segP);
+      const on = (z, q) => q.y1 === q.y2 ? z.y1 === z.y2 && z.y1 === q.y1 && Math.min(z.x1, z.x2) >= Math.min(q.x1, q.x2) && Math.max(z.x1, z.x2) <= Math.max(q.x1, q.x2)
+        : z.x1 === z.x2 && z.x1 === q.x1 && Math.min(z.y1, z.y2) >= Math.min(q.y1, q.y2) && Math.max(z.y1, z.y2) <= Math.max(q.y1, q.y2);
+      const w0 = wires.find(z => isEnd(z, x, y) && on(z, ww)); if (!w0) return [];
+      const ch = pathChain([x, y], w0, segP), Pw = segP.get(w0), F = ch.far, last = ch.segs[ch.segs.length - 1], fOri = last.y1 === last.y2 ? 'h' : 'v';
+      const v = [...ch.segs].reverse().find(z => z.x1 === z.x2), M = [clampX(r.x), clampY(r.y)], gone = new Set(ch.segs);
       const added = (F[0] === M[0] && F[1] === M[1]) ? [] : route(F, fOri, M, v ? v.x1 : null).map(z => Wr(...z));
-      wires = wires.filter(z => !ids.has(z.id)).concat(added);
+      wires = wires.filter(z => !gone.has(z)).concat(added);
+      const farRec = !Pw ? undefined : Pw.pts[0][0] === F[0] && Pw.pts[0][1] === F[1] ? Pw.a : Pw.pts[Pw.pts.length - 1][0] === F[0] && Pw.pts[Pw.pts.length - 1][1] === F[1] ? Pw.b : undefined;
+      WM_DRAWN = added.length ? [{ pts: [F, ...added.map(z => [z.x2, z.y2])], a: farRec && { ...farRec } }] : null;
       return connects(pointInfo(M[0], M[1], new Set(added))) ? [M] : [];
     }, () => { sel = selOne('w', id); });
   }
@@ -192,6 +199,10 @@ svg.addEventListener('pointerdown', e => {
       }
       add.push([ends[0][0] + (horiz ? 0 : d), ends[0][1] + (horiz ? d : 0), ends[1][0] + (horiz ? 0 : d), ends[1][1] + (horiz ? d : 0)]);
       wires = wires.filter(z => !drop.has(z)).concat(add.filter(z => z[0] !== z[2] || z[1] !== z[3]).map(z => Wr(...z)));
+      // (stage 2 step 4: the run slid and the two stretches to it, one path fastened only at its ends: it joins nothing
+      // it is slid across)
+      { const P = [[add[0][0], add[0][1]], [add[0][2], add[0][3]], [add[1][2], add[1][3]], [add[1][0], add[1][1]]].filter((q, i, a) => !i || q[0] !== a[i - 1][0] || q[1] !== a[i - 1][1]);
+        WM_DRAWN = P.length > 1 ? [{ pts: P }] : null; }
       return [];
     }, () => { sel = selOne('w', id); });
   }

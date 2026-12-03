@@ -110,15 +110,7 @@ function movedGroup1(partIds, wireIds, dx, dy, termIds, M, segP) {
     for (const s of ['a', 'b']) { const [ex, ey] = endPt(Pw, s); if (ex === x && ey === y) { const e = Pw[s]; return !e || (e.pid != null && partIds.has(e.pid)); } }
     return false; };
   // a run followed along its own path from a point to where the path ends (or something already moving)
-  const chain = (S, w, used) => { const Pw = segP.get(w), segs = [w]; let cur = w, at = S;
-    for (let g = 0; g < 400; g++) {
-      const o = cur.x1 === at[0] && cur.y1 === at[1] ? [cur.x2, cur.y2] : [cur.x1, cur.y1];
-      if (!Pw || (endPt(Pw, 'a')[0] === o[0] && endPt(Pw, 'a')[1] === o[1]) || (endPt(Pw, 'b')[0] === o[0] && endPt(Pw, 'b')[1] === o[1])) return { segs, far: o };
-      const next = wires.find(x => x !== cur && segP.get(x) === Pw && isEnd(x, o[0], o[1]));
-      if (!next || segs.includes(next) || used.has(next)) return { segs, far: o };
-      segs.push(next); cur = next; at = o;
-    }
-    return { segs, far: at }; };
+  const chain = (S, w, used) => pathChain(S, w, segP, used);
   const used = new Set(WS), add = WS.map(w => Object.assign([...to(w.x1, w.y1), ...to(w.x2, w.y2)], { id: w.id, P: segP.get(w) }));
   const tag = (pieces, Pw) => pieces.map(q => Object.assign(q, { P: Pw }));
   for (const [k, NM] of pts) {
@@ -156,6 +148,18 @@ function movedGroup1(partIds, wireIds, dx, dy, termIds, M, segP) {
     paths.push({ pts: out, a: Pw.a && { ...Pw.a }, b: Pw.b && { ...Pw.b } });
   }
   return { wires: wires.filter(w => !used.has(w)).concat(add.map(q => q.id ? { id: q.id, x1: q[0], y1: q[1], x2: q[2], y2: q[3] } : Wr(q[0], q[1], q[2], q[3]))), hits, paths };
+}
+// a run followed along its own recorded path, from a point on it to where the path ends (or something already moving)
+function pathChain(S, w, segP, used = new Set()) {
+  const Pw = segP.get(w), segs = [w], at0 = s => s === 'a' ? Pw.pts[0] : Pw.pts[Pw.pts.length - 1]; let cur = w, at = S;
+  for (let g = 0; g < 400; g++) {
+    const o = cur.x1 === at[0] && cur.y1 === at[1] ? [cur.x2, cur.y2] : [cur.x1, cur.y1];
+    if (!Pw || (at0('a')[0] === o[0] && at0('a')[1] === o[1]) || (at0('b')[0] === o[0] && at0('b')[1] === o[1])) return { segs, far: o };
+    const next = wires.find(x => x !== cur && segP.get(x) === Pw && isEnd(x, o[0], o[1]));
+    if (!next || segs.includes(next) || used.has(next)) return { segs, far: o };
+    segs.push(next); cur = next; at = o;
+  }
+  return { segs, far: at };
 }
 // (two parts' ends, or a part's end and a bar, recorded as joined with no wire between)
 function joinedThere(M, x, y, partIds) {

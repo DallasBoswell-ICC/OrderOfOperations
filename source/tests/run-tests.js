@@ -4048,6 +4048,38 @@ const DEF_CIRCUIT = `
     return out;
   });
 
+  await check('Editing wiring with the wire model (Dallas, 2 Dec 2026, stage 2 step 4): what is left of a wire cut short keeps its joins; a run slid across a part\'s end is not joined to it; a wire end pulled off and dropped on the middle of a wire makes a junction there; a copy pasted is joined just as the original, and no more; undo brings it back', async page => {
+    const out = [];
+    // a wire drawn across A's end, to a lamp's end
+    const setup = () => page.evaluate(() => { loadPreset('io'); normalize(); const L = newPart('lamp', 240, 300); parts.push(L); normalize(); fitView(); fit(true); draw(); addWire([[180, 100, 180, 300]]); setTool('select'); sel = null; draw(); });
+    const flags = () => page.evaluate(() => [...wiringIssues(network())].map(([id, s]) => (parts.find(p => p.id === id) || {}).t + ':' + s).sort().join(' / '));
+    await setup();
+    // the lamp deleted: the wire across A's end is still not joined to it
+    const del1 = await page.evaluate(() => { const L = parts.find(p => p.t === 'lamp'); sel = selOne('p', L.id); del(); return [...wiringIssues(network())].some(([id, s]) => id === parts.find(p => p.L === 'A').id && /not joined/.test(s)); });
+    if (!del1) out.push('the lamp deleted: the wire across A\'s end is joined to it (or not flagged)');
+    const und = await page.evaluate(() => { undo(); draw(); return parts.some(p => p.t === 'lamp'); });
+    if (!und) out.push('undo did not bring the lamp back');
+    // a copy of everything pasted: its A not joined to its own wire across it either
+    const pst = await page.evaluate(() => { sel = { parts: new Set(parts.map(p => p.id)), wires: new Set(wires.map(w => w.id)) }; copySel(); pastePt = null; pasteClip(); draw();
+      const As = parts.filter(p => p.t === 'btn'), iss = wiringIssues(network()); return [As.length, As.filter(p => /not joined/.test(iss.get(p.id) || '')).length, parts.filter(p => p.t === 'coil').filter(c => /L1 to L2/.test(iss.get(c.id) || '')).length]; });
+    if (pst.join() !== '2,2,0') out.push('pasted: ' + pst + ' (buttons, flagged as sitting on a wire, coils not wired)');
+    // a run slid up across a part's ends: not joined to them
+    await setup();
+    await page.evaluate(() => { const L = newPart('lamp', 450, 120); parts.push(L); normalize(); draw(); addWire([[510, 120, 510, 60]]); sel = null; draw(); });   // (a light already wired: one not wired yet would be put into the wire)
+    await mouseDrag(page, [450, 200], [450, 120]); await page.waitForTimeout(100);
+    const sl = await page.evaluate(() => { const L = parts.find(p => p.t === 'lamp' && p.y === 120), net = network(), f = components(net, e => e.kind === 'w'), A = parts.find(p => p.L === 'A'), X = parts.find(p => p.t === 'coil');
+      return [wires.some(w => w.y1 === 120 && w.y2 === 120 && Math.min(w.x1, w.x2) <= 390 && Math.max(w.x1, w.x2) >= 510), f(A._b) === f(X._a), f(L._a) !== f(A._b), /not joined/.test(wiringIssues(net).get(L.id) || '')]; });
+    if (sl.join() !== 'true,true,true,true') out.push('slid across a light\'s ends: ' + sl + ' (slid there, A still to X, light not joined, flagged)');
+    // a loose wire's end pulled onto the middle of the A to X wire: a junction there
+    await setup();
+    await page.evaluate(() => { addWire([[400, 320, 400, 280]]); sel = null; draw(); });
+    await mouseDrag(page, [400, 280], [400, 200]); await page.waitForTimeout(100);
+    const en = await page.evaluate(() => { const v = wires.find(w => w.x1 === 400 && w.x2 === 400), h = wires.find(w => w.y1 === 200 && w.y2 === 200 && Math.min(w.x1, w.x2) <= 400 && Math.max(w.x1, w.x2) >= 400 && w !== v), J = network().J;
+      return [!!v && Math.min(v.y1, v.y2) === 200, !!v && !!h && J.get('w' + v.id + '@400,200') != null && J.get('w' + v.id + '@400,200') === J.get('w' + h.id + '@400,200')]; });
+    if (en.join() !== 'true,true') out.push('a wire end dropped on the middle of a wire: ' + en + ' (there, joined)');
+    return out;
+  });
+
   await check('Page Layout (Dallas, 1 Dec 2026): the sheets drawn over the circuit; per-circuit scale (Fit Width or a percentage) and paper turn; suggested page breaks between rungs that can be dragged and given back; saved with the circuit, undone, and followed exactly by the Print Diagram (pages across then down, arrows where wires run on)', async page => {
     const out = [];
     const json = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'current_flow_test.json'), 'utf8');
