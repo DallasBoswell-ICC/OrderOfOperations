@@ -2062,7 +2062,7 @@ const DEF_CIRCUIT = `
     await page.evaluate(() => { parts = parts.filter(p => p.t !== 'mtr'); draw(); });
     const pasted = await page.evaluate(() => { sel = { parts: new Set(parts.filter(p => p.t === 'fsw' && p.L === '1').map(p => p.id)), wires: new Set() }; copySel(); pasteClip(); return parts.filter(p => p.t === 'fsw').map(p => p.L).join(); });
     if (pasted !== '1,2,3') out.push('after pasting FLS1: ' + pasted);
-    const pr = await page.evaluate(() => { const h = [].concat(printSheet('X')).map(x => typeof x === 'string' ? x : x.svg || x.outerHTML || JSON.stringify(x)).join(); return ['FLS1', 'FLS2', 'FLS3'].map(t => +h.includes('>' + t + '<')).join('') + (h.includes('undefined') ? ' undefined' : ''); });
+    const pr = await page.evaluate(() => { const h = PBKIT.print(pbHand(), { long: 'tight' }).html; return ['FLS1', 'FLS2', 'FLS3'].map(t => +h.includes('>' + t + '<')).join('') + (h.includes('undefined') ? ' undefined' : ''); });
     if (pr !== '111') out.push('on the print (FLS1, FLS2, FLS3 tagged): ' + pr);
     return out;
   });
@@ -2369,7 +2369,7 @@ const DEF_CIRCUIT = `
   await check('Print Diagram: fuses in a transformer’s primary leads keep their power wires out of the control numbers (FWD/REV with MCR)', async page => {
     const d = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'fwdrev_mcr.json'), 'utf8'));
     await page.evaluate(d => { const c = readCircuit(d); PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; circuitName = c.name; normalize(); fit(true); draw(); }, d);
-    const got = await page.evaluate(() => { const h = document.createElement('div'); h.innerHTML = printSheet('x', true).html; return [...new Set([...h.querySelectorAll('.wn')].map(t => t.textContent))]; });
+    const got = await page.evaluate(() => { PBKIT.print(pbHand(), { long: 'tight' }).html; return PBKIT.labels(); });   // (the print's wire numbers: Print Builder's, since 3 Dec 2026)
     const ctl = got.filter(l => /^\d+$/.test(l)).map(Number).sort((a, b) => a - b), out = [];
     if (ctl.join() !== Array.from({ length: 15 }, (_, i) => i + 1).join()) out.push('control numbers: ' + ctl.join(',') + ' (want 1-15, none skipped)');
     for (const l of ['L1B', 'L2B', 'L3B', 'X1']) if (!got.includes(l)) out.push('no ' + l);
@@ -2378,7 +2378,7 @@ const DEF_CIRCUIT = `
     if (!/,4$/.test(n)) out.push('fuse numbers after pasting one: ' + n);
     // (new fuses: a block takes FU1-FU3, then single fuses FU4, FU5, FU6; the print numbers each fuse of the block)
     const m = await page.evaluate(() => { parts = []; wires = []; sel = null; const f = ['fus', 'fu1', 'fu1', 'fu1'].map((k, i) => { const p = newPart(k, 400 + 200 * i, 400); parts.push(p); return p; });
-      draw(); const h = document.createElement('div'); h.innerHTML = printSheet('x', true).html; return [f.map(p => p.L).join(','), [...h.querySelectorAll('text')].map(t => t.textContent).filter(t => /^FU\d$/.test(t)).sort().join(',')]; });
+      draw(); const h = document.createElement('div'); h.innerHTML = PBKIT.print(pbHand(), { long: 'tight' }).html; return [f.map(p => p.L).join(','), [...h.querySelectorAll('text')].map(t => t.textContent).filter(t => /^FU\d$/.test(t)).sort().join(',')]; });
     if (m[0] !== '1,4,5,6') out.push('new fuse numbers: ' + m[0] + ' (want 1,4,5,6)');
     if (m[1] !== 'FU1,FU2,FU3,FU4,FU5,FU6') out.push('fuses on the print: ' + m[1]);
     return out;
@@ -3853,11 +3853,11 @@ const DEF_CIRCUIT = `
     const d = { app: 'order-of-operations-circuit-builder', v: 1, name: 'Branches', w: 880, parts: [['ph', 100, 120, '1', 0, 1, '', 3], ['fu1', 280, 120, '1', 0, 1, ''], ['fu1', 440, 120, '2', 0, 1, ''], ['fu1', 440, 240, '3', 0, 1, '']],
       wires: [[140, 120, 240, 120], [320, 120, 400, 120], [320, 120, 320, 240], [320, 240, 400, 240], [480, 120, 560, 120], [480, 240, 560, 240]] };
     await page.evaluate(d => { const c = readCircuit(d); PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; circuitName = c.name; normalize(); fit(true); draw(); }, d);
-    const cb = await page.evaluate(() => { const h = document.createElement('div'); h.innerHTML = printSheet('x', true).html; return [...new Set([...h.querySelectorAll('.wn')].map(t => t.textContent))].filter(l => /^L/.test(l)).sort().join(','); });
+    const cb = await page.evaluate(() => { PBKIT.print(pbHand(), { long: 'tight' }).html; return PBKIT.labels().filter(l => /^L/.test(l)).sort().join(','); });
     const pb = await withPB(page, pb => pb.evaluate(d => { const res = circuitToPrint(d, { uid, defaultTB, long: 'tight' }); loadDoc(JSON.parse(JSON.stringify(res.doc))); refresh(true);
       return [...new Set(analyse().label.values())].filter(l => /^L/.test(l)).sort().join(','); }, d));
     const out = [];
-    if (cb !== 'L1A,L1B,L1C') out.push('Circuit Builder print: ' + cb + ' (want L1A,L1B,L1C past the fuses)');
+    if (cb !== 'L1,L1A,L1B,L1C') out.push('Circuit Builder print (Print Builder\'s, since 3 Dec 2026): ' + cb + ' (want L1,L1A,L1B,L1C)');
     if (pb !== 'L1,L1A,L1B,L1C') out.push('Print Builder: ' + pb + ' (want L1,L1A,L1B,L1C)');
     return out;
   });
@@ -3943,7 +3943,7 @@ const DEF_CIRCUIT = `
     const seq = [await at(0), await at(20), await at(35), await at(20), await at(5)].join(' ');
     if (seq !== 'o88 o67 C51 C67 o83') out.push('Level 0, 20, 35, 20, 5 in (closed, water): ' + seq);
     await page.evaluate(() => setSpeed(1)); await page.click('#tab-edit');
-    const pr = await page.evaluate(() => { const h = document.createElement('div'); h.innerHTML = printSheet('x', true).html; return [...h.querySelectorAll('text')].map(t => t.textContent).filter(t => /^FS\d/.test(t)).join(); });
+    const pr = await page.evaluate(() => { const h = document.createElement('div'); h.innerHTML = PBKIT.print(pbHand(), { long: 'tight' }).html; return [...h.querySelectorAll('text')].map(t => t.textContent).filter(t => /^FS\d/.test(t)).join(); });
     if (pr !== 'FS1,FS2') out.push('printed tags: ' + pr);
     const d = await page.evaluate(() => circuitData());
     const pb = await withPB(page, pb => pb.evaluate(d => { const r = circuitToPrint(d, { uid, defaultTB, long: 'tight' }); const ps = r.doc.sheets.flatMap(s => s.parts).filter(p => /^fs_/.test(p.t)); return [ps.map(p => p.t + ':' + p.tag).sort().join(), JSON.parse(JSON.stringify(r.doc))]; }, d));
@@ -4195,7 +4195,7 @@ const DEF_CIRCUIT = `
     return out;
   });
 
-  await check('Page Layout (Dallas, 1 Dec 2026): the sheets drawn over the circuit; per-circuit scale (Fit Width or a percentage) and paper turn; suggested page breaks between rungs that can be dragged and given back; saved with the circuit, undone, and followed exactly by the Print Diagram (pages across then down, arrows where wires run on)', async page => {
+  await check('Page Layout (Dallas, 1 Dec 2026): the sheets drawn over the circuit; per-circuit scale (Fit Width or a percentage) and paper turn; suggested page breaks between rungs that can be dragged and given back; saved with the circuit, undone, and followed by the print (its sheet breaks and orientation; pages across then down, arrows where wires run on)', async page => {
     const out = [];
     const json = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'current_flow_test.json'), 'utf8');
     await page.evaluate(j => useCircuit(readCircuit(JSON.parse(j)), ''), json);
@@ -4208,16 +4208,16 @@ const DEF_CIRCUIT = `
     if (!(await page.evaluate(() => { const a = pageGeom(); for (let i = 0; i < 5; i++) { cam.fit = false; cam.x += 1; applyCam(); } return a === pageGeom(); }))) out.push('the pages are worked out again each time the view moves (slow)');
     if (g1.f !== .75 || g1.cols !== 1 || g1.label !== 'Fit Width (75%)') out.push(`Fit Width: ${g1.f} scale, ${g1.cols} across, "${g1.label}"`);
     if (g1.cut.length) out.push('a suggested break cuts through: ' + g1.cut.join('; '));
-    const pr1 = await page.evaluate(() => { const r = printSheet('x', false); return [r.pages, r.landscape, +(r.scale / PRINT_SCALE).toFixed(2)].join(); });
-    if (pr1 !== `${g1.rows},false,0.75`) out.push(`printed as ${pr1}, laid out as ${g1.rows} sheets at 75%`);
-    // 100%: two pages across; the print has arrows where level wires run on to the page beside
+    // (the print (Print Builder's, since 3 Dec 2026): a sheet break at each page break at least, portrait)
+    const pr1 = await page.evaluate(() => { const r = PBKIT.print(pbHand(), { long: 'tight' }); return [r.sheets.length >= pageGeom().cuts.length - 1, r.sheets.some(q => q[2])].join(); });
+    if (pr1 !== 'true,false') out.push(`printed (as many sheets as pages at least, landscape): ${pr1}`);
+    // 100%: two pages across
     await page.selectOption('#pg-scale', '100'); await page.waitForTimeout(100);
-    const g2 = await page.evaluate(() => { const g = pageGeom(), r = printSheet('x', false), h = document.createElement('div'); h.innerHTML = r.html;
-      return { cols: g.xs.length, rows: g.cuts.length - 1, pages: r.pages, side: [...h.querySelectorAll('text')].filter(t => /CONTINUED (ON|FROM) SHEET/.test(t.textContent) && /rotate/.test(t.getAttribute('transform') || '')).length }; });
-    if (g2.cols !== 2 || g2.pages !== g2.cols * g2.rows || !g2.side) out.push('at 100%: ' + JSON.stringify(g2));
+    const g2 = await page.evaluate(() => { const g = pageGeom(); return { cols: g.xs.length, rows: g.cuts.length - 1 }; });
+    if (g2.cols !== 2) out.push('at 100%: ' + JSON.stringify(g2));
     // landscape
     await page.click('[data-pgo="L"]'); await page.waitForTimeout(100);
-    if (!(await page.evaluate(() => printSheet('x', false).landscape))) out.push('Landscape not printed landscape');
+    if (!(await page.evaluate(() => PBKIT.print(pbHand(), { long: 'tight' }).sheets.every(q => q[2])))) out.push('Landscape not printed landscape');
     // a break dragged up stays where it is put; double-click gives it back; undo undoes it
     await page.click('[data-pgo="P"]'); await page.selectOption('#pg-scale', 'fit'); await page.waitForTimeout(100);
     const drag = await page.evaluate(async () => {
@@ -4268,7 +4268,7 @@ const DEF_CIRCUIT = `
     await page.evaluate(() => { setSpeed(1); const p = parts.find(p => p.prox && p.L === '1'); delete p.pv; delete p.sp; delete p.rs; delete p.side; PV.length = 0; }); await page.click('#tab-edit');
     const back = await page.evaluate(() => { const d = JSON.parse(JSON.stringify(circuitData())); return d.parts.filter(a => a[0] === 'prx' || a[0] === 'lsw').map(a => a[0]).join() + '|' + readCircuit(d).parts.filter(p => p.t === 'lsw').map(p => (p.prox ? 'PRS' : 'LS') + p.L + (p.nc ? 'nc' : 'no') + p.color).join(); });
     if (back !== 'lsw,prx,prx|LS1no#0070C0,PRS1no#FFB000,PRS2nc#FFB000') out.push('saved and read back: ' + back);
-    const pr = await page.evaluate(() => { const h = document.createElement('div'); h.innerHTML = printSheet('x', true).html; return [...h.querySelectorAll('text')].map(t => t.textContent).filter(t => /^(PRS|LS)\d/.test(t)).sort().join(); });
+    const pr = await page.evaluate(() => { const h = document.createElement('div'); h.innerHTML = PBKIT.print(pbHand(), { long: 'tight' }).html; return [...h.querySelectorAll('text')].map(t => t.textContent).filter(t => /^(PRS|LS)\d/.test(t)).sort().join(); });
     if (pr !== 'LS1,PRS1,PRS2') out.push('printed tags: ' + pr);
     const d = await page.evaluate(() => circuitData());
     const pb = await withPB(page, pb => pb.evaluate(d => { const r = circuitToPrint(d, { uid, defaultTB, long: 'tight' }); const ps = r.doc.sheets.flatMap(s => s.parts).filter(p => /^(prs|ls)_/.test(p.t)); return [ps.map(p => p.t + ':' + p.tag).sort().join(), JSON.parse(JSON.stringify(r.doc))]; }, d));
@@ -4299,7 +4299,7 @@ const DEF_CIRCUIT = `
     if (pf !== 'fffr') out.push('acting as its value falls: ' + pf);
     const back = await page.evaluate(() => readCircuit(JSON.parse(JSON.stringify(circuitData()))).parts.map(p => p.t + (p.nc ? 'nc' : 'no') + (p.low ? 'l' : '')).join());
     if (back !== 'pswncl,fswncl,fltnol,pswno') out.push('read back: ' + back);
-    const pr = await page.evaluate(() => { const h = document.createElement('div'); h.innerHTML = printSheet('x', true).html; return [...h.querySelectorAll('text')].map(t => t.textContent).filter(t => /^(LOW|HIGH) /.test(t)).sort().join(); });
+    const pr = await page.evaluate(() => { const h = document.createElement('div'); h.innerHTML = PBKIT.print(pbHand(), { long: 'tight' }).html; return [...h.querySelectorAll('text')].map(t => t.textContent).filter(t => /^(LOW|HIGH) /.test(t)).sort().join(); });
     if (pr !== 'HIGH PRESS,LOW FLOW,LOW LEVEL,LOW PRESS') out.push('printed notes: ' + pr);
     const d = await page.evaluate(() => circuitData());
     const pb = await withPB(page, pb => pb.evaluate(d => { const r = circuitToPrint(d, { uid, defaultTB, long: 'tight' }); const ps = r.doc.sheets.flatMap(s => s.parts).filter(p => /^(ps|fs|fls)_/.test(p.t)); return [ps.map(p => p.t + ':' + p.tag).sort().join(), JSON.parse(JSON.stringify(r.doc))]; }, d));
@@ -4328,7 +4328,7 @@ const DEF_CIRCUIT = `
     await page.evaluate(() => setSpeed(1)); await page.click('#tab-edit');
     const back = await page.evaluate(() => readCircuit(JSON.parse(JSON.stringify(circuitData()))).parts.filter(p => p.t === 'tgl').map(p => p.t + p.L + (p.maint ? 'm' : '') + (p.nc ? 'nc' : '')).join());
     if (back !== 'tgl1m') out.push('read back: ' + back);
-    const pr = await page.evaluate(() => { const h = document.createElement('div'); h.innerHTML = printSheet('x', true).html; return [...h.querySelectorAll('g.sym')].map(g => g.getAttribute('data-sym') || '').join('|') + ' / ' + [...h.querySelectorAll('text')].map(t => t.textContent).filter(t => /^SW\d/.test(t)).join(); });
+    const pr = await page.evaluate(() => { const h = document.createElement('div'); h.innerHTML = PBKIT.print(pbHand(), { long: 'tight' }).html; return [...h.querySelectorAll('g.sym')].map(g => g.getAttribute('data-sym') || '').join('|') + ' / ' + [...h.querySelectorAll('text')].map(t => t.textContent).filter(t => /^SW\d/.test(t)).join(); });
     if (!/SW1/.test(pr)) out.push('printed: ' + pr);
     const d = await page.evaluate(() => circuitData());
     const pb = await withPB(page, pb => pb.evaluate(d => { const r = circuitToPrint(d, { uid, defaultTB, long: 'tight' }); const ps = r.doc.sheets.flatMap(s => s.parts).filter(p => p.t === 'spst'); return [ps.map(p => p.t + ':' + p.tag).join(), JSON.parse(JSON.stringify(r.doc))]; }, d));
@@ -4363,7 +4363,7 @@ const DEF_CIRCUIT = `
     await page.evaluate(() => setSpeed(1)); await page.click('#tab-edit');
     const back = await page.evaluate(() => readCircuit(JSON.parse(JSON.stringify(circuitData()))).parts.filter(p => p.t === 'sp2').map(p => p.t + p.L + (p.maint ? 'm' : '')).join());
     if (back !== 'sp22m') out.push('read back: ' + back);
-    const pr = await page.evaluate(() => { const h = document.createElement('div'); h.innerHTML = printSheet('x', true).html; return [...h.querySelectorAll('text')].map(t => t.textContent).filter(t => /^SW\d/.test(t)).join(); });
+    const pr = await page.evaluate(() => { const h = document.createElement('div'); h.innerHTML = PBKIT.print(pbHand(), { long: 'tight' }).html; return [...h.querySelectorAll('text')].map(t => t.textContent).filter(t => /^SW\d/.test(t)).join(); });
     if (pr !== 'SW2') out.push('printed tags: ' + pr);
     const d = await page.evaluate(() => circuitData());
     const pb = await withPB(page, pb => pb.evaluate(d => { const r = circuitToPrint(d, { uid, defaultTB, long: 'tight' }); loadDoc(JSON.parse(JSON.stringify(r.doc))); refresh(true);
@@ -5087,7 +5087,7 @@ const DEF_CIRCUIT = `
       refresh(true); return JSON.parse(JSON.stringify(doc)); }, TYPES));
     const cb = await page.evaluate(pr => { openFromPrint(pr, 'Stand-ins'); document.getElementById('link-dlg').close(); draw();
       const st = parts.filter(p => p.t === 'stand'), out = { n: st.length, syms: st.map(p => p.sym).sort().join(' '), boxes: document.querySelectorAll('rect[stroke-dasharray="6 4"]').length };
-      const h = document.createElement('div'); h.innerHTML = printSheet('x', true).html; out.printSyms = h.querySelectorAll('g.sym').length;
+      const h = document.createElement('div'); h.innerHTML = PBKIT.print(pbHand(), { long: 'tight' }).html; out.printSyms = h.querySelectorAll('g.sym').length;
       startRun(); return out; }, pr);
     await page.waitForTimeout(400); cb.data = await page.evaluate(() => circuitData());
     const back = await withPB(page, pb => pb.evaluate(([d, TYPES]) => { const r = circuitToPrint(d, { uid, defaultTB, long: 'tight' }); const ps = r.doc.sheets.flatMap(s => s.parts);

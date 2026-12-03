@@ -16,4 +16,6 @@ function kitPrint(d, o = {}) {
 }
 // (the same print again with another name in Drawn by: the circuit not laid out again)
 function kitAgain(by) { if (!doc) return null; if (doc.tb) for (const f of doc.tb.fields) if (isDrawnByK(f)) f.value = by; return doc.sheets.map((s, k) => pageHTML(s, k, A)).join(''); }
-return { print: kitPrint, again: kitAgain, fitDraw };
+// (the wire numbers on the last print made, for the tests)
+const kitLabels = () => A ? [...new Set(A.label.values())] : [];
+return { print: kitPrint, again: kitAgain, fitDraw, labels: kitLabels };

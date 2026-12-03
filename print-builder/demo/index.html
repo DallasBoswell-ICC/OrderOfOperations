@@ -1810,7 +1810,8 @@ function circuitToPrint(d, env) {
   const crossX = C => [...E].filter(([k, ns]) => { const [x, y] = XY(k); return y === C - 20 && ns.has(K(x, C)); }).map(([k]) => XY(k)[0]).sort((a, b) => a - b);
   const steps = xs => { let j = 0; return xs.map((x, i) => (j = i && x - xs[i - 1] < 140 ? j + 1 : 0)); };
   const stepsOK = C => { const xs = crossX(C), js = steps(xs); return xs.every((x, i) => !js[i] || (clearRun(x, C - 20 - js[i] * STEP, C - 20) && clearRun(x, C + 20, C + 20 + js[i] * STEP))); };
-  cuts.forEach((C, ci) => { if (stepsOK(C) || PGFORCED.has(C)) return;   // (a Page Layout break stays in its own gap) const n0 = crossX(C).length, lo = ci ? cuts[ci - 1] : gy0 - 40, hi = ci + 1 < cuts.length ? cuts[ci + 1] : gy1;
+  // (a Page Layout break stays in its own gap)
+  cuts.forEach((C, ci) => { if (stepsOK(C) || PGFORCED.has(C)) return; const n0 = crossX(C).length, lo = ci ? cuts[ci - 1] : gy0 - 40, hi = ci + 1 < cuts.length ? cuts[ci + 1] : gy1;
     for (let d = 20; d <= 800; d += 20) for (const C2 of [C + d, C - d]) {
       if (cuts[ci] !== C || C2 - lo > room || hi - C2 > room || C2 <= lo || C2 >= hi || !okCut(C2) || !between(C2) || crossX(C2).length !== n0 || !stepsOK(C2)) continue;
       cuts[ci] = C2; return; } });
