@@ -4178,6 +4178,29 @@ const DEF_CIRCUIT = `
     return out;
   });
 
+  await check('Open in Print Builder follows Page Layout (Dallas, 2 Dec 2026, stage 3 step 5): the print\'s sheets break where the circuit\'s pages break (a page taller than a sheet broken again inside it, never two pages on one sheet), a break set by hand included, landscape when the pages are', async page => {
+    const json = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'drill-station.json'), 'utf8');
+    const hs = await page.evaluate(j => { const out = [];
+      loadPreset('stress'); normalize(); draw(); out.push(['stress', pbHand()]);
+      PAGE.l = true; out.push(['stress landscape', pbHand()]); PAGE.l = false;
+      // (a break set by hand, in the gap between rungs nearest the middle)
+      useCircuit(readCircuit(JSON.parse(j)), ''); normalize(); draw(); out.push(['drill station', pbHand()]);
+      // (the first page's break moved up to the gap between rungs nearest its middle)
+      { PG_GEOM = null; const g = pageGeom(true), top = g.cuts[1], ys = [...new Set(parts.map(p => p.y))].filter(y => y < top).sort((a, b) => a - b), mid = ys[Math.floor(ys.length / 2)], prev = ys.filter(y => y < mid).pop();
+        PAGE.b = [Math.round((prev + mid) / 2 / 5) * 5]; PG_GEOM = null; const d = pbHand(); d.byHand = PAGE.b[0]; out.push(['drill station, a break by hand', d]); PAGE.b = []; PG_GEOM = null; }
+      return out; }, json);
+    const r = await withPB(page, pb => pb.evaluate(hs => hs.map(([n, d]) => { const x = circuitToPrint(d, { uid, defaultTB, long: 'tight' });
+      const sheetOf = new Map(); x.doc.sheets.forEach((s, k) => s.parts.forEach(p => { if (p.cbi != null) sheetOf.set(p.cbi, k); }));
+      const cuts = d.pgc ? d.pgc.c : [], pageOf = y => cuts.filter(c => y > c).length, mix = new Map(), order = [];
+      d.parts.forEach((a, i) => { if (!sheetOf.has(i)) return; const k = sheetOf.get(i); if (!mix.has(k)) mix.set(k, new Set()); mix.get(k).add(pageOf(+a[2])); order.push([pageOf(+a[2]), k]); });
+      return { n, first: cuts[0], byHand: d.byHand, pages: cuts.length + 1, sheets: x.doc.sheets.length, land: x.doc.sheets.every(s => s.land), mixed: [...mix.values()].filter(s => s.size > 1).length, backwards: order.filter(([p, k]) => order.some(([p2, k2]) => p2 < p && k2 > k)).length }; }), hs));
+    const out = [];
+    for (const x of r) { if (!x.pages || x.mixed || x.backwards || x.sheets < x.pages) out.push(x.n + ': ' + JSON.stringify(x));
+      if (/landscape/.test(x.n) !== x.land) out.push(x.n + ': sheets ' + (x.land ? 'landscape' : 'portrait')); }
+    if (!(r[3].pages >= 2 && r[3].first === r[3].byHand)) out.push('the break set by hand: ' + JSON.stringify(r[3]) + ' (want the first break where it was set)');
+    return out;
+  });
+
   await check('Page Layout (Dallas, 1 Dec 2026): the sheets drawn over the circuit; per-circuit scale (Fit Width or a percentage) and paper turn; suggested page breaks between rungs that can be dragged and given back; saved with the circuit, undone, and followed exactly by the Print Diagram (pages across then down, arrows where wires run on)', async page => {
     const out = [];
     const json = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'current_flow_test.json'), 'utf8');

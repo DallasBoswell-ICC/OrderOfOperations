@@ -668,6 +668,8 @@ function circuitToPrint(d, env) {
     const w = circuitToPrint(d, { ...env, long: 'wrap', landTried: 1 }); if (linkThin(w.doc) >= linkThin(r.doc)) return r;
     w.notes.changed.unshift('Kept portrait: drawn landscape, a sheet was left less than half full (its rungs too tall to share a shorter sheet), so the long rungs are wrapped instead');
     return w; }
+  // (handed over with its Page Layout (pgc: the page breaks down the circuit, landscape): kept apart from the circuit itself)
+  const PGC = d && d.pgc && typeof d.pgc === 'object' ? d.pgc : null; if (PGC) { d = { ...d }; delete d.pgc; if (PGC.l && !env.paper) env = { ...env, paper: { paper: 'letter', land: true } }; }
   const dIn = d; d = linkV1(d);   // (a version 2 file: read as version 1; the print keeps the file as it was)
   if (!d || typeof d !== 'object' || !Array.isArray(d.parts) || !Array.isArray(d.wires)) throw new Error('That is not a circuit from Circuit Builder.');
   const uid = env.uid, changed = [], left = [], note = (list, s) => { if (!list.includes(s)) list.push(s); };
@@ -1163,11 +1165,12 @@ function circuitToPrint(d, env) {
   // can be helped, then the fewest sheets. Every line between rungs is looked at, not just the first that fills a sheet)
   const between = y => !GR.groups.some(([a, b]) => y > a && y < b);
   const base = Math.min(...GR.groups.slice(0, -1).map((g, i) => { const c = []; for (let y = g[1] + 20; y < GR.groups[i + 1][0]; y += 20) if (okCut(y)) c.push(crossing(y)); return c.length ? Math.min(...c) : Infinity; }).concat([Infinity]));
-  const cuts = [];
-  if (gy1 - (gy0 - 40) > room) {
-    const cand = []; for (let C = linkSnap(gy0) + 20; C < gy1; C += 20) { const ok = okCut(C), x = crossing(C);
+  // (the breaks between start and end (for the whole print, or one Page Layout page too tall for a sheet))
+  const planCuts = (start, endY) => { const cuts = [];
+  if (endY - start > room) {
+    const cand = []; for (let C = linkSnap(start + 40) + 20; C < endY; C += 20) { const ok = okCut(C), x = crossing(C);
       cand.push({ C, cost: ok ? (between(C) ? 0 : 400) + 1000 * Math.max(0, x - (Number.isFinite(base) ? base : 0)) + 10 * x : 1e6 + 1000 * x }); }
-    const start = gy0 - 40, best = cand.map(() => null);
+    const best = cand.map(() => null);
     // (Dallas, 19 Nov 2026: no near-empty sheets. Each sheet but the last is charged for the room it leaves empty, never as much as
     // cutting inside a rung or one more wire: of the breaks as good as each other, the sheets fill up in reading order)
     // (measured to the end of the rung before the break, so every line in one gap between rungs costs the same, and the break still
@@ -1178,9 +1181,28 @@ function circuitToPrint(d, env) {
     const emptyPen = (C, from) => Math.round(300 * Math.max(0, room - (rungEnd(C) - from)) / room) + (partYs.some(y => y > from && y <= C) ? 0 : 3000);
     for (let i = 0; i < cand.length; i++) { if (cand[i].C - start <= room) best[i] = { cost: cand[i].cost + 50 + emptyPen(cand[i].C, start), prev: -1, n: 1 };
       for (let j = i - 1; j >= 0 && cand[i].C - cand[j].C <= room; j--) if (best[j]) { const c = best[j].cost + cand[i].cost + 50 + emptyPen(cand[i].C, cand[j].C); if (!best[i] || c < best[i].cost) best[i] = { cost: c, prev: j, n: best[j].n + 1 }; } }
-    let end = -1, endCost = Infinity; for (let i = 0; i < cand.length; i++) if (best[i] && gy1 - cand[i].C <= room && best[i].cost < endCost) { endCost = best[i].cost; end = i; }
+    let end = -1, endCost = Infinity; for (let i = 0; i < cand.length; i++) if (best[i] && endY - cand[i].C <= room && best[i].cost < endCost) { endCost = best[i].cost; end = i; }
     for (let i = end; i >= 0; i = best[i].prev) cuts.unshift(cand[i].C);
   }
+  return cuts; };
+  const cuts = planCuts(gy0 - 40, gy1);
+  // (stage 3 step 5, Dallas, 2 Dec 2026: handed over from Circuit Builder with its Page Layout: the sheets break where its pages
+  // do. Each page break, between the parts above it in the circuit and those below, at the best line in that gap on the print.
+  // If a sheet would then be too tall for the paper, or a gap can't be found, the print's own breaks instead)
+  const PGFORCED = new Set();
+  if (PGC && Array.isArray(PGC.c)) { const withR = made.filter(m => m.r && Number.isFinite(+m.r.y)), ys = o => linkPbTerms(o).map(q => q[1]).concat(o.y), mine = [];
+    let okAll = true;
+    for (const c of PGC.c.map(Number).filter(Number.isFinite).sort((a, b) => a - b)) {
+      const A = withR.filter(m => +m.r.y < c), B = withR.filter(m => +m.r.y > c); if (!A.length || !B.length) continue;
+      const lo = Math.max(...A.flatMap(m => ys(m.o))), hi = Math.min(...B.flatMap(m => ys(m.o)));
+      let best = null; for (let C = linkSnap(lo) + 20; C < hi; C += 20) { if (!okCut(C)) continue; const cost = (between(C) ? 0 : 400) + 10 * crossing(C); if (!best || cost < best[0]) best = [cost, C]; }
+      if (!best) { okAll = false; break; } if (!mine.length || best[1] > mine[mine.length - 1]) mine.push(best[1]); }
+    if (okAll) { const tops2 = [gy0 - 40, ...mine, gy1], all = []; let more = 0;
+      // (a page taller than a sheet: broken again inside it, where the print would break it)
+      for (let i = 1; i < tops2.length; i++) { const extra = planCuts(tops2[i - 1], tops2[i]); more += extra.length; all.push(...extra); if (i < tops2.length - 1) all.push(tops2[i]); }
+      cuts.length = 0; cuts.push(...all); for (const c of mine) PGFORCED.add(c);
+      if (mine.length) note(changed, 'Sheets broken where the circuit\'s Page Layout breaks its pages' + (more ? ` (${more} more break${more > 1 ? 's' : ''} where a page was taller than a sheet)` : ''));
+      else if (more) note(changed, `The circuit's one Page Layout page is taller than a sheet here: broken where it fits`); } }
   // (where runs crossing a break close together can be stepped (see below): plain upright wire, nothing joined to it)
   const STEP = 80, plainV = (x, y) => { const k = K(x, y), ns = E.get(k); return !!ns && ns.size === 2 && ns.has(K(x, y - 20)) && ns.has(K(x, y + 20)) && !termAt.has(k) && !railAt.has(k); };
   const clearRun = (x, a, b) => { for (let y = Math.min(a, b); y <= Math.max(a, b); y += 20) if (!plainV(x, y)) return false; return true; };
@@ -1189,7 +1211,7 @@ function circuitToPrint(d, env) {
   const crossX = C => [...E].filter(([k, ns]) => { const [x, y] = XY(k); return y === C - 20 && ns.has(K(x, C)); }).map(([k]) => XY(k)[0]).sort((a, b) => a - b);
   const steps = xs => { let j = 0; return xs.map((x, i) => (j = i && x - xs[i - 1] < 140 ? j + 1 : 0)); };
   const stepsOK = C => { const xs = crossX(C), js = steps(xs); return xs.every((x, i) => !js[i] || (clearRun(x, C - 20 - js[i] * STEP, C - 20) && clearRun(x, C + 20, C + 20 + js[i] * STEP))); };
-  cuts.forEach((C, ci) => { if (stepsOK(C)) return; const n0 = crossX(C).length, lo = ci ? cuts[ci - 1] : gy0 - 40, hi = ci + 1 < cuts.length ? cuts[ci + 1] : gy1;
+  cuts.forEach((C, ci) => { if (stepsOK(C) || PGFORCED.has(C)) return;   // (a Page Layout break stays in its own gap) const n0 = crossX(C).length, lo = ci ? cuts[ci - 1] : gy0 - 40, hi = ci + 1 < cuts.length ? cuts[ci + 1] : gy1;
     for (let d = 20; d <= 800; d += 20) for (const C2 of [C + d, C - d]) {
       if (cuts[ci] !== C || C2 - lo > room || hi - C2 > room || C2 <= lo || C2 >= hi || !okCut(C2) || !between(C2) || crossX(C2).length !== n0 || !stepsOK(C2)) continue;
       cuts[ci] = C2; return; } });

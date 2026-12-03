@@ -259,15 +259,18 @@ function showLinkNote(c, n) {
     + (n.same ? '' : '<p class="hint" style="margin-top:8px">Check the timers’ times and the lights’ colors on each part’s tab before running it.</p>');
   document.getElementById('link-dlg').showModal();
 }
+// the circuit as handed to Print Builder: with its Page Layout's page breaks down the circuit and orientation (pgc), so the print's
+// sheets break where its pages do (stage 3 step 5); one column of pages only
+function pbHand() { const d = circuitData(); try { const g = pageGeom(true); if (g.xs.length === 1) d.pgc = { c: g.cuts.slice(1, -1), ...(PAGE.l ? { l: 1 } : {}) }; } catch (_) {} return d; }
 // Export: a window with each other O³ program this circuit can open in
 const exportDlg = document.getElementById('export-dlg');
 document.getElementById('export-btn').addEventListener('click', () => { document.getElementById('export-msg').textContent = ''; exportDlg.showModal(); });
 document.getElementById('export-pb').addEventListener('click', () => {
-  const m = linkHandOff('circuit', circuitData(), PB_URL);
+  const m = linkHandOff('circuit', pbHand(), PB_URL);
   if (m) document.getElementById('export-msg').textContent = m; else { exportDlg.close(); toast('Opened in Print Builder, in a new tab.'); }
 });
 document.getElementById('save-pb').addEventListener('click', () => {
-  const m = linkHandOff('circuit', circuitData(), PB_URL);
+  const m = linkHandOff('circuit', pbHand(), PB_URL);
   document.getElementById('copy-msg').textContent = m || 'Opened in Print Builder, in a new tab.';
   if (!m) { saveDlg.close(); toast('Opened in Print Builder, in a new tab.'); }
 });
