@@ -4163,6 +4163,21 @@ const DEF_CIRCUIT = `
     return out;
   });
 
+  await check('Prints keep no coordinate maps (Dallas, 2 Dec 2026, stage 3 step 4): a print made from a circuit with lasting part IDs carries only the circuit and its fingerprint, and still comes back part by part (a part added on it beside what it is wired to); one made from an older circuit file keeps its maps', async page => {
+    const [d, old] = await page.evaluate(() => { loadPreset('seal'); normalize(); draw(); const d = circuitData(), old = { ...d }; delete old.pi; delete old.wm; old.v = 1; old.wires = linkV1(d).wires; return [d, old]; });
+    const P = await withPB(page, pb => pb.evaluate(([d, old]) => { const a = circuitToPrint(d, { uid, defaultTB, long: 'tight' }).doc, b = circuitToPrint(old, { uid, defaultTB, long: 'tight' }).doc;
+      const c = JSON.parse(JSON.stringify(a)); c.link.fp = 'changed'; const S = c.sheets[0], coil = S.parts.find(p => p.t === 'coil'), con = S.parts.find(p => /^con_/.test(p.t));
+      const q = { ...JSON.parse(JSON.stringify(coil)), id: uid('p'), tag: 'Y' }; delete q.cb; delete q.cbi; q.y += 240; S.parts.push(q); S.wires.push({ id: uid('w'), a: { p: q.id, i: 0 }, b: { p: con.id, i: 0 }, pts: [] });
+      return { keys: Object.keys(a.link).sort().join(), oldKeys: Object.keys(b.link).sort().join(), added: c }; }, [d, old]));
+    const r = await page.evaluate(P => { const b = printToCircuit(P.added), y = b.data.parts.find(a => a[0] === 'coil' && a[3] === 'Y'), C = linkCheck(P.added, { data: b.data, map: [] });
+      return [/part by part/.test(b.notes.changed.join()), !!y && +y[2] > 200 && +y[2] < 700, C.over, C.thru]; }, P);
+    const out = [];
+    if (P.keys !== 'cb,fp,from,v') out.push('a print from a circuit with IDs carries: ' + P.keys);
+    if (!/oy/.test(P.oldKeys)) out.push('a print from an older circuit file lost its maps: ' + P.oldKeys);
+    if (r.join() !== 'true,true,0,0') out.push('changed (a coil added, wired to the seal-in contact): ' + r + ' (part by part, the coil near the rungs, none on another, no wire through a part)');
+    return out;
+  });
+
   await check('Page Layout (Dallas, 1 Dec 2026): the sheets drawn over the circuit; per-circuit scale (Fit Width or a percentage) and paper turn; suggested page breaks between rungs that can be dragged and given back; saved with the circuit, undone, and followed exactly by the Print Diagram (pages across then down, arrows where wires run on)', async page => {
     const out = [];
     const json = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'current_flow_test.json'), 'utf8');

@@ -114,6 +114,7 @@ function printToCircuit(doc) {
   if (doc.link && doc.link.cb) {
     // (stage 3: by which part is which, when the circuit it was made from has lasting part IDs)
     try { const z = linkById(doc); if (z) return linkOut(z); } catch (e) { /* the old way */ }
+    if (doc.link.v === 3) { const b = linkBuild(doc, false); b.notes.changed.unshift('Drawn again from the print (it could not be put back part by part)'); return linkOut(b); }
     const a = linkBuild(doc, true), ca = linkCheck(doc, a);
     if (ca.ok) return linkOut(a);
     const b = linkBuild(doc, false), cb = linkCheck(doc, b);
@@ -520,7 +521,7 @@ var LINK_WHY = '';   // (why the last print could not come back part by part, fo
 function linkById(doc) {
   const old = linkV1(doc.link.cb);
   if (!old || !Array.isArray(old.pi) || !old.wm || !Array.isArray(old.wm.w) || !Array.isArray(old.parts)) { LINK_WHY = 'no ids'; return null; }
-  const b = linkBuild(doc, true), nu = b.data, bars = old.pw !== 'boxes';
+  const b = linkBuild(doc, doc.link.v !== 3), nu = b.data, bars = old.pw !== 'boxes';   // (a print with maps (v: 2): parts put back through them first)
   if (!Array.isArray(nu.pi)) { LINK_WHY = 'no merged ids'; return null; }
   const oldAt = new Map(old.pi.map((id, o) => [id, o]));
   // each part: from the circuit's own (at its own place) or new from the print
@@ -533,17 +534,24 @@ function linkById(doc) {
   // what the print joins, terminal by terminal ('n:j': part n's terminal j; L1, L2: the bars)
   const P = linkPrintNets(doc), D = linkUF(), byPrint = new Map(b.idx.map((it, n) => it ? [it.k + ':' + it.id, n] : null).filter(Boolean));
   const at0 = nu.parts.map(row => linkRowTerms(row).map(q => q.join(',')));
+  // (a part back at its own place may be turned differently on the print: each of its ends as the print has it is the one on the same
+  // side of it in the circuit)
+  const roleOf = (n, j) => { if (R[n].o == null) return j; const bt = linkRowTerms(nu.parts[n]), ot = linkRowTerms(R[n].row); if (bt.length !== ot.length || !bt[j]) return j;
+    const bo = [bt[j][0] - +nu.parts[n][1], bt[j][1] - +nu.parts[n][2]]; let best = j, bd = Infinity;
+    ot.forEach((q, i) => { const dd = Math.abs(q[0] - +R[n].row[1] - bo[0]) + Math.abs(q[1] - +R[n].row[2] - bo[1]); if (dd < bd) { bd = dd; best = i; } }); return best; };
   for (const m of b.map) { const n = byPrint.get(m.k + ':' + m.id); if (n == null) continue;
-    m.ts.forEach((q, i) => { if (!q) return; const j = at0[n].indexOf(q.join(',')); if (j < 0) return; D.u(n + ':' + j, 'P' + P.f(m.k + ':p:' + m.id + ':' + i)); }); }
+    m.ts.forEach((q, i) => { if (!q) return; const j = at0[n].indexOf(q.join(',')); if (j < 0) return; D.u(n + ':' + roleOf(n, j), 'P' + P.f(m.k + ':p:' + m.id + ':' + i)); }); }
   if (bars) for (const L of ['L1', 'L2']) if (P.has('R:' + L)) D.u(L, 'P' + P.f('R:' + L));
   // continuations of one number are joined whatever the wiring (both sides alike)
+  // (a supply, phase or ground box, or a continuation, is one point electrically, whichever side it is wired from)
+  const boxJoin = U => R.forEach((r, n) => { if (!['ph', 'gnd', 'l1', 'l2', 'jmp'].includes(r.row[0])) return; const ts = linkRowTerms(r.row); for (let j = 1; j < ts.length; j++) U.u(n + ':0', n + ':' + j); });
   const jmpJoin = U => { const J = new Map(); R.forEach((r, n) => { if (r.row[0] !== 'jmp') return; const key = String(r.row[3]); linkRowTerms(r.row).forEach((q, j) => { if (J.has(key)) U.u(n + ':' + j, J.get(key)); else J.set(key, n + ':' + j); }); }); };
-  jmpJoin(D);
+  jmpJoin(D); boxJoin(D);
   // the circuit's own wiring, its ends on the parts still there
   const endKey = e => e == null ? null : e === 'L1' || e === 'L2' ? (bars ? e : null) : Array.isArray(e) ? (oToN.has(e[0]) && R[oToN.get(e[0])].row[0] === old.parts[e[0]][0] ? oToN.get(e[0]) + ':' + e[1] : undefined) : 'N' + e;
   let paths = old.wm.w.map(([pts, a, b2]) => ({ pts: pts.map(q => [+q[0], +q[1]]), a: endKey(a), b: endKey(b2), ea: a, eb: b2 })).filter(w => w.a !== undefined && w.b !== undefined);
   const pj = (old.wm.j || []).filter(([o1, , o2]) => oToN.has(o1) && oToN.has(o2)).map(([o1, i1, o2, i2]) => [oToN.get(o1) + ':' + i1, oToN.get(o2) + ':' + i2]);
-  const comps = () => { const K = linkUF(); paths.forEach((w, i) => { K.f('w' + i); for (const e of [w.a, w.b]) if (e) K.u('w' + i, e); }); for (const [x, y] of pj) K.u(x, y); jmpJoin(K); return K; };
+  const comps = () => { const K = linkUF(); paths.forEach((w, i) => { K.f('w' + i); for (const e of [w.a, w.b]) if (e) K.u('w' + i, e); }); for (const [x, y] of pj) K.u(x, y); jmpJoin(K); boxJoin(K); return K; };
   // a run joining what the print keeps apart: out (and everything joined with it, to be wired again as the print says)
   { const K = comps(), roots = new Map(), real = k => /^\d+:\d+$/.test(k) || k === 'L1' || k === 'L2';
     const note = k => { if (!real(k)) return; const r = K.f(k); if (!roots.has(r)) roots.set(r, new Set()); roots.get(r).add(D.f(k)); };
@@ -556,8 +564,15 @@ function linkById(doc) {
   // a part new on the print: where the print puts it, moved along (then down) clear of the others
   { const placed = R.map((r, n) => r.o != null ? linkCbBox(r.row) : null);
     const clash = (bx, n) => placed.some((q, i) => i !== n && q && Math.min(q.x1, bx.x1) - Math.max(q.x0, bx.x0) > -10 && Math.min(q.y1, bx.y1) - Math.max(q.y0, bx.y0) > -10);
+    // (beside what it is wired to: kept where the print puts it from the nearest part it is joined to that is back at its own
+    // place, or else the nearest such part)
+    const mates = R.map((r, n) => r.o != null ? n : -1).filter(n => n >= 0), dist2 = (a, c) => Math.abs(+a[1] - +c[1]) + Math.abs(+a[2] - +c[2]);
+    const netsOf = n => new Set(at0[n].map((_, j) => D.has(n + ':' + j) ? D.f(n + ':' + j) : null).filter(Boolean));
     R.forEach((r, n) => { if (r.o != null) return; let bx = linkCbBox(r.row); if (!bx) return;
       const move = (dx, dy) => { r.row[1] = +r.row[1] + dx; r.row[2] = +r.row[2] + dy; };
+      { const mine = netsOf(n), wired = mates.filter(m => [...netsOf(m)].some(x => mine.has(x))), pool = wired.length ? wired : mates;
+        const m = pool.reduce((best, m) => best == null || dist2(nu.parts[m], nu.parts[n]) < dist2(nu.parts[best], nu.parts[n]) ? m : best, null);
+        if (m != null) { move(+R[m].row[1] - +nu.parts[m][1], +R[m].row[2] - +nu.parts[m][2]); bx = linkCbBox(r.row); } }
       for (let g = 0; g < 200 && clash(bx, n); g++) { move(20, 0); bx = linkCbBox(r.row); }
       placed[n] = bx; T[n] = linkRowTerms(r.row); }); }
   // (the L2 bar moved out past a part added beyond it: the wires to it go on to it)
@@ -609,6 +624,7 @@ function linkById(doc) {
   if (Array.isArray(old.sn)) out.sn = old.sn.map((s, i) => ({ ...((nu.sn || [])[i] || s), wl: (s.wl || []).map(([wi, f]) => oldW[wi] && onIt(...mid(oldW[wi])) ? [...mid(oldW[wi]), f] : null).filter(Boolean) }));
   // (checked: joined just as the print joins it)
   const chk = linkV1(out), C = linkUF(); linkCbJoin(chk, C);
+  rows.forEach(r => { if (['ph', 'gnd', 'l1', 'l2', 'jmp'].includes(r[0])) { const ts = linkRowTerms(r); for (let j = 1; j < ts.length; j++) C.u('t' + ts[0].join(','), 't' + ts[j].join(',')); } });
   const pToC = new Map(), cToP = new Map();
   for (let n = 0; n < rows.length; n++) for (let j = 0; j < T[n].length; j++) { const k = n + ':' + j; if (!D.has(k)) continue; const pk = D.f(k), ck = C.f('t' + T[n][j].join(','));
     if ((pToC.has(pk) && pToC.get(pk) !== ck) || (cToP.has(ck) && cToP.get(ck) !== pk)) { LINK_WHY = 'joins: ' + k + ' ' + JSON.stringify(T[n][j]); return null; } pToC.set(pk, ck); cToP.set(ck, pk); }
@@ -1252,6 +1268,9 @@ function circuitToPrint(d, env) {
   if (d.fl || d.sn) note(left, 'Planted faults (they stay with the circuit, and come back with it)');
   const doc = { kind: 'o3-print', v: 1, tb: env.defaultTB(), sheets, cur: 0 };
   const tf = doc.tb.fields.find(f => /title/i.test(f.label)); if (tf) tf.value = d.name || 'Circuit';
+  // (stage 3 step 4, Dallas, 2 Dec 2026: a circuit with lasting part IDs comes back part by part (linkById), so its print keeps no
+  // maps of where things went (v: 3); one without them (an older file) keeps them, to come back the old way)
+  if (Array.isArray(d0.pi)) doc.link = { from: 'circuit-builder', v: 3, cb: d0, fp: linkFingerprint(doc) }; else
   doc.link = { from: 'circuit-builder', v: 2, cb: d0, ox: OX, ...(OXs.some(v => v !== OX) ? { oxs: OXs } : {}), oy: sheets.map((_, k) => OY(k)), sy, ...(syMap ? { sk: syMap[0], sn: syMap[1] } : {}), ...(xb ? { xb } : {}), ...(ylink ? { ym: ylink } : {}), fp: linkFingerprint(doc) };
   return { doc, notes: { changed, left }, ask };
 }
