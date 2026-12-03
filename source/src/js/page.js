@@ -1,6 +1,7 @@
 /* =====================================================================
-   Page Layout (Dallas, 1 Dec 2026): the sheets of paper drawn over the circuit while building, so you can see before you print what goes on which sheet. Whatever sits inside a page prints on that sheet,
-   in the same place (the Print Diagram follows these pages exactly).
+   Page Layout (Dallas, 1 Dec 2026): the sheets of paper drawn over the circuit while building, so you can see before you print what goes on which sheet.
+   The print (Print, and Open in Print Builder: since 3 Dec 2026 one print, Print Builder's) breaks its sheets where these pages break,
+   in their orientation, each sheet laid out with the print's own spacing.
    - Each circuit keeps its own page setup (saved in its file as pg): its Scale (Fit Width, the largest of the steps
      that puts the whole width on one sheet, or a percentage: 100% = Print Builder's own size, a unit 1/312.5 in), and
      Portrait or Landscape (letter paper).

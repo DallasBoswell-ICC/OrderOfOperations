@@ -353,7 +353,8 @@
   <div class="pd-bar">
     <h2 id="pd-title">Print Diagram</h2>
     <label class="pd-field">Drawn by <input id="pd-name" maxlength="40" autocomplete="off" spellcheck="false"></label>
-    <span class="pd-field">Size <span class="seg" role="group" aria-label="How big to print it"><button type="button" data-psize="large" aria-pressed="true" data-tip="As the pages are laid out (Page Layout on the Home tab): its scale, paper and page breaks">As Laid Out</button><button type="button" data-psize="fit" aria-pressed="false" data-tip="The whole circuit on one sheet (smaller)">Fit on one sheet</button></span> <span class="pd-count" id="pd-count"></span></span>
+    <label class="pd-field" id="pd-long-f" hidden data-tip="Some rungs are too long for letter portrait, with room for every tag, name and wire number: how to draw them (as Print Builder asks)">Long rungs <select id="pd-long"><option value="land">Landscape When Needed</option><option value="tight">Stay Portrait, Tighter</option><option value="wrap">Wrap Long Rungs</option><option value="cont">Continue on a New Rung</option></select></label>
+    <span class="pd-count" id="pd-count"></span>
     <span class="pd-field pd-zoom" role="group" aria-label="Zoom">Zoom <button type="button" id="pz-out" aria-label="Zoom out" data-tip="Zoom out (Ctrl + the wheel, or Ctrl+−)">−</button><button type="button" id="pz-level" class="pz-level" data-tip="The size on screen, against the real sheet: click for 100%">100%</button><button type="button" id="pz-in" aria-label="Zoom in" data-tip="Zoom in (Ctrl + the wheel, or Ctrl++)">+</button><button type="button" id="pz-fit" aria-pressed="true" data-tip="The whole sheet in view (Ctrl+0)">Fit</button></span>
     <span class="pd-note"></span>
     <button type="button" class="primary" id="pd-print" data-tip="Print the sheets. To save a PDF instead, choose “Save as PDF” in the print window.">Print…</button>

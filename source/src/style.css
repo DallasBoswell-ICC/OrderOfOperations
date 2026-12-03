@@ -648,3 +648,5 @@ body.ts #mode-group { display: none !important; }   /* (the pushbutton modes are
 .pg-row { display: flex; gap: 4px; align-items: center; }
 .pg-row select { flex: 1; }
 .tool.small.pg-reset { padding: 4px 6px; min-width: 0; }
+/* (Print Builder's title block in the Print preview: its own boxes and lines, not the old print's) */
+.pbk .pr-tb > div { border-left: 0; border-top: 0; }

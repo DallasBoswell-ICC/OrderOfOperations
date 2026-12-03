@@ -71,6 +71,8 @@ MODULES = [
 
 # shared with Print Builder (../shared): the two programs opening each other's work
 SHARED = ["o3link-tables.js", "o3link.js"]
+# Print Builder's own drawing of a print, built in (see build())
+PBKIT = ["psym.js", "symbols.js", "model.js", "nets.js", "render.js"]
 
 
 def build() -> Path:
@@ -86,6 +88,15 @@ def build() -> Path:
     js = "\n".join(f"/* ---- js/{name} ---- */\n" + (SRC / "js" / name).read_text(encoding="utf-8") for name in MODULES)
     # (and, ahead of them, what it shares with Print Builder: opening each other's work)
     js = "\n".join(f"/* ---- shared/{name} ---- */\n" + (ROOT.parent / "shared" / name).read_text(encoding="utf-8") for name in SHARED) + "\n" + js
+    # (and Print Builder's own drawing of a print, in a closure of its own (PBKIT): the Print button shows the print Print Builder
+    # makes, exactly (Dallas, 3 Dec 2026). Its page styles come with it, kept to the preview's pages (.pbk))
+    PBSRC = ROOT.parent / "print-builder" / "source" / "src"
+    kit = "\n".join(f"/* ---- print-builder/js/{name} ---- */\n" + (PBSRC / "js" / name).read_text(encoding="utf-8") for name in PBKIT)
+    kit += "\n/* ---- pbkit/kit-tail.js ---- */\n" + (SRC / "pbkit" / "kit-tail.js").read_text(encoding="utf-8")
+    js = js.replace("/* ---- js/constants.js ---- */", "const PBKIT = (() => {\n" + kit + "\n})();\n/* ---- js/constants.js ---- */", 1)
+    import re as _re
+    pbcss = [l for l in (PBSRC / "style.css").read_text(encoding="utf-8").splitlines() if l.startswith(".pr-") or l.startswith(".tbf")]
+    css += "\n/* ---- Print Builder's own page styles, for its prints in the Print preview ---- */\n" + "\n".join(_re.sub(r"(^|\}\s*)([^{}]+)\{", lambda m: m.group(1) + ", ".join(".pbk " + s.strip() for s in m.group(2).split(",")) + " {", l) for l in pbcss) + "\n"
     # the scripts sit inside the page's <script> tag: the text "</script" anywhere in them would end it early
     if "</script" in js.lower():
         raise SystemExit("A script contains </script, which would end the page's <script> early: write it <\\/script")

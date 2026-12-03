@@ -2403,74 +2403,63 @@ const DEF_CIRCUIT = `
     else { const xs = [...r[1][0].matchAll(/H([\d.]+)/g)].map(m => +m[1]); if (!xs.some(x => Math.abs(x - 400) >= 40)) out.push('coil between: the link still runs straight through it: ' + r[1][0]); }
     return out;
   });
-  await check('Print Diagram: wire numbers (control 1, 2, then reading order; power L1, L1A... and T1, T1A...), line numbers, cross-references, title block; printing puts the sheet alone on the page', async page => {
+  const PB_PAGE = 'file://' + path.resolve(__dirname, '..', '..', 'print-builder', 'source', 'dist', ...(process.argv.includes('--demo') ? ['demo'] : []), 'Print_Builder.html');
+  const withPB = async (page, fn) => { const pb = await page.context().newPage(); const errs = []; pb.on('pageerror', e => errs.push(e.message)); await pb.goto(PB_PAGE); await pb.waitForTimeout(300); try { return await fn(pb); } finally { if (errs.length) page.errors.push(...errs.map(e => 'Print Builder: ' + e)); await pb.close(); } };
+  await check('Print Diagram (Dallas, 3 Dec 2026: one print for both programs): the preview is the print Print Builder makes of the circuit, sheet for sheet and word for word (FWD/REV, with its long rungs as chosen; a selector switch\'s blocks; a seal-in on the bars); Drawn by typed in is on it and remembered; Long rungs shows only when some are too long, and is remembered; printing puts each sheet alone on a page its own size', async page => {
     const out = [];
+    const texts = html => { const d = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html'); return [...d.querySelectorAll('.pr-page')].map(pg => [...pg.querySelectorAll('text')].map(t => t.textContent).filter(s => s.trim()).sort().join('|')); };
+    // (the same circuit opened in Print Builder, as Open in Print Builder hands it over, drawn by the same name, long rungs drawn the same way)
+    const inPB = async (d, long, by) => withPB(page, pb => pb.evaluate(([d, long, by]) => { openCircuit(d, undefined, long); const dl = document.getElementById('link-dlg'); if (dl.open) dl.close();
+      for (const f of doc.tb.fields) if (/drawn\s*by/i.test(f.label)) f.value = by; A = analyse(); return doc.sheets.map((s, k) => pageHTML(s, k, A)).join(''); }, [d, long, by]));
+    const same = async (what, long) => { const [d, html, by] = await page.evaluate(() => [pbHand(), document.getElementById('pd-view').innerHTML, document.getElementById('pd-name').value]);
+      const mine = await page.evaluate(([f, h]) => (0, eval)('(' + f + ')')(h), [texts.toString(), html]), theirs = await page.evaluate(([f, h]) => (0, eval)('(' + f + ')')(h), [texts.toString(), await inPB(d, long, by)]);
+      if (mine.length !== theirs.length) out.push(what + ': ' + mine.length + ' sheets in the preview, ' + theirs.length + ' in Print Builder');
+      else mine.forEach((m, k) => { if (m !== theirs[k]) out.push(what + ', sheet ' + (k + 1) + ': not as Print Builder draws it'); }); return mine; };
     const d = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'fwdrev.json'), 'utf8'));
-    await page.evaluate(d => { const c = readCircuit(d); PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; circuitName = c.name; normalize(); fit(true); draw(); }, d);
-    await page.evaluate(() => { try { localStorage.removeItem(PRINT_NAME_KEY); } catch (_) {} });
-    await page.click('#print-btn'); await page.waitForTimeout(150);
+    await page.evaluate(d => { useCircuit(readCircuit(d), ''); normalize(); fit(true); draw(); try { localStorage.removeItem(PRINT_NAME_KEY); localStorage.removeItem(PRINT_LONG_KEY); } catch (_) {} printLong = 'tight'; }, d);
+    await page.click('#print-btn'); await page.waitForTimeout(250);
     if (!(await page.evaluate(() => document.getElementById('print-dlg').open))) return out.concat('Print did not open the preview');
-    const got = await page.evaluate(() => [...new Set([...document.querySelectorAll('#pd-view .pr-page:first-child .wn')].map(t => t.textContent))].sort().join(' '));
-    const want = ['1', '2', 'X1', ...Array.from({ length: 16 }, (_, i) => String(i + 3)), ...[1, 2, 3].flatMap(n => ['L' + n + 'A', 'L' + n + 'B']), ...[1, 2, 3, 4, 5, 6].flatMap(n => ['T' + n, 'T' + n + 'A'])].sort().join(' ');
-    if (got !== want) out.push('wire numbers: ' + got + ' (want ' + want + ')');
-    // (reading order: on the top rung, after M-STOP is 3, after ON is 4)
-    const at = await page.evaluate(() => { const t = [...document.querySelectorAll('#pd-view .pr-page:first-child .wn')].filter(e => +e.getAttribute('y') === 1191).map(e => [+e.getAttribute('x'), e.textContent]).sort((a, b) => a[0] - b[0]); return t.map(e => e[1]).join(','); });
-    if (at !== '1,3,4,2') out.push('top rung, left to right: ' + at + ' (want 1,3,4,2)');
-    const lines = await page.evaluate(() => [...document.querySelectorAll('#pd-view .pr-page:first-child .ln')].map(t => t.textContent).join(','));
-    if (lines !== '1,2,3,4,5,6,7,8,9,10,11') out.push('line numbers: ' + lines);
-    const xr = await page.evaluate(() => [...document.querySelectorAll('#pd-view .pr-page:first-child .xr')].map(t => t.textContent + (t.getAttribute('text-decoration') ? '_' : '')).join(''));
-    if (xr !== '2,3,8,104,5,_PWR3,_6,PWR') out.push('cross-references: ' + xr + ' (want Z 2,3,8,10; X 4,5(NC),PWR; Y 3(NC),6,PWR)');
+    const fw = await same('FWD/REV', 'tight');
     const tb = await page.evaluate(() => document.querySelector('#pd-view .pr-tb').textContent.replace(/\s+/g, ' '));
-    for (const s of ['FWD/REV_Interlock_Ovrtrvl', 'Student Name', 'Illinois Central College', 'Electrical Troubleshooting', '1 of 2']) if (!tb.includes(s)) out.push('title block has no ' + s);
-    // large enough to read: the wide FWD/REV circuit on landscape sheets, split between rungs, each saying where it carries on
-    const sheets = await page.evaluate(() => [document.querySelectorAll('#pd-view .pr-page').length, document.querySelectorAll('#pd-view .pr-page.land').length, document.getElementById('pd-count').textContent, [...document.querySelectorAll('#pd-view .pr-tb')].map(t => /(\d) of (\d)/.exec(t.textContent).slice(1).join('/')).join(' ')].join('|'));
-    if (sheets !== '2|0|2 letter sheets|1/2 2/2') out.push('sheets (count, landscape, label, numbering): ' + sheets);
-    const conts = await page.evaluate(() => [...document.querySelectorAll('#pd-view text')].map(t => t.textContent).filter(s => /^CONTINUED/.test(s)).join(' / '));
-    if (conts !== 'CONTINUED ON SHEET 2 / CONTINUED FROM SHEET 1') out.push('continued notes: ' + conts);
-    // an arrow at each end of each wire that crosses the break (L1's and L2's rails): leaving sheet 1, coming onto sheet 2
-    const arr = await page.evaluate(() => [...document.querySelectorAll('#pd-view .pr-page')].map(pg => [...pg.querySelectorAll('.arr:not(.in)')].map(a => a.nextSibling.textContent).join('+')).join(' / '));
-    if (arr !== '1+2 / 1+2') out.push('continuation arrows (sheet 1 / sheet 2): ' + arr);
-    // (a labelled button or coil with a label of its own goes by it: M-STOP, not PB-D; X's contacts, FORWARD)
-    const tags = await page.evaluate(() => [...document.querySelectorAll('#pd-view .pr-page:first-child text')].map(t => t.textContent));
-    if (tags.includes('PB-D') || !tags.includes('M-STOP') || tags.filter(t => t === 'FORWARD').length < 3) out.push('labels as names on the print: PB-D ' + tags.includes('PB-D') + ', FORWARD ×' + tags.filter(t => t === 'FORWARD').length);
-    // Fit on one sheet: the whole of it, smaller, remembered
-    await page.click('[data-psize="fit"]'); await page.waitForTimeout(80);
-    if (await page.evaluate(() => document.querySelectorAll('#pd-view .pr-page').length + '|' + localStorage.getItem(PRINT_SIZE_KEY)) !== '1|fit') out.push('Fit on one sheet');
-    await page.click('[data-psize="large"]'); await page.waitForTimeout(80);
+    for (const s of ['Student Name', 'Illinois Central College', 'Electrical Troubleshooting', '1 of ' + fw.length]) if (!tb.includes(s)) out.push('title block has no ' + s);
+    if (await page.evaluate(() => document.getElementById('pd-count').textContent) !== fw.length + ' letter sheet' + (fw.length > 1 ? 's' : '')) out.push('sheet count: ' + await page.evaluate(() => document.getElementById('pd-count').textContent));
+    if (!(await page.evaluate(() => document.getElementById('pd-long-f').hidden))) out.push('Long rungs offered for FWD/REV (it fits)');
     // drawn by: typed in, shown on the sheet, remembered
-    await page.fill('#pd-name', 'Pat Lee'); await page.waitForTimeout(80);
+    await page.fill('#pd-name', 'Pat Lee'); await page.waitForTimeout(120);
     if (!(await page.evaluate(() => document.querySelector('#pd-view .pr-tb').textContent.includes('Pat Lee')))) out.push('Drawn by not on the sheet');
     if (await page.evaluate(() => localStorage.getItem(PRINT_NAME_KEY)) !== 'Pat Lee') out.push('Drawn by not remembered');
-    // printing: the sheet alone, letter portrait
+    // printing: each sheet alone, on a page its own size
     await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
-    await page.click('#pd-print'); await page.waitForTimeout(120);
-    const pr = await page.evaluate(() => [window.__printed, document.querySelectorAll('#print-host .pr-page').length, document.getElementById('print-page').textContent.includes('8.5in 11in'), document.getElementById('print-dlg').open].join());
-    if (pr !== '1,2,true,false') out.push('printing (printed, sheets, letter portrait, preview closed): ' + pr);
+    await page.click('#pd-print'); await page.waitForTimeout(150);
+    const pr = await page.evaluate(() => [window.__printed, document.querySelectorAll('#print-host .pr-page').length, /@page pz8_5x11 \{ size: 8.5in 11in/.test(document.getElementById('print-page').textContent), document.getElementById('print-dlg').open, !!document.querySelector('#print-host .pr-draw svg[viewBox]')].join());
+    if (pr !== '1,' + fw.length + ',true,false,true') out.push('printing (printed, sheets, letter page, preview closed, drawings laid out): ' + pr);
     await page.emulateMedia({ media: 'print' });
     const vis = await page.evaluate(() => [getComputedStyle(document.getElementById('print-host')).display, document.querySelector('header.titlebar').getClientRects().length ? 'shown' : 'none'].join());
     if (vis !== 'block,none') out.push('in print, the sheet and the builder show: ' + vis + ' (want block,none)');
     await page.emulateMedia({ media: 'screen' });
-    // a plain circuit on the bars: 1 is the L1 bar, 2 the L2 bar; Ctrl+P opens it too
+    // long rungs (the drill station: some too long for letter portrait): offered, each way drawn as Print Builder draws it, remembered
+    await page.evaluate(j => { useCircuit(readCircuit(JSON.parse(j)), ''); normalize(); draw(); }, require('fs').readFileSync(require('path').join(__dirname, 'fixtures', 'drill-station.json'), 'utf8'));
+    await page.click('#print-btn'); await page.waitForTimeout(400);
+    if (await page.evaluate(() => document.getElementById('pd-long-f').hidden)) out.push('Long rungs not offered for the drill station');
+    else { await page.selectOption('#pd-long', 'wrap'); await page.waitForTimeout(400); await same('drill station, long rungs wrapped', 'wrap');
+      if (await page.evaluate(() => localStorage.getItem(PRINT_LONG_KEY)) !== 'wrap') out.push('Long rungs not remembered'); await page.selectOption('#pd-long', 'tight'); await page.waitForTimeout(300); }
+    await page.click('#pd-close');
+    // a seal-in on the bars (Ctrl+P opens it too): no long rungs to ask about
     await page.evaluate(() => { localStorage.setItem(PRINT_NAME_KEY, 'Student Name'); });
     await page.selectOption('#preset', 'seal'); await page.waitForTimeout(100);
-    await page.keyboard.press('Control+p'); await page.waitForTimeout(150);
+    await page.keyboard.press('Control+p'); await page.waitForTimeout(200);
     if (!(await page.evaluate(() => document.getElementById('print-dlg').open))) return out.concat('Ctrl+P did not open the preview');
-    const bars = await page.evaluate(() => [...new Set([...document.querySelectorAll('#pd-view .wn')].map(t => t.textContent))].sort((a, b) => a - b).join(','));
-    if (!/^1,2,3/.test(bars) || /L|T/.test(bars)) out.push('seal-in on the bars, wire numbers: ' + bars);
-    if (!(await page.evaluate(() => [...document.querySelectorAll('#pd-view text')].some(t => t.textContent === 'L1') && [...document.querySelectorAll('#pd-view text')].some(t => t.textContent === 'L2')))) out.push('the bars not labelled L1 and L2');
-    // the title block's two rows share their dividers (Course under Drawing type, Sheet under Rev)
-    const cols = await page.evaluate(() => { const c = [...document.querySelectorAll('#pd-view .pr-page:first-child .pr-tb > div')].map(e => e.getBoundingClientRect()); return [Math.abs(c[1].left - c[6].left), Math.abs(c[4].left - c[8].left)].map(v => v < 1).join(); });
-    if (cols !== 'true,true') out.push('title block dividers not lined up: ' + cols);
+    await same('seal-in', 'tight');
+    if (!(await page.evaluate(() => document.getElementById('pd-long-f').hidden))) out.push('Long rungs offered for the seal-in');
     await page.click('#pd-close');
-    // a selector switch drawn in two rungs: Dallas's symbol, the turning arrow on the top block only, the positions each block is closed in, linked
+    // a selector switch drawn in two rungs: as Print Builder draws it (its blocks linked)
     await page.selectOption('#preset', 'blank'); await page.waitForTimeout(60);
     await page.evaluate(() => { W = 760; W_USER = 760;
       parts.push(P('sel', 240, 160, { L: 'S', n: 3, closedIn: [0], pos: 1, color: '#0070C0', names: ['HAND', 'OFF', 'AUTO'] }), P('lamp', 560, 160, { L: '', color: '#00B050' }), P('sel', 240, 320, { L: 'S', n: 3, closedIn: [2], pos: 1, color: '#0070C0', names: ['HAND', 'OFF', 'AUTO'] }), P('lamp', 560, 320, { L: '', color: '#FF0032' }));
       wires.push(Wr(0, 160, 180, 160), Wr(300, 160, 500, 160), Wr(620, 160, W, 160), Wr(0, 320, 180, 320), Wr(300, 320, 500, 320), Wr(620, 320, W, 320)); normalize(); draw(); });
-    await page.click('#print-btn'); await page.waitForTimeout(150);
-    const ss = await page.evaluate(() => { const t = [...document.querySelectorAll('#pd-view text')].map(e => e.textContent), html = document.getElementById('pd-view').innerHTML;
-      return [t.filter(s => s === 'SS-S').length, t.includes('CLOSED: HAND'), t.includes('CLOSED: AUTO'), (html.match(/m 11\.58,11\.58/g) || []).length, /stroke-dasharray="12 10"/.test(html)].join(); });
-    if (ss !== '1,true,true,1,true') out.push('selector switch on the print (tag once, closed in HAND, AUTO, one turning arrow, linked): ' + ss);
+    await page.click('#print-btn'); await page.waitForTimeout(200);
+    await same('selector switch', 'tight');
+    if (!(await page.evaluate(() => /stroke-dasharray="12 10"/.test(document.getElementById('pd-view').innerHTML)))) out.push('the selector switch\'s blocks not linked on the print');
     await page.click('#pd-close');
     return out;
   });
@@ -3142,7 +3131,7 @@ const DEF_CIRCUIT = `
     await page.evaluate(() => { press('1', false); setSpeed(1); }); await page.click('#tab-edit');
     // the print: a dashed line from one contact down to the other
     await page.keyboard.press('Control+p'); await page.waitForTimeout(400);
-    const dash = await page.evaluate(() => [...document.querySelectorAll('#pd-view line[stroke-dasharray]')].length);
+    const dash = await page.evaluate(() => [...document.querySelectorAll('#pd-view [stroke-dasharray]')].length);
     if (dash < 1) out.push('no dashed link on the print');
     return out;
   });
@@ -3693,9 +3682,7 @@ const DEF_CIRCUIT = `
   });
 
   // ---- O³ link (Dallas, 16 Nov 2026): Circuit Builder and Print Builder open each other's work
-  const PB_PAGE = 'file://' + path.resolve(__dirname, '..', '..', 'print-builder', 'source', 'dist', ...(process.argv.includes('--demo') ? ['demo'] : []), 'Print_Builder.html');
   // (a page of Print Builder alongside, for its ready-made prints and for drawing circuits as prints)
-  const withPB = async (page, fn) => { const pb = await page.context().newPage(); const errs = []; pb.on('pageerror', e => errs.push(e.message)); await pb.goto(PB_PAGE); await pb.waitForTimeout(300); try { return await fn(pb); } finally { if (errs.length) page.errors.push(...errs.map(e => 'Print Builder: ' + e)); await pb.close(); } };
   // the nets a circuit makes: which part terminals are joined (by wires, and continuations of one number)
   const NETSIG = `const netSig = d => { d = linkV1(d);   // (a version 2 file: its wiring as straight pieces)
     // (as Circuit Builder joins wires: where a wire ends, or at a part's terminal; wires that only cross are not joined)

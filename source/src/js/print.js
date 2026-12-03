@@ -336,15 +336,29 @@ function printSheet(drawnBy, fit = false) {
 const printDlg = document.getElementById('print-dlg'), printHost = document.getElementById('print-host');
 let printLand = false, printFit = false;
 try { printFit = localStorage.getItem(PRINT_SIZE_KEY) === 'fit'; } catch (_) {}
+/* The preview shows the print Print Builder makes of the circuit (Dallas, 3 Dec 2026, one print for both programs): drawn by
+   Print Builder's own code, built in (PBKIT, see build.py), from the circuit as Open in Print Builder hands it over (its
+   Page Layout's breaks and orientation too). Rungs too long for letter portrait are drawn as chosen (Long rungs, shown only
+   then; the choice is remembered), as Print Builder asks. */
+const PRINT_LONG_KEY = 'oo-circuit-builder:print-long';
+let printLong = 'tight';
+try { const v = localStorage.getItem(PRINT_LONG_KEY); if (['land', 'tight', 'wrap', 'cont'].includes(v)) printLong = v; } catch (_) {}
+let printPages = null;   // (the last print made: its pages' @page rules)
+function printKit() { const by = document.getElementById('pd-name').value; return PBKIT.print(pbHand(), { by, long: printLong }); }
+// (each page's drawing laid out to its room, as Print Builder does; the host shown off the screen while it is)
+function fitPages(host) { const was = host.style.cssText; if (getComputedStyle(host).display === 'none') host.style.cssText = 'display:block;position:fixed;left:-30000px;top:0';
+  for (const e of host.children) e.style.zoom = ''; for (const pg of host.querySelectorAll('.pr-page')) PBKIT.fitDraw(pg); host.style.cssText = was; }
 function showPrint() {
-  const s = printSheet(document.getElementById('pd-name').value, printFit); printLand = s.landscape;
-  for (const b of document.querySelectorAll('[data-psize]')) b.setAttribute('aria-pressed', String((b.dataset.psize === 'fit') === printFit));
-  document.getElementById('pd-count').textContent = s.pages > 1 ? `${s.pages} letter sheets` : '1 letter sheet';   // (8.5 × 11 in)
-  const view = document.getElementById('pd-view'), keep = [view.scrollLeft, view.scrollTop]; view.innerHTML = s.html;
+  const s = printKit(); printPages = s.pageCSS; printLand = s.sheets.some(q => q[2]);
+  const lf = document.getElementById('pd-long-f'); lf.hidden = !s.ask; document.getElementById('pd-long').value = printLong;
+  const n = s.sheets.length, size = q => q[0] === 8.5 && q[1] === 11 ? 'letter' : `${q[0]} × ${q[1]} in`;
+  document.getElementById('pd-count').textContent = `${n} ${[...new Set(s.sheets.map(size))].join(', ')} sheet${n > 1 ? 's' : ''}`;
+  const view = document.getElementById('pd-view'), keep = [view.scrollLeft, view.scrollTop]; view.classList.add('pbk'); view.innerHTML = s.html; fitPages(view);
   // (each sheet scaled to the zoom chosen, or to fit the preview's height; more than one, they stack, and the preview scrolls)
   requestAnimationFrame(() => { applyPrintZoom(); view.scrollLeft = keep[0]; view.scrollTop = keep[1]; });
   return s;
 }
+document.getElementById('pd-long').addEventListener('change', e => { printLong = e.target.value; try { localStorage.setItem(PRINT_LONG_KEY, printLong); } catch (_) {} showPrint(); });
 /* ---- zooming the preview: −, +, Fit (and the size, as a percentage of the real sheet), Ctrl + the wheel over the sheets, or
    Ctrl + plus, minus, 0; while zoomed in, the sheets can also be dragged about. Each time the preview opens, it fits. */
 const PZ_STEPS = [.25, .33, .5, .67, .75, .9, 1, 1.25, 1.5, 2, 2.5, 3];
@@ -388,13 +402,16 @@ function openPrint() {
   printZoom = null; printDlg.showModal(); showPrint();
 }
 document.getElementById('print-btn').addEventListener('click', openPrint);
-document.getElementById('pd-name').addEventListener('input', e => { try { localStorage.setItem(PRINT_NAME_KEY, e.target.value); } catch (_) {} showPrint(); });
-for (const b of document.querySelectorAll('[data-psize]')) b.addEventListener('click', () => { printFit = b.dataset.psize === 'fit'; try { localStorage.setItem(PRINT_SIZE_KEY, printFit ? 'fit' : 'large'); } catch (_) {} showPrint(); });
+// (a name typed in: only the title blocks drawn again, the print kept as it is laid out (a big circuit takes a while to lay out))
+document.getElementById('pd-name').addEventListener('input', e => { try { localStorage.setItem(PRINT_NAME_KEY, e.target.value); } catch (_) {}
+  const html = PBKIT.again(e.target.value); if (html == null) { showPrint(); return; } const view = document.getElementById('pd-view'), keep = [view.scrollLeft, view.scrollTop];
+  view.innerHTML = html; fitPages(view); applyPrintZoom(); view.scrollLeft = keep[0]; view.scrollTop = keep[1]; });
 document.getElementById('pd-close').addEventListener('click', () => printDlg.close());
 document.getElementById('pd-print').addEventListener('click', () => {
   // (the sheets, alone, each on a page the right way round; the browser's print window can save them as a PDF too)
-  printHost.innerHTML = printSheet(document.getElementById('pd-name').value, printFit).html;
-  document.getElementById('print-page').textContent = `@page { size: ${printLand ? '11in 8.5in' : '8.5in 11in'}; margin: 0; }`;
+  // (the print in the preview, not laid out again)
+  const html = PBKIT.again(document.getElementById('pd-name').value); printHost.classList.add('pbk'); printHost.innerHTML = html; fitPages(printHost);
+  document.getElementById('print-page').textContent = printPages;
   printDlg.close(); setTimeout(() => window.print(), 30);
 });
 window.addEventListener('afterprint', () => { printHost.innerHTML = ''; });
