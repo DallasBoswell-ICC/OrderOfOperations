@@ -22,7 +22,7 @@ function circuitData() {
   if (typeof scenSync === 'function') scenSync();
   const w = W_USER ? W : contentRight(), x = v => barsOn() && v === W ? w : v;   // (a length set by moving the bars is kept)
   return {
-    app: APP_ID, v: 1, name: circuitName || '', w, ...(W_USER ? { fw: 1 } : {}), ...(barsOn() ? {} : { pw: 'boxes' }), ...(SRC_COL !== SRC_DEFAULT ? { sc: SRC_COL } : {}), ...(VSYS !== '480' ? { vs: VSYS } : {}), ...(TINT_OPS ? {} : { bt: 0 }), ...(PH_COL.join() !== VSYS_LIST[VSYS].col.join() ? { pc: PH_COL.map(c => c.slice(1)) } : {}),   // (the voltage system: none saved means 480Y/277, as before there was a choice)
+    app: APP_ID, v: 2, name: circuitName || '', w, ...(W_USER ? { fw: 1 } : {}), ...(barsOn() ? {} : { pw: 'boxes' }), ...(SRC_COL !== SRC_DEFAULT ? { sc: SRC_COL } : {}), ...(VSYS !== '480' ? { vs: VSYS } : {}), ...(TINT_OPS ? {} : { bt: 0 }), ...(PH_COL.join() !== VSYS_LIST[VSYS].col.join() ? { pc: PH_COL.map(c => c.slice(1)) } : {}),   // (the voltage system: none saved means 480Y/277, as before there was a choice)
     parts: parts.map(p => { if (p.t === 'stand') return ['stand', p.x, p.y, p.L || '', 0, 1, '', null, null, p.desc || '', { t: p.sym, r: p.srot || 0, o: p.st }];   // (a stand-in for a Print Builder part: what it stands for, kept whole)
       const a = [p.estop ? 'est' : p.t === 'lsw' && p.prox ? 'prx' : p.t, p.x, p.y, p.L, p.nc ? 1 : 0, p.maint === false ? 0 : 1, (p.color || '').replace('#', '')]; if (isTimer(p)) { a.push(p.delay); if (p.tof) a.push(1); } if (p.t === 'con' && p.inst) a.push(1); if ((p.t === 'lsw' || flips(p) || isBrk(p)) && p.held) a.push(1); if (HILO(p.t) && p.low) a.push(1); if (turns7(p) && p.rot) a.push(p.rot); if (p.label) { while (a.length < 9) a.push(null); a.push(p.label); }
       if (p.t === 'sel') { while (a.length < 7) a.push(null); a.length = 7; a.push(selN(p), (p.closedIn || []).reduce((m, i) => m | 1 << i, 0), null, (p.names || []).join('/'), p.pos || 0); }   // a selector switch: positions, closed-in mask, (no label), names, start
@@ -32,21 +32,23 @@ function circuitData() {
       { const o = { ...(!turns7(p) && turns(p) && p.rot ? { r: p.rot } : {}), ...(p.fx ? { f: 1 } : {}), ...(p.t === 'xfm' && p.pr ? { pr: p.pr } : {}), ...(p.t === 'xfm' && p.ct ? { ct: 1 } : {}), ...(p.t === 'xfm' && p.s24 ? { s24: 1 } : {}), ...(p.t === 'xfm' && p.ug ? { ug: 1 } : {}), ...(p.rv ? { rv: p.rv } : {}) };
         if (Object.keys(o).length) { while (a.length < 15) a.push(null); a.push(o); } }
       return a; }),
-    wires: wires.map(q => { const a = [x(q.x1), q.y1, x(q.x2), q.y2]; if (WIRE_FAULTS[q.fault]) a.push(q.fault); return a; }),   // (a fault planted on a wire: its 5th)
+    // (version 2 (stage 2 step 5): no list of straight pieces; the wiring is saved once, as recorded (wm, below). A fault
+    // planted on a wire: at the wire's middle point (shared/o3link.js linkV1 reads it back onto the piece there))
+    ...(wires.some(q => WIRE_FAULTS[q.fault]) ? { wf: wires.filter(q => WIRE_FAULTS[q.fault]).map(q => [x((q.x1 + q.x2) / 2), (q.y1 + q.y2) / 2, q.fault]) } : {}),
     // (faults planted on parts: [part, fault]; the work order for the student)
     ...(parts.some(p => PART_FAULTS[p.fault] && canFault(p)) ? { fl: parts.map((p, i) => PART_FAULTS[p.fault] && canFault(p) ? [i, p.fault] : null).filter(Boolean) } : {}), ...(WORK_ORDER.trim() ? { wo: WORK_ORDER } : {}),
     // (scenarios, when there are several: each one's faults on parts [part, fault] and wires [wire, fault] and its work
     // order (sn), the one in force (si), and what the Fault Finder offers (ffo: random, a number given); the fields above are the one in force)
-    ...(SCEN_N > 1 ? { sn: [...Array(SCEN_N).keys()].map(s => ({ fl: parts.map((p, i) => p.fz && PART_FAULTS[p.fz[s]] && canFault(p) ? [i, p.fz[s]] : null).filter(Boolean), wl: wires.map((q, i) => q.fz && WIRE_FAULTS[q.fz[s]] ? [i, q.fz[s]] : null).filter(Boolean), ...((SCEN_WO[s] || '').trim() ? { wo: SCEN_WO[s] } : {}) })), si: SCEN } : {}),
+    ...(SCEN_N > 1 ? { sn: [...Array(SCEN_N).keys()].map(s => ({ fl: parts.map((p, i) => p.fz && PART_FAULTS[p.fz[s]] && canFault(p) ? [i, p.fz[s]] : null).filter(Boolean), wl: wires.filter(q => q.fz && WIRE_FAULTS[q.fz[s]]).map(q => [x((q.x1 + q.x2) / 2), (q.y1 + q.y2) / 2, q.fz[s]]), ...((SCEN_WO[s] || '').trim() ? { wo: SCEN_WO[s] } : {}) })), si: SCEN } : {}),
     ...(LINK_PRINT ? { pr: LINK_PRINT } : {}),
     ...(CIRC_SPEED ? { sp: CIRC_SPEED } : {}),
     ...(pageSave() ? { pg: pageSave() } : {}),   // (its page setup: page.js)
     // (the wiring as recorded (wiremodel.js): paths [points, end a, end b], an end [part, its end] / 'L1' / 'L2' / junction
-    // number / null; junctions [x, y]; parts butted together. Older builds read the wires above and ignore this)
+    // number / null; junctions [x, y]; parts butted together)
     // (in a set order, so the same wiring is always saved the same way)
     ...(() => { const M = ensureModel(), at = new Map(parts.map((p, i) => [p.id, i])), ns = [...M.nodes].sort((a, b) => a.x - b.x || a.y - b.y), ni = new Map(ns.map((n, i) => [n.id, i]));
       const e = v => !v ? null : v.pid != null ? [at.get(v.pid), v.i] : v.bar ? v.bar : ni.get(v.n);
-      const ws = M.wires.map(w => [w.pts, e(w.a), e(w.b)]).sort((a, b) => { const s = JSON.stringify(a), u = JSON.stringify(b); return s < u ? -1 : s > u ? 1 : 0; });
+      const ws = M.wires.map(w => [w.pts.map(([px, py]) => [x(px), py]), e(w.a), e(w.b)]).sort((a, b) => { const s = JSON.stringify(a), u = JSON.stringify(b); return s < u ? -1 : s > u ? 1 : 0; });
       return { wm: { w: ws, n: ns.map(n => [n.x, n.y]), ...(M.pj.length ? { j: M.pj.map(([a, i, b, j]) => [at.get(a), i, at.get(b), j]) } : {}) } }; })(),
     ...(!FF_OFFER.r || !FF_OFFER.n ? { ffo: [FF_OFFER.r ? 1 : 0, FF_OFFER.n ? 1 : 0] } : {}),
     // (its process values: id, name, kind, unit, lowest, highest, start; and the switches they work: part, value, setting, reset, side)
@@ -56,6 +58,8 @@ function circuitData() {
 }
 // check a circuit read from a file or code, and turn it back into parts and wires (throws a readable message)
 function readCircuit(d) {
+  if (d && typeof d === 'object' && d.v > 2) throw new Error('That circuit was saved by a newer version of the Circuit Builder.');
+  d = linkV1(d);   // (version 2: its wiring saved as paths, read as version 1's straight pieces, the paths kept as the model below)
   if (!d || typeof d !== 'object' || !Array.isArray(d.parts) || !Array.isArray(d.wires)) throw new Error('That is not a circuit from the Circuit Builder.');
   if (d.app && d.app !== APP_ID) throw new Error('That file is from a different program.');
   if (d.v > 1) throw new Error('That circuit was saved by a newer version of the Circuit Builder.');
@@ -238,7 +242,7 @@ function openFromPrint(doc, fname) {
   if (!c.name || (!r.notes.same && c.name === 'Print')) c.name = title || fname || 'Circuit';
   useCircuit(c, r.notes.same ? `Opened ${c.name}, back from Print Builder unchanged.` : `Opened ${c.name} from Print Builder.`);
   { const now = circuitData(), same = Array.isArray(r.idx) && r.idx.length === now.parts.length && now.parts.every((a, i) => r.data.parts[i] && r.data.parts[i][0] === a[0]);
-    LINK_PRINT = { pb: JSON.parse(JSON.stringify(doc)), fp: linkCircuitFingerprint(now), ...(same ? { c0: { pw: now.pw, w: now.w, parts: now.parts, wires: now.wires }, ix: r.idx } : {}) }; }
+    LINK_PRINT = { pb: JSON.parse(JSON.stringify(doc)), fp: linkCircuitFingerprint(now), ...(same ? { c0: { pw: now.pw, w: now.w, parts: now.parts, wires: linkV1(now).wires }, ix: r.idx } : {}) }; }
   showLinkNote(c, r.notes);
 }
 function showLinkNote(c, n) {

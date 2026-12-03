@@ -64,8 +64,26 @@ function linkMoveEnds(pts, a, b) {
   for (let k = r.length - 2; k >= 1; k--) { const [p0, p1, p2] = [r[k - 1], r[k], r[k + 1]]; if ((p0[0] === p1[0] && p1[0] === p2[0]) || (p0[1] === p1[1] && p1[1] === p2[1])) r.splice(k, 1); }
   return r;
 }
+/* Circuit Builder's file, version 2 (stage 2 step 5, Dallas, 2 Dec 2026): the wiring is saved once, as the paths the
+   wire model records (wm: { w: [[points, end a, end b]], n: junctions, j: parts butted together }), with no list of
+   straight pieces; a fault planted on a wire is saved at its middle point (wf: [[x, y, fault]], and each scenario's
+   wl the same). linkV1 turns one back into version 1's form (the straight pieces, each path's pieces in turn, a fault
+   on the piece through its point; the scenarios' wire faults by piece), which is how everything else here reads a
+   circuit. A version 1 circuit is returned as it is. */
+function linkV1(d) {
+  if (!d || typeof d !== 'object' || +d.v !== 2 || Array.isArray(d.wires) || !d.wm || !Array.isArray(d.wm.w)) return d;
+  const wires = [];
+  for (const a of d.wm.w) { const P = Array.isArray(a) && Array.isArray(a[0]) ? a[0] : [];
+    for (let k = 0; k < P.length - 1; k++) { const p = P[k], q = P[k + 1]; if (!Array.isArray(p) || !Array.isArray(q) || (+p[0] === +q[0] && +p[1] === +q[1])) continue; wires.push([+p[0], +p[1], +q[0], +q[1]]); } }
+  const find = (x, y) => { let end = -1; for (let i = 0; i < wires.length; i++) { const [x1, y1, x2, y2] = wires[i];
+    if (x >= Math.min(x1, x2) && x <= Math.max(x1, x2) && y >= Math.min(y1, y2) && y <= Math.max(y1, y2)) { if ((x !== x1 || y !== y1) && (x !== x2 || y !== y2)) return i; if (end < 0) end = i; } } return end; };
+  for (const f of Array.isArray(d.wf) ? d.wf : []) { const i = Array.isArray(f) ? find(+f[0], +f[1]) : -1; if (i >= 0) wires[i][4] = f[2]; }
+  const o = { ...d, v: 1, wires }; delete o.wf;
+  if (Array.isArray(d.sn)) o.sn = d.sn.map(s => s && typeof s === 'object' ? { ...s, wl: (Array.isArray(s.wl) ? s.wl : []).map(f => Array.isArray(f) ? [find(+f[0], +f[1]), f[2]] : null).filter(f => f && f[0] >= 0) } : s);
+  return o;
+}
 // a circuit's fingerprint, for the print it was opened from (d.pr): its parts and wires as Circuit Builder saves them
-const linkCircuitFingerprint = d => JSON.stringify([d.pw || '', d.parts, d.wires]);
+const linkCircuitFingerprint = d => { d = linkV1(d); return JSON.stringify([d.pw || '', d.parts, d.wires]); };
 // a print's own fingerprint: what it shows, in any order (to tell whether a print made from a circuit was changed)
 function linkFingerprint(doc) {
   const items = [];
@@ -399,6 +417,7 @@ const LIB_NAME_FOR = { fuse: 'A fuse', cb: 'A circuit breaker', cb2: 'A circuit 
 // Circuit Builder's joins, as it makes them: where a wire ends, or at a terminal (only crossing, not joined); its bars; jumpers by number
 const linkRotOf = a => ['fu1', 'ph', 'gnd', 'l1', 'l2', 'jmp'].includes(a[0]) ? (Math.round(+a[7]) || 0) : 0;
 function linkCbJoin(d, C) {
+  d = linkV1(d);
   const bars = d.pw !== 'boxes', W = +d.w, at = new Map(), ends = new Set();
   d.wires.forEach((w, wi) => { const [x1, y1, x2, y2] = w.map(Number), n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) / 20; C.f('w' + wi);
     for (const q of [[x1, y1], [x2, y2]]) { ends.add(q.join(',')); if (bars && q[0] === 0) C.u('w' + wi, 'BAR:L1'); if (bars && q[0] === W) C.u('w' + wi, 'BAR:L2'); }
@@ -411,6 +430,7 @@ function linkCbJoin(d, C) {
 // how a circuit's parts are joined, whatever their places: each part's type, and for each of its terminals the first terminal (part,
 // terminal) in its net. Two circuits with the same are the same circuit drawn differently
 function linkCbShape(d) {
+  d = linkV1(d);
   const par = new Map(), f = k => { if (!par.has(k)) par.set(k, k); let x = k; while (par.get(x) !== x) x = par.get(x); par.set(k, x); return x; };
   const C = linkCbJoin(d, { f, u: (a, b) => { const A = f(a), B = f(b); if (A !== B) par.set(A, B); } }), first = new Map();
   return JSON.stringify(d.parts.map((a, i) => [a[0], linkRowTerms(a).map((q, j) => {
@@ -451,6 +471,7 @@ function linkCheck(doc, r) {
 }
 // a circuit rebuilt from its print, given back what the print could not carry (cbi: each new part's place in the old circuit)
 function linkMerge(old, nu, cbi, ownCol = new Set()) {
+  old = linkV1(old);
   const oi = new Map(); cbi.forEach((o, n) => { if (o != null && old.parts[o] && old.parts[o][0] === (nu.parts[n][0] === 'est' ? 'est' : nu.parts[n][0])) oi.set(o, n); });
   for (const [o, n] of oi) {
     const a = old.parts[o], b = nu.parts[n];
@@ -482,6 +503,7 @@ function linkMerge(old, nu, cbi, ownCol = new Set()) {
    ===================================================================== */
 // the print a circuit was opened from, kept as drawn while the circuit is the same parts joined the same way (null: draw it again)
 function linkKeepPrint(d, env) {
+  d = linkV1(d);
   const c0 = d.pr.c0, ix = d.pr.ix;
   try {
     if (!Array.isArray(c0.parts) || c0.parts.length !== d.parts.length || ix.length !== d.parts.length || (c0.pw || '') !== (d.pw || '')) return null;
@@ -511,6 +533,7 @@ function circuitToPrint(d, env) {
     const w = circuitToPrint(d, { ...env, long: 'wrap', landTried: 1 }); if (linkThin(w.doc) >= linkThin(r.doc)) return r;
     w.notes.changed.unshift('Kept portrait: drawn landscape, a sheet was left less than half full (its rungs too tall to share a shorter sheet), so the long rungs are wrapped instead');
     return w; }
+  const dIn = d; d = linkV1(d);   // (a version 2 file: read as version 1; the print keeps the file as it was)
   if (!d || typeof d !== 'object' || !Array.isArray(d.parts) || !Array.isArray(d.wires)) throw new Error('That is not a circuit from Circuit Builder.');
   const uid = env.uid, changed = [], left = [], note = (list, s) => { if (!list.includes(s)) list.push(s); };
   // (opened in Circuit Builder from a print and not changed since: that print, exactly; Dallas, 19 Nov 2026)
@@ -520,7 +543,7 @@ function circuitToPrint(d, env) {
   // wire redrew his whole print. Then the print as he drew it, each part whose letter, name or contacts changed brought up to date)
   if (d.pr && d.pr.pb && d.pr.c0 && Array.isArray(d.pr.ix)) { const k = linkKeepPrint(d, env); if (k) return k; }
   if (d.pr) { d = { ...d }; delete d.pr; }   // (changed: drawn again; the old print is not carried inside the new one)
-  const bars = d.pw !== 'boxes', d0 = d; let ylink = null;
+  const bars = d.pw !== 'boxes', d0 = dIn !== d && dIn.v === 2 ? (({ pr, ...o }) => o)(dIn) : d; let ylink = null;
   // (a ladder: its rungs spread out down the print as far as needed for the tags and names, up to twice as far)
   let sy = 1, syMap = null;
   if (bars) { const ys = [...new Set(d.parts.map(a => +a[2]))].sort((a, b) => a - b), gaps = ys.slice(1).map((y, i) => y - ys[i]).filter(g => g > 0);

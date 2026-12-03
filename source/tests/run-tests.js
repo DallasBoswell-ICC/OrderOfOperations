@@ -771,8 +771,9 @@ const DEF_CIRCUIT = `
   await check('Traffic light preset: opens exactly as saved, runs through to S; a settled circuit is not repainted until something happens', async page => {
     const out = [];
     await pickPreset(page, 'traffic');
-    const d = await page.evaluate(() => circuitData());
-    if (d.w !== 800 || !d.fw || d.parts.length !== 27 || d.wires.length !== 39) out.push('traffic light not as saved: ' + JSON.stringify([d.w, d.fw, d.parts.length, d.wires.length]));
+    const d = await page.evaluate(() => { const d = circuitData(), cover = ws => { const s = new Set(); for (const w of ws) { const n = Math.round((Math.abs(w[2] - w[0]) + Math.abs(w[3] - w[1])) / 5); for (let i = 0; i < n; i++) s.add([w[0] + (w[2] - w[0]) * (i + .5) / n, w[1] + (w[3] - w[1]) * (i + .5) / n].join()); } return [...s].sort().join(' '); };
+      d.same = cover(linkV1(d).wires) === cover(TRAFFIC.wires); return d; });   // (its wiring saved as paths since version 2: the same wiring as the preset)
+    if (d.w !== 800 || !d.fw || d.parts.length !== 27 || !d.same) out.push('traffic light not as saved: ' + JSON.stringify([d.w, d.fw, d.parts.length, d.same]));
     await page.click('#tab-run'); await page.waitForTimeout(100);
     const r = await page.evaluate(new Function(STEP + `const res = []; step(2); press('A', true); step(12); press('A', false); step(4);
       for (const p of parts) if (LOADT(p.t) && !coilOn[p.id]) res.push((p.L || p.color) + ' is off at the end of the sequence');
@@ -2877,7 +2878,7 @@ const DEF_CIRCUIT = `
     const out = [];
     await page.evaluate(() => { delete window.showSaveFilePicker; delete window.showOpenFilePicker; window.showSaveFilePicker = undefined; window.showOpenFilePicker = undefined; });
     await page.selectOption('#preset', 'andor');
-    const before = await page.evaluate(() => JSON.stringify({ p: circuitData().parts, w: circuitData().wires }));
+    const before = await page.evaluate(() => JSON.stringify({ p: circuitData().parts, w: linkV1(circuitData()).wires }));
     await page.click('#save-btn'); await page.fill('#save-name', 'Test circuit');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#save-file')]);
     if (dl.suggestedFilename() !== 'Test circuit.json') out.push('file name was ' + dl.suggestedFilename());
@@ -2885,7 +2886,7 @@ const DEF_CIRCUIT = `
     await page.keyboard.press('Escape');
     await page.selectOption('#preset', 'blank');
     await page.click('#open-btn'); await page.setInputFiles('#open-input', file); await page.waitForTimeout(200);
-    const after = await page.evaluate(() => JSON.stringify({ p: circuitData().parts, w: circuitData().wires }));
+    const after = await page.evaluate(() => JSON.stringify({ p: circuitData().parts, w: linkV1(circuitData()).wires }));
     if (after !== before) out.push('circuit changed after saving and opening a file');
     if ((await page.evaluate(() => circuitName)) !== 'Test circuit') out.push('name not kept');
     return out;
@@ -3696,7 +3697,7 @@ const DEF_CIRCUIT = `
   // (a page of Print Builder alongside, for its ready-made prints and for drawing circuits as prints)
   const withPB = async (page, fn) => { const pb = await page.context().newPage(); const errs = []; pb.on('pageerror', e => errs.push(e.message)); await pb.goto(PB_PAGE); await pb.waitForTimeout(300); try { return await fn(pb); } finally { if (errs.length) page.errors.push(...errs.map(e => 'Print Builder: ' + e)); await pb.close(); } };
   // the nets a circuit makes: which part terminals are joined (by wires, and continuations of one number)
-  const NETSIG = `const netSig = d => {
+  const NETSIG = `const netSig = d => { d = linkV1(d);   // (a version 2 file: its wiring as straight pieces)
     // (as Circuit Builder joins wires: where a wire ends, or at a part's terminal; wires that only cross are not joined)
     const par = new Map(), f = k => { if (!par.has(k)) par.set(k, k); let r = k; while (par.get(r) !== r) r = par.get(r); par.set(k, r); return r; }, u = (a, b) => { const A = f(a), B = f(b); if (A !== B) par.set(A, B); };
     const at = new Map(), joins = new Set();
@@ -4077,6 +4078,36 @@ const DEF_CIRCUIT = `
     const en = await page.evaluate(() => { const v = wires.find(w => w.x1 === 400 && w.x2 === 400), h = wires.find(w => w.y1 === 200 && w.y2 === 200 && Math.min(w.x1, w.x2) <= 400 && Math.max(w.x1, w.x2) >= 400 && w !== v), J = network().J;
       return [!!v && Math.min(v.y1, v.y2) === 200, !!v && !!h && J.get('w' + v.id + '@400,200') != null && J.get('w' + v.id + '@400,200') === J.get('w' + h.id + '@400,200')]; });
     if (en.join() !== 'true,true') out.push('a wire end dropped on the middle of a wire: ' + en + ' (there, joined)');
+    return out;
+  });
+
+  await check('Saved files, version 2 (Dallas, 2 Dec 2026, stage 2 step 5): the wiring is saved once, as the recorded paths (no list of straight pieces); a wire fault comes back on its wire; a wire across a part\'s end comes back not joined to it; version 1 files still open; a newer version is refused', async page => {
+    const r = await page.evaluate(() => { const res = {};
+      loadPreset('seal'); normalize(); draw(); wires[2].fault = 'open'; wires[5].fault = 'l2'; draw();
+      const j0 = joinsOf();
+      const d = JSON.parse(JSON.stringify(circuitData())); res.form = [d.v, 'wires' in d, !!d.wm && d.wm.w.length > 0, (d.wf || []).length];
+      useCircuit(readCircuit(d), ''); draw();
+      // (each fault on the wire through the point it was saved at: the same stretch between junctions, so it breaks the
+      // circuit in the same place electrically, though a run cut by a junction comes back as two wires)
+      res.faults = d.wf.every(([x, y, f]) => wires.some(w => w.fault === f && (isEnd(w, x, y) || onSeg(w, x, y)))) && wires.filter(w => w.fault).length === 2;
+      res.joins = joinsOf() === j0; const d2 = JSON.stringify(circuitData()); useCircuit(readCircuit(JSON.parse(d2)), ''); draw(); res.again = JSON.stringify(circuitData()) === d2;
+      // a wire drawn across a part's end, saved and opened
+      loadPreset('io'); normalize(); draw(); addWire([[180, 100, 180, 300]]);
+      useCircuit(readCircuit(JSON.parse(JSON.stringify(circuitData()))), ''); draw();
+      res.across = /not joined/.test(wiringIssues(network()).get(parts.find(p => p.L === 'A').id) || '');
+      // version 1 (as older builds save): opens, wired as its pieces say
+      const v1 = { app: 'order-of-operations-circuit-builder', v: 1, name: 'Old', w: 880, parts: [['btn', 220, 200, 'A', 0, 1, 'FF0032'], ['coil', 700, 200, 'X', 0, 1, 'FFDC00']], wires: [[0, 200, 180, 200], [260, 200, 640, 200], [760, 200, 880, 200]] };
+      try { useCircuit(readCircuit(v1), ''); draw(); res.v1 = wiringIssues(network()).size === 0 && parts.length === 2; } catch (e) { res.v1 = e.message; }
+      try { readCircuit({ ...v1, v: 3 }); res.v3 = 'opened'; } catch (e) { res.v3 = e.message; }
+      return res; });
+    const out = [];
+    if (r.form.join() !== '2,false,true,2') out.push('saved as: ' + r.form + ' (version, a list of pieces, paths, wire faults)');
+    if (!r.faults) out.push('the wire faults did not come back on their wires');
+    if (!r.joins) out.push('opened, joined differently');
+    if (!r.again) out.push('opened and saved again, not the same file');
+    if (!r.across) out.push('a wire across a part\'s end, saved and opened, is joined to it');
+    if (r.v1 !== true) out.push('a version 1 file: ' + r.v1);
+    if (!/newer version/.test(r.v3)) out.push('a version 3 file: ' + r.v3);
     return out;
   });
 
@@ -4995,9 +5026,10 @@ const DEF_CIRCUIT = `
       open(); { wires.splice(wires.findIndex(w => w.y1 === w.y2 && w.x1 !== 0 && w.x2 !== 0), 1); draw(); out.cut = circuitData(); }
       return out; }, pr);
     const r = await withPB(page, pb => pb.evaluate(ds => Object.fromEntries(['wire', 'letter', 'cut'].map(k => { const x = circuitToPrint(ds[k], { uid, defaultTB, long: 'tight' });
-      return [k, { kept: !!x.notes.kept, note: x.notes.changed.join(' '), layout: JSON.stringify(x.doc.sheets.map(s => [s.parts.map(p => [p.id, p.x, p.y]), s.wires.map(w => [w.id, w.pts]), s.nodes, s.texts])), tags: x.doc.sheets.flatMap(s => s.parts.map(p => p.tag || '')) }]; })), ds));
+      return [k, { kept: !!x.notes.kept, same: !!x.notes.same, note: x.notes.changed.join(' '), layout: JSON.stringify(x.doc.sheets.map(s => [s.parts.map(p => [p.id, p.x, p.y]), s.wires.map(w => [w.id, w.pts]), s.nodes, s.texts])), tags: x.doc.sheets.flatMap(s => s.parts.map(p => p.tag || '')) }]; })), ds));
     const out = [], want = JSON.stringify(pr.sheets.map(s => [s.parts.map(p => [p.id, p.x, p.y]), s.wires.map(w => [w.id, w.pts]), s.nodes, s.texts]));
-    if (!r.wire.kept || r.wire.layout !== want) out.push('a wire redrawn in Circuit Builder: the print came back laid out differently (' + r.wire.note + ')');
+    // (since version 2 files (2 Dec 2026) a straight wire cut in two where nothing joins it is saved as the one wire it is: the circuit is the same)
+    if (!(r.wire.kept || r.wire.same) || r.wire.layout !== want) out.push('a wire redrawn in Circuit Builder: the print came back laid out differently (' + r.wire.note + ')');
     if (!r.letter.kept || r.letter.layout !== want) out.push('a letter changed: the print came back laid out differently (' + r.letter.note + ')');
     if (r.letter.tags.filter(t => t === 'Q').length !== 1 + ds.letter.parts.filter(a => a[0] === 'con' && a[3] === 'Q').length) out.push('a letter changed: tags on the print not brought up to date: ' + r.letter.tags.filter(Boolean).join(' '));
     if (r.cut.kept) out.push('a wire taken away: still the old print (it is joined differently now)');
