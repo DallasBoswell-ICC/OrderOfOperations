@@ -665,6 +665,12 @@ body.ts #mode-group { display: none !important; }   /* (the pushbutton modes are
 /* current moving along a wire (option 1, Dallas 26 Nov 2026: motion means current, colour means voltage); slower when the
    circuit runs slower than 1× */
 .mv { fill: none; stroke-width: 4.6; stroke-linecap: butt; stroke-dasharray: 13 17; pointer-events: none; }   /* (moved by mvGo, on the page's one clock) */
+
+/* Page Layout group (page.js) */
+.pg-stack { gap: 6px; justify-content: center; }
+.pg-row { display: flex; gap: 4px; align-items: center; }
+.pg-row select { flex: 1; }
+.tool.small.pg-reset { padding: 4px 6px; min-width: 0; }
 </style>
 </head>
 <body>
@@ -679,16 +685,12 @@ body.ts #mode-group { display: none !important; }   /* (the pushbutton modes are
       <select id="preset" class="qsel" aria-label="Start from a ready-made circuit" data-tip="Start from a ready-made circuit">
           <option value="">Start from…</option>
           <option value="blank">Blank</option>
-          <option value="seal">Start / Stop with a seal-in</option>
-          <option value="abc">ABC sequence start</option>
-          <option value="traffic">Traffic light</option>
-          <option value="fwdrev">FWD/REV Template</option>
-          <option value="stress">Stress test (every hard case)</option>
-          <option value="io">A → X</option>
+          <option value="io">A to X</option>
           <option value="and">AND</option>
           <option value="or">OR</option>
           <option value="andor">AND + OR</option>
-          <option value="three">Three rungs into X</option>
+          <option value="seal">Start/Stop Seal-In</option>
+          <option value="fwdrev">FWD/REV Template</option>
         </select>
       <button type="button" class="filebtn" id="open-btn" data-tip="Open a saved circuit file, or paste a circuit code">
           <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 5h5l2 2h7v9H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Open</button>
@@ -754,6 +756,12 @@ body.ts #mode-group { display: none !important; }   /* (the pushbutton modes are
           <button type="button" class="tool small" data-show="rungs" aria-pressed="true" data-tip="Numbers down the L1 bar for every line, branches included; after each coil's name, the lines its contacts are on (normally closed underlined); on each contact, the line its coil is on. Press a number to go there."><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="6" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2" y="12" width="6" height="5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 5.5h8M10 14.5h8" stroke="currentColor" stroke-width="1.4"/></svg><span>Rung Numbers</span></button>
           <button type="button" class="tool small" data-show="overview" aria-pressed="true" data-tip="The overview strip: the whole circuit, small, down the right of the panel (when it is too long to fit). Press or drag on it to move the view."><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="11" height="16" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="15" y="2" width="3" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="15" y="5" width="3" height="5" fill="currentColor"/></svg><span>Overview</span></button>
         </div></div><div class="gname">Show</div></div>
+      <div class="rgrp" id="pg-group"><div class="gbody">
+        <button type="button" class="tool big" id="pg-toggle" aria-pressed="false" data-tip="Page Layout: the sheets of paper drawn over the circuit. What sits inside a page prints on that sheet, in the same place. Drag a page break to move it"><svg viewBox="0 0 30 26" aria-hidden="true"><rect x="6" y="2" width="12" height="16" rx="1" fill="none" stroke="#cfcfcf" stroke-width="1.8"/><rect x="12" y="8" width="12" height="16" rx="1" fill="#2b2f36" stroke="#7fb2ff" stroke-width="1.8" stroke-dasharray="3 2"/></svg><span>Page Layout</span></button>
+        <div class="stack pg-stack">
+          <div class="pg-row"><select id="pg-scale" aria-label="Print scale" data-tip="How big the circuit prints. Fit Width: as big as fits the whole width on one sheet. 100% is Print Builder's own size"><option value="fit">Fit Width</option><option value="100">100%</option><option value="90">90%</option><option value="80">80%</option><option value="75">75%</option><option value="70">70%</option><option value="67">67%</option><option value="60">60%</option><option value="50">50%</option><option value="40">40%</option><option value="33">33%</option><option value="25">25%</option></select><button type="button" class="tool small pg-reset" id="pg-reset" disabled aria-label="Reset Breaks" data-tip="Reset Breaks: give every page break you moved back to the program"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14.4 2.8l.1 3.9-3.9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+          <div class="seg" role="group" aria-label="Which way the paper is turned"><button type="button" data-pgo="P" aria-pressed="true" data-tip="Letter paper, upright">Portrait</button><button type="button" data-pgo="L" aria-pressed="false" data-tip="Letter paper, turned on its side">Landscape</button></div>
+        </div></div><div class="gname">Page</div></div>
       <div class="rgrp" id="pv-group"><div class="gbody"><button type="button" class="tool big" id="pv-btn" data-tip="Process values: numbers the simulation keeps in the background (positions, pressures, temperatures...). Set them up here, then link limit, pressure and temperature switches to them on each switch's tab. While running, set them in the Process window."><svg viewBox="0 0 30 26"><rect x="3" y="3" width="24" height="20" rx="3" fill="#14161a" stroke="#8a96a3" stroke-width="1.3"/><g stroke-linecap="round"><path d="M7 9h11" stroke="#5ee08a" stroke-width="2"/><path d="M7 15h7" stroke="#5ee08a" stroke-width="2"/><path d="M18 9h5M14 15h9" stroke="#3a414a" stroke-width="2"/></g><circle cx="18" cy="9" r="2.2" fill="#e8e8e8"/><circle cx="14" cy="15" r="2.2" fill="#e8e8e8"/><path d="M7 19.5h5" stroke="#8a96a3" stroke-width="1.2"/></svg><span>Process<br>Values</span></button></div><div class="gname">Process</div></div>
     </div>
     <div class="rpanel" id="faultbar" role="toolbar" aria-label="Faults" hidden>
@@ -994,7 +1002,7 @@ body.ts #mode-group { display: none !important; }   /* (the pushbutton modes are
   <div class="pd-bar">
     <h2 id="pd-title">Print Diagram</h2>
     <label class="pd-field">Drawn by <input id="pd-name" maxlength="40" autocomplete="off" spellcheck="false"></label>
-    <span class="pd-field">Size <span class="seg" role="group" aria-label="How big to print it"><button type="button" data-psize="large" aria-pressed="true" data-tip="Printed large enough to read easily, on as many sheets as it takes">Large</button><button type="button" data-psize="fit" aria-pressed="false" data-tip="The whole circuit on one sheet (smaller)">Fit on one sheet</button></span> <span class="pd-count" id="pd-count"></span></span>
+    <span class="pd-field">Size <span class="seg" role="group" aria-label="How big to print it"><button type="button" data-psize="large" aria-pressed="true" data-tip="As the pages are laid out (Page Layout on the Home tab): its scale, paper and page breaks">As Laid Out</button><button type="button" data-psize="fit" aria-pressed="false" data-tip="The whole circuit on one sheet (smaller)">Fit on one sheet</button></span> <span class="pd-count" id="pd-count"></span></span>
     <span class="pd-field pd-zoom" role="group" aria-label="Zoom">Zoom <button type="button" id="pz-out" aria-label="Zoom out" data-tip="Zoom out (Ctrl + the wheel, or Ctrl+−)">−</button><button type="button" id="pz-level" class="pz-level" data-tip="The size on screen, against the real sheet: click for 100%">100%</button><button type="button" id="pz-in" aria-label="Zoom in" data-tip="Zoom in (Ctrl + the wheel, or Ctrl++)">+</button><button type="button" id="pz-fit" aria-pressed="true" data-tip="The whole sheet in view (Ctrl+0)">Fit</button></span>
     <span class="pd-note"></span>
     <button type="button" class="primary" id="pd-print" data-tip="Print the sheets. To save a PDF instead, choose “Save as PDF” in the print window.">Print…</button>
@@ -1191,8 +1199,26 @@ function linkMoveEnds(pts, a, b) {
   for (let k = r.length - 2; k >= 1; k--) { const [p0, p1, p2] = [r[k - 1], r[k], r[k + 1]]; if ((p0[0] === p1[0] && p1[0] === p2[0]) || (p0[1] === p1[1] && p1[1] === p2[1])) r.splice(k, 1); }
   return r;
 }
+/* Circuit Builder's file, version 2 (stage 2 step 5, Dallas, 2 Dec 2026): the wiring is saved once, as the paths the
+   wire model records (wm: { w: [[points, end a, end b]], n: junctions, j: parts butted together }), with no list of
+   straight pieces; a fault planted on a wire is saved at its middle point (wf: [[x, y, fault]], and each scenario's
+   wl the same). linkV1 turns one back into version 1's form (the straight pieces, each path's pieces in turn, a fault
+   on the piece through its point; the scenarios' wire faults by piece), which is how everything else here reads a
+   circuit. A version 1 circuit is returned as it is. */
+function linkV1(d) {
+  if (!d || typeof d !== 'object' || +d.v !== 2 || Array.isArray(d.wires) || !d.wm || !Array.isArray(d.wm.w)) return d;
+  const wires = [];
+  for (const a of d.wm.w) { const P = Array.isArray(a) && Array.isArray(a[0]) ? a[0] : [];
+    for (let k = 0; k < P.length - 1; k++) { const p = P[k], q = P[k + 1]; if (!Array.isArray(p) || !Array.isArray(q) || (+p[0] === +q[0] && +p[1] === +q[1])) continue; wires.push([+p[0], +p[1], +q[0], +q[1]]); } }
+  const find = (x, y) => { let end = -1; for (let i = 0; i < wires.length; i++) { const [x1, y1, x2, y2] = wires[i];
+    if (x >= Math.min(x1, x2) && x <= Math.max(x1, x2) && y >= Math.min(y1, y2) && y <= Math.max(y1, y2)) { if ((x !== x1 || y !== y1) && (x !== x2 || y !== y2)) return i; if (end < 0) end = i; } } return end; };
+  for (const f of Array.isArray(d.wf) ? d.wf : []) { const i = Array.isArray(f) ? find(+f[0], +f[1]) : -1; if (i >= 0) wires[i][4] = f[2]; }
+  const o = { ...d, v: 1, wires }; delete o.wf;
+  if (Array.isArray(d.sn)) o.sn = d.sn.map(s => s && typeof s === 'object' ? { ...s, wl: (Array.isArray(s.wl) ? s.wl : []).map(f => Array.isArray(f) ? [find(+f[0], +f[1]), f[2]] : null).filter(f => f && f[0] >= 0) } : s);
+  return o;
+}
 // a circuit's fingerprint, for the print it was opened from (d.pr): its parts and wires as Circuit Builder saves them
-const linkCircuitFingerprint = d => JSON.stringify([d.pw || '', d.parts, d.wires]);
+const linkCircuitFingerprint = d => { d = linkV1(d); return JSON.stringify([d.pw || '', d.parts, d.wires]); };
 // a print's own fingerprint: what it shows, in any order (to tell whether a print made from a circuit was changed)
 function linkFingerprint(doc) {
   const items = [];
@@ -1526,6 +1552,7 @@ const LIB_NAME_FOR = { fuse: 'A fuse', cb: 'A circuit breaker', cb2: 'A circuit 
 // Circuit Builder's joins, as it makes them: where a wire ends, or at a terminal (only crossing, not joined); its bars; jumpers by number
 const linkRotOf = a => ['fu1', 'ph', 'gnd', 'l1', 'l2', 'jmp'].includes(a[0]) ? (Math.round(+a[7]) || 0) : 0;
 function linkCbJoin(d, C) {
+  d = linkV1(d);
   const bars = d.pw !== 'boxes', W = +d.w, at = new Map(), ends = new Set();
   d.wires.forEach((w, wi) => { const [x1, y1, x2, y2] = w.map(Number), n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) / 20; C.f('w' + wi);
     for (const q of [[x1, y1], [x2, y2]]) { ends.add(q.join(',')); if (bars && q[0] === 0) C.u('w' + wi, 'BAR:L1'); if (bars && q[0] === W) C.u('w' + wi, 'BAR:L2'); }
@@ -1538,6 +1565,7 @@ function linkCbJoin(d, C) {
 // how a circuit's parts are joined, whatever their places: each part's type, and for each of its terminals the first terminal (part,
 // terminal) in its net. Two circuits with the same are the same circuit drawn differently
 function linkCbShape(d) {
+  d = linkV1(d);
   const par = new Map(), f = k => { if (!par.has(k)) par.set(k, k); let x = k; while (par.get(x) !== x) x = par.get(x); par.set(k, x); return x; };
   const C = linkCbJoin(d, { f, u: (a, b) => { const A = f(a), B = f(b); if (A !== B) par.set(A, B); } }), first = new Map();
   return JSON.stringify(d.parts.map((a, i) => [a[0], linkRowTerms(a).map((q, j) => {
@@ -1578,6 +1606,7 @@ function linkCheck(doc, r) {
 }
 // a circuit rebuilt from its print, given back what the print could not carry (cbi: each new part's place in the old circuit)
 function linkMerge(old, nu, cbi, ownCol = new Set()) {
+  old = linkV1(old);
   const oi = new Map(); cbi.forEach((o, n) => { if (o != null && old.parts[o] && old.parts[o][0] === (nu.parts[n][0] === 'est' ? 'est' : nu.parts[n][0])) oi.set(o, n); });
   for (const [o, n] of oi) {
     const a = old.parts[o], b = nu.parts[n];
@@ -1609,6 +1638,7 @@ function linkMerge(old, nu, cbi, ownCol = new Set()) {
    ===================================================================== */
 // the print a circuit was opened from, kept as drawn while the circuit is the same parts joined the same way (null: draw it again)
 function linkKeepPrint(d, env) {
+  d = linkV1(d);
   const c0 = d.pr.c0, ix = d.pr.ix;
   try {
     if (!Array.isArray(c0.parts) || c0.parts.length !== d.parts.length || ix.length !== d.parts.length || (c0.pw || '') !== (d.pw || '')) return null;
@@ -1638,6 +1668,7 @@ function circuitToPrint(d, env) {
     const w = circuitToPrint(d, { ...env, long: 'wrap', landTried: 1 }); if (linkThin(w.doc) >= linkThin(r.doc)) return r;
     w.notes.changed.unshift('Kept portrait: drawn landscape, a sheet was left less than half full (its rungs too tall to share a shorter sheet), so the long rungs are wrapped instead');
     return w; }
+  const dIn = d; d = linkV1(d);   // (a version 2 file: read as version 1; the print keeps the file as it was)
   if (!d || typeof d !== 'object' || !Array.isArray(d.parts) || !Array.isArray(d.wires)) throw new Error('That is not a circuit from Circuit Builder.');
   const uid = env.uid, changed = [], left = [], note = (list, s) => { if (!list.includes(s)) list.push(s); };
   // (opened in Circuit Builder from a print and not changed since: that print, exactly; Dallas, 19 Nov 2026)
@@ -1647,7 +1678,7 @@ function circuitToPrint(d, env) {
   // wire redrew his whole print. Then the print as he drew it, each part whose letter, name or contacts changed brought up to date)
   if (d.pr && d.pr.pb && d.pr.c0 && Array.isArray(d.pr.ix)) { const k = linkKeepPrint(d, env); if (k) return k; }
   if (d.pr) { d = { ...d }; delete d.pr; }   // (changed: drawn again; the old print is not carried inside the new one)
-  const bars = d.pw !== 'boxes', d0 = d; let ylink = null;
+  const bars = d.pw !== 'boxes', d0 = dIn !== d && dIn.v === 2 ? (({ pr, ...o }) => o)(dIn) : d; let ylink = null;
   // (a ladder: its rungs spread out down the print as far as needed for the tags and names, up to twice as far)
   let sy = 1, syMap = null;
   if (bars) { const ys = [...new Set(d.parts.map(a => +a[2]))].sort((a, b) => a - b), gaps = ys.slice(1).map((y, i) => y - ys[i]).filter(g => g > 0);
@@ -2571,12 +2602,12 @@ const PRESETS = {
   blank: () => [[], []],
   io: () => [[B('A', 220, 200), C('X', 700, 200)], [Wr(0, 200, 180, 200), Wr(260, 200, 640, 200), Wr(760, 200, W, 200)]],
   and: () => [[B('A', 180, 200), B('B', 360, 200), C('X', 700, 200)], [Wr(0, 200, 140, 200), Wr(220, 200, 320, 200), Wr(400, 200, 640, 200), Wr(760, 200, W, 200)]],
-  or: () => [[B('A', 300, 140), B('B', 300, 260), C('X', 700, 200)],
-    [Wr(0, 200, 160, 200), Wr(160, 140, 160, 260), Wr(160, 140, 260, 140), Wr(160, 260, 260, 260), Wr(340, 140, 440, 140), Wr(340, 260, 440, 260),
-     Wr(440, 140, 440, 260), Wr(440, 200, 640, 200), Wr(760, 200, W, 200)]],
-  andor: () => [[B('A', 140, 200), B('B', 360, 140), B('C', 360, 260), C('X', 700, 200)],
-    [Wr(0, 200, 100, 200), Wr(180, 200, 240, 200), Wr(240, 140, 240, 260), Wr(240, 140, 320, 140), Wr(240, 260, 320, 260), Wr(400, 140, 480, 140), Wr(400, 260, 480, 260),
-     Wr(480, 140, 480, 260), Wr(480, 200, 640, 200), Wr(760, 200, W, 200)]],
+  // (parallel buttons 180 apart, the coil level with the top one: the redesigned buttons' bodies reach 104 above the
+  // wire, with the name above that (Dallas, 2 Dec 2026: respaced))
+  or: () => [[B('A', 300, 200), B('B', 300, 380), C('X', 700, 200)],
+    [Wr(0, 200, 260, 200), Wr(160, 200, 160, 380), Wr(160, 380, 260, 380), Wr(340, 200, 640, 200), Wr(340, 380, 440, 380), Wr(440, 380, 440, 200), Wr(760, 200, W, 200)]],
+  andor: () => [[B('A', 140, 200), B('B', 360, 200), B('C', 360, 380), C('X', 700, 200)],
+    [Wr(0, 200, 100, 200), Wr(180, 200, 320, 200), Wr(240, 200, 240, 380), Wr(240, 380, 320, 380), Wr(400, 200, 640, 200), Wr(400, 380, 480, 380), Wr(480, 380, 480, 200), Wr(760, 200, W, 200)]],
 };
 // three rungs, each an NC button then two NO buttons in parallel, all feeding one coil:
 // X = (NOT A AND (B OR C)) OR (NOT D AND (F OR G)) OR (NOT E AND (H OR I))
@@ -2675,7 +2706,7 @@ PRESETS.traffic = () => { const c = readCircuit(TRAFFIC); return [c.parts, c.wir
 const FWDREV_TEMPLATE = {"app":"order-of-operations-circuit-builder","v":1,"name":"FWD/REV Template","w":2180,"pw":"boxes","pc":["E8413C","00FF64","3F7FFF"],"parts":[["ph",100,120,"1",0,1,"",3],["ph",100,240,"2",0,1,"",3],["ph",100,360,"3",0,1,"",3],["dsc",280,240,"1",0,1,""],["fus",440,240,"1",0,1,""],["xfm",640,700,"1",0,1,""],["fu1",580,500,"4",0,1,"",3],["fu1",700,500,"5",0,1,"",3],["mst",1160,240,"X",0,1,""],["olh",1700,240,"1",0,1,""],["mtr",1980,240,"1",0,1,""],["mst",1160,620,"Y",0,1,""],["fu1",420,1000,"6",0,1,""]],"wires":[[140,120,240,120],[320,120,400,120],[480,120,580,120],[580,120,1020,120],[1020,120,1120,120],[1200,120,1500,120],[1500,120,1660,120],[1740,120,1820,120],[140,240,240,240],[320,240,400,240],[480,240,940,240],[940,240,1120,240],[1200,240,1400,240],[1400,240,1660,240],[1740,240,1820,240],[140,360,240,360],[320,360,400,360],[480,360,700,360],[700,360,860,360],[860,360,1120,360],[1200,360,1300,360],[1300,360,1660,360],[1740,360,1820,360],[1020,500,1120,500],[1200,500,1300,500],[940,620,1120,620],[1200,620,1400,620],[860,740,1120,740],[1200,740,1500,740],[460,1000,580,1000],[700,360,700,460],[700,540,700,620],[700,780,700,900],[580,120,580,460],[580,540,580,620],[580,780,580,1000],[1020,120,1020,500],[940,240,940,620],[860,360,860,740],[1300,360,1300,500],[1400,240,1400,620],[1500,120,1500,740]],"pv":[["vapcfat","Pressure 1","pressure","psi",0,100,0],["voh3xcn","Temperature","temperature","°F",32,600,70]],"pd":[],"pl":[]};
 PRESETS.fwdrev = () => { const c = readCircuit(FWDREV_TEMPLATE); return [c.parts, c.wires, c.w, c.fixed, c]; };
 // (a preset saved from the builder brings its own power, colours and process values with it)
-function loadPreset(k) { W = W_MIN; W_USER = null; POWER = k === 'blank' ? powerDefault() : 'bars'; PV = []; WORK_ORDER = ''; SCEN = 0; SCEN_N = 1; SCEN_WO = ['']; FF_OFFER = { r: true, n: true }; SRC_COL = SRC_DEFAULT; VSYS = '208'; TINT_OPS = true; PH_COL = [...VSYS_LIST[VSYS].col]; const r = PRESETS[k](); [parts, wires] = r; if (r[2]) W = r[2]; if (r[3]) W_USER = W;
+function loadPreset(k) { W = W_MIN; W_USER = null; POWER = k === 'blank' ? powerDefault() : 'bars'; PV = []; WORK_ORDER = ''; PAGE = pageDefault(); WM = null; SCEN = 0; SCEN_N = 1; SCEN_WO = ['']; FF_OFFER = { r: true, n: true }; SRC_COL = SRC_DEFAULT; VSYS = '208'; TINT_OPS = true; PH_COL = [...VSYS_LIST[VSYS].col]; const r = PRESETS[k](); [parts, wires] = r; if (r[2]) W = r[2]; if (r[3]) W_USER = W;
   if (r[4]) { POWER = r[4].power; SRC_COL = r[4].src; PH_COL = r[4].ph; VSYS = r[4].vs; TINT_OPS = r[4].bt; PV = r[4].pv; }
   normalize(); }
 
@@ -2687,11 +2718,15 @@ const key = (x, y) => x + ',' + y;
 const rotQ = (p, dx, dy) => { for (let k = 0; k < (p.rot || 0); k++) [dx, dy] = [-dy, dx]; return [p.x + dx, p.y + dy]; };
 // (a supply box: left, right and bottom; a continuation its top too)
 const terms = p => p.t === 'tps' || p.t === 'cbt' ? [[-60, -120], [60, -120], [-60, 0], [60, 0], [-60, 120], [60, 120]].map(([u, v]) => [p.x + (p.fx ? -u : u), p.y + v]) : p.t === 'dpd' ? [[-60, 0], [60, -SP2_DY], [60, SP2_DY], [-60, DPD_DY], [60, DPD_DY - SP2_DY], [60, DPD_DY + SP2_DY]].map(([u, v]) => [p.x + (p.fx ? -u : u), p.y + v]) : p.t === 'xov' || p.t === 'dps' || p.t === 'cbd' ? [[-60, -SP2_DY], [60, -SP2_DY], [-60, SP2_DY], [60, SP2_DY]].map(([u, v]) => [p.x + (p.fx ? -u : u), p.y + v]) : p.t === 'sp2' ? [[-60, 0], [60, -SP2_DY], [60, SP2_DY]].map(([u, v]) => [p.x + (p.fx ? -u : u), p.y + v]) : p.t === 'stand' ? (p.st || []).map(([u, v]) => [p.x + u, p.y + v]) : isPwr3(p) ? [-PWR_DY, 0, PWR_DY].flatMap(dy => [[p.x - 40, p.y + dy], [p.x + 40, p.y + dy]]) : p.t === 'mtr' ? [-PWR_DY, 0, PWR_DY].map(dy => [p.x - TERM(p), p.y + dy]) : p.t === 'mt1' ? [-MT1_DY, MT1_DY].map(dy => [p.x - TERM(p), p.y + dy]) : p.t === 'xfm' ? [[-XFM_TX, -XFM_TY], [XFM_TX, -XFM_TY], [-XFM_TX, XFM_TY], [XFM_TX, XFM_TY], ...(p.ct ? [[0, XFM_TY]] : [])].map(([dx, dy]) => [p.x + dx, p.y + dy]) : p.t === 'gnd' ? [[0, -TERM(p)]].map(([dx, dy]) => rotQ(p, dx, dy)) : p.t === 'fu1' ? [[-TERM(p), 0], [TERM(p), 0]].map(([dx, dy]) => rotQ(p, dx, dy)) : isBox(p) ? [[-TERM(p), 0], [TERM(p), 0], [0, TERM(p)], ...(isJmp(p) ? [[0, -TERM(p)]] : [])].map(([dx, dy]) => rotQ(p, dx, dy)) : [[-TERM(p), 0], [TERM(p), 0]].map(([dx, dy]) => rotQ(p, dx, dy));   // (a supply box: left, right and bottom; a two-ended part, turned)
-/* The sheet is as wide as it needs to be to fill the panel with the whole circuit in view: on a wide screen, or for a
-   tall circuit, the L2 bar moves out to the right edge and the wires fastened to it stretch to meet it. (It is never
-   narrower than W_MIN, nor so narrow that a part would end up past L2.) Once the L1 or L2 bar has been moved by hand,
-   the sheet keeps that length instead (W_USER), until a bar's handle is double-clicked. */
+/* Fixed coordinates (Dallas, 2 Dec 2026, stage 1 of the coordinates rework): the circuit's own numbers never depend on
+   the window. L1 is always x = 0 and the top of the sheet y = 0; the L2 bar is at x = W, just past the last part (never
+   narrower than W_MIN), or where it was put by hand (W_USER, until a bar's handle is double-clicked). Fitting the
+   circuit to the panel is the camera's job alone (camera.js): on a wide screen the circuit sits at its own width.
+   (Superseded: the L2 bar moved out to the panel's right edge and the wires on it stretched to meet it.) */
 let W = W_MIN, W_USER = null;
+// the bars: which one (if any) a point at x is on. L1 is always at x = 0 and L2 at x = W (on supply boxes, neither)
+const onBar = x => !barsOn() ? null : x === 0 ? 'L1' : x === W ? 'L2' : null;
+const barX = b => b === 'L1' ? 0 : W;
 function contentRight(floor = W_MIN) {
   let m = floor;
   for (const p of parts) m = Math.max(m, p.x + TERM(p) + 40);
@@ -2707,9 +2742,9 @@ function setWidth(nw) {
   W = nw; normalize();
   return true;
 }
-// the width that fills a panel of the given size (in screen pixels) with the whole circuit
-// (with supply boxes there's no L2 bar to stretch out: the sheet is just as wide as the circuit, viewed at 100%)
-function fitWidth(pw, ph) { return !barsOn() ? contentRight() + 120 : W_USER ? Math.max(contentRight(BAR_MIN), W_USER) : Math.max(contentRight(), Math.ceil((contentH() * pw / Math.max(ph, 1) - 2 * SHEET_M) / G) * G); }   // (less the margins either side)
+// the circuit's own width: the L2 bar just past the last part, or where it was put
+// (with supply boxes there's no L2 bar: the sheet is just as wide as the circuit)
+function fitWidth() { return !barsOn() ? contentRight() + 120 : W_USER ? Math.max(contentRight(BAR_MIN), W_USER) : contentRight(); }
 const BAR_MIN = 240;   // the shortest a circuit can be made by moving the bars
 // how far right the L1 bar can move: up to 40 units short of the first part or wire corner
 function leftRoom() {
@@ -2754,9 +2789,14 @@ const clampX = x => Math.min(rightEdge(), Math.max(0, snap(x))), clampY = y => M
    at that point joins; wires that merely cross stay apart. A wire end on the left edge is fed from L1, on the
    right edge it returns to L2. */
 function network() {
-  const shared = new Set();
-  for (const w of wires) { shared.add(key(w.x1, w.y1)); shared.add(key(w.x2, w.y2)); }
-  for (const p of parts) for (const [x, y] of terms(p)) shared.add(key(x, y));
+  // (what joins what comes from the wire model (wiremodel.js, stage 2 step 1, Dallas 2 Dec 2026): a wire's point and a
+  // part's end are joined only where the model joins them; elsewhere each is a point of its own. For now the model is
+  // kept by the editor: wiremodel.js, reconcile)
+  const J = (M => M.J || (M.J = joinsFor(M)))(ensureModel());
+  const WJ = new Map(); for (const [m, n] of J) if (m[0] === 'w') { const at = m.indexOf('@'), id = m.slice(1, at); if (!WJ.has(id)) WJ.set(id, new Map()); WJ.get(id).set(m.slice(at + 1), n); }
+  const wk = (w, x, y) => { const j = WJ.get(String(w.id)); return j ? j.get(key(x, y)) ?? null : null; };
+  const tk = (p, i, x, y) => J.get('t' + p.id + ':' + i) ?? (onBar(x) ? key(x, y) : key(x, y) + '#t' + p.id + ':' + i);
+  const shared = new Set(J.values());
   const nodes = [], index = new Map();
   const node = (x, y, k) => { if (!index.has(k)) { index.set(k, nodes.length); nodes.push({ x, y, k }); } return index.get(k); };
   const L1 = node(-1, 0, 'L1'), L2 = node(W + 1, 0, 'L2');
@@ -2771,7 +2811,7 @@ function network() {
     let prev = null, chain = [];
     for (let i = 0; i <= n; i++) {
       const x = w.x1 + (w.x2 - w.x1) * i / n, y = w.y1 + (w.y2 - w.y1) * i / n, k0 = key(x, y);
-      const id = node(x, y, shared.has(k0) ? k0 : k0 + '#' + w.id);
+      const jn = wk(w, x, y), id = node(x, y, jn ?? k0 + '#' + w.id);
       if (prev && i === brk && wf === 'open') {   // the break: drawn, but no way across it
         subs.push({ a: prev.id, b: id, x1: prev.x, y1: prev.y, x2: x, y2: y, wire: w });
         if (chain.length > 1) jedges.push({ kind: 'seg', a: chain[0], b: prev.id, len: (chain.length - 1) * len / n, chain });
@@ -2785,7 +2825,7 @@ function network() {
       if (prev) { edges.push({ a: prev.id, b: id, w: len / n, kind: 'w' }); subs.push({ a: prev.id, b: id, x1: prev.x, y1: prev.y, x2: x, y2: y, wire: w }); }
       chain.push(id);
       const sh = i === brk && (wf === 'l2' || wf === 'gnd');
-      if ((shared.has(k0) || sh) && chain.length > 1) { jedges.push({ kind: 'seg', a: chain[0], b: id, len: (chain.length - 1) * len / n, chain }); chain = [id]; }
+      if ((jn != null || sh) && chain.length > 1) { jedges.push({ kind: 'seg', a: chain[0], b: id, len: (chain.length - 1) * len / n, chain }); chain = [id]; }
       if (sh) (wf === 'gnd' ? toGnd : toL2).push(id);
       prev = { id, x, y };
     }
@@ -2793,7 +2833,7 @@ function network() {
   for (const p of parts) {
     if (isBox(p) || isPwr3(p) || p.t === 'mtr' || p.t === 'stand' || isMulti(p) || isGnd(p)) continue;   // (a stand-in: drawn, not run; supply boxes are not a way through: their connection points are L1 or L2, below; continuations: further down)
     const [[ax, ay], [bx, by]] = terms(p);
-    p._a = node(ax, ay, key(ax, ay)); p._b = node(bx, by, key(bx, by));
+    p._a = node(ax, ay, tk(p, 0, ax, ay)); p._b = node(bx, by, tk(p, 1, bx, by));
     // (a fault planted on a load, while running: open, no way through it electrically; shorted, its ends joined straight through
     // electrically (a dead short: what conducts, the voltages, the fuse that blows), though the current is still shown
     // reaching it and going on past it as it would through a load, so the wiring up to it lights as before)
@@ -2808,7 +2848,7 @@ function network() {
   const jmps = {};
   for (const p of parts) if (isJmp(p)) {
     p._c = node(p.x, p.y, 'jmp' + p.id);
-    p._t = terms(p).map(([x, y]) => { const i = node(x, y, key(x, y)); edges.push({ a: i, b: p._c, w: TERM(p), kind: 'w' }); jedges.push({ kind: 'seg', a: i, b: p._c, len: TERM(p), chain: [i, p._c] }); return i; });
+    p._t = terms(p).map(([x, y], j) => { const i = node(x, y, tk(p, j, x, y)); edges.push({ a: i, b: p._c, w: TERM(p), kind: 'w' }); jedges.push({ kind: 'seg', a: i, b: p._c, len: TERM(p), chain: [i, p._c] }); return i; });
     (jmps[p.L] = jmps[p.L] || []).push(p);
   }
   for (const k in jmps) for (let i = 1; i < jmps[k].length; i++) {
@@ -2819,7 +2859,7 @@ function network() {
   // from one drawing to the next, so the simulation can work them), closed while its primary is fed (see closed)
   const xfmFeeds = [];
   for (const p of parts) if (p.t === 'xfm') {
-    p._t = terms(p).map(([x, y]) => node(x, y, key(x, y)));
+    p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y)));
     if (p.ct) continue;   // (a centre-tapped one feeds its own split-phase supply, not the control circuit: below)
     const f1 = node(p.x, p.y - 1, 'xf1-' + p.id), f2 = node(p.x, p.y + 1, 'xf2-' + p.id);
     edges.push({ a: L1, b: f1, w: 0, kind: 'w' }, { a: L2, b: f2, w: 0, kind: 'w' }); xfmFeeds.push([f1, 1], [f2, 0]);
@@ -2830,14 +2870,14 @@ function network() {
   // three-phase parts: each pole of one is a switch inside it (p._poles: the same three objects from one drawing to the
   // next, like a transformer's), between its two ends on that line; a motor's terminals lead nowhere (see motorsNow)
   for (const p of parts) if (isPwr3(p)) {
-    p._t = terms(p).map(([x, y]) => node(x, y, key(x, y)));
+    p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y)));
     p._poles = p._poles || [0, 1, 2].map(i => ({ t: 'pp', id: p.id + '.' + i, i }));
     p._poles.forEach((k, i) => { Object.assign(k, { x: p, _a: p._t[2 * i], _b: p._t[2 * i + 1] }); edges.push({ a: k._a, b: k._b, w: 80, kind: 'part', part: k }); jedges.push({ kind: 'part', a: k._a, b: k._b, len: 80, part: k }); });
   }
   // an SPDT toggle switch (Dallas, 21 Nov 2026): its common and two throws; two ways through it (p._poles), common to throw
   // 1 (closed with the lever up) and common to throw 2 (closed with it down)
   for (const p of parts) if (p.t === 'sp2') {
-    p._t = terms(p).map(([x, y]) => node(x, y, key(x, y)));
+    p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y)));
     p._poles = p._poles || [0, 1].map(i => ({ t: 'pp', id: p.id + '.' + i, i }));
     p._poles.forEach((k, i) => { Object.assign(k, { x: p, _a: p._t[0], _b: p._t[i + 1] }); edges.push({ a: k._a, b: k._b, w: 120, kind: 'part', part: k }); jedges.push({ kind: 'part', a: k._a, b: k._b, len: 120, part: k }); });
   }
@@ -2846,19 +2886,19 @@ function network() {
   // a DPDT (Dallas, 21 Nov 2026, option A): two SPDTs worked together, the second 180 below the first: its ends the top common,
   // its throws 1 and 2, the bottom common, its throws 1 and 2; four ways through, each common to its throw 1 or 2
   for (const p of parts) if (p.t === 'dpd') {
-    p._t = terms(p).map(([x, y]) => node(x, y, key(x, y)));
+    p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y)));
     p._poles = p._poles || [0, 1, 2, 3].map(i => ({ t: 'pp', id: p.id + '.' + i, i }));
     p._poles.forEach((k, i) => { const c = i < 2 ? 0 : 3; Object.assign(k, { x: p, _a: p._t[c], _b: p._t[c + 1 + (i % 2)] }); edges.push({ a: k._a, b: k._b, w: 120, kind: 'part', part: k }); jedges.push({ kind: 'part', a: k._a, b: k._b, len: 120, part: k }); });
   }
   // (a crossover's or DPDT's two crossing ways are longer than its straight ones; a 3PST's third pole is as long as its
   // other two (Dallas, 26 Nov 2026: L3 had run out behind L1 and L2))
   for (const p of parts) if (p.t === 'xov' || p.t === 'dps' || p.t === 'tps' || isBrk(p) && p.t !== 'cbk') {
-    p._t = terms(p).map(([x, y]) => node(x, y, key(x, y)));
+    p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y)));
     p._poles = p._poles || (p.t === 'dps' || p.t === 'cbd' ? [0, 1] : p.t === 'tps' || p.t === 'cbt' ? [0, 1, 2] : [0, 1, 2, 3]).map(i => ({ t: 'pp', id: p.id + '.' + i, i }));
     const ends = p.t === 'tps' || p.t === 'cbt' ? [[0, 1], [2, 3], [4, 5]] : [[0, 1], [2, 3], [0, 3], [2, 1]].slice(0, p.t === 'dps' || p.t === 'cbd' ? 2 : 4);   // (a DPST: its two poles, top and bottom, across; a 3PST: its three)
     p._poles.forEach((k, i) => { Object.assign(k, { x: p, _a: p._t[ends[i][0]], _b: p._t[ends[i][1]] }); const w = i < 2 || p.t === 'tps' || p.t === 'cbt' ? 120 : 170; edges.push({ a: k._a, b: k._b, w, kind: 'part', part: k }); jedges.push({ kind: 'part', a: k._a, b: k._b, len: isBrk(p) ? 2 : w, part: k }); });   // (a DPST or 3PST circuit breaker: crossed at once, as a single one is)
   }
-  for (const p of parts) if (p.t === 'mtr') p._t = terms(p).map(([x, y]) => node(x, y, key(x, y)));
+  for (const p of parts) if (p.t === 'mtr') p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y)));
   const jadj = new Map(), feedV = new Map();
   for (const [i, v] of xfmFeeds) feedV.set(i, v);
   for (const i of toL2) { edges.push({ a: L2, b: i, w: 0, kind: 'w' }); feedV.set(i, 0); }   // (a wire shorted to L2)
@@ -2875,7 +2915,7 @@ function network() {
   const PH = {};
   for (const p of parts) if (isPh(p)) {
     const h = PH[p.L] ?? (PH[p.L] = node(-10 - phK(p.L), 0, 'PH' + p.L));
-    p._t = terms(p).map(([x, y]) => { const i = node(x, y, key(x, y)); edges.push({ a: h, b: i, w: 0, kind: 'w' }); return i; });
+    p._t = terms(p).map(([x, y], j) => { const i = node(x, y, tk(p, j, x, y)); edges.push({ a: h, b: i, w: 0, kind: 'w' }); return i; });
   }
   // a centre-tapped transformer's secondary: a split-phase supply of its own, X1, X2 and X0 (its middle) each a 'phase' (S1:,
   // S2: and S0: with its id, see phK), joined to its terminal through a switch inside it, closed while its primary is fed
@@ -2888,11 +2928,11 @@ function network() {
   // the supply boxes: every connection point of an L1 box is L1, of an L2 box L2
   for (const p of parts) if (isSrc(p)) {
     const one = p.t === 'l1';
-    p._t = terms(p).map(([x, y]) => { const i = node(x, y, key(x, y)); edges.push({ a: one ? L1 : L2, b: i, w: 0, kind: 'w' }); feeds.push({ x, y, t: one ? 'L1' : 'L2', box: p }); feedV.set(i, one ? 1 : 0); return i; });
+    p._t = terms(p).map(([x, y], j) => { const i = node(x, y, tk(p, j, x, y)); edges.push({ a: one ? L1 : L2, b: i, w: 0, kind: 'w' }); feeds.push({ x, y, t: one ? 'L1' : 'L2', box: p }); feedV.set(i, one ? 1 : 0); return i; });
   }
   // ground: each Ground part's end is earth (the meter holds it at 0 V; the circuit itself sends no current into it)
   const GND = [];
-  for (const p of parts) if (isGnd(p)) { p._t = terms(p).map(([x, y]) => node(x, y, key(x, y))); GND.push(p._t[0]); }
+  for (const p of parts) if (isGnd(p)) { p._t = terms(p).map(([x, y], j) => node(x, y, tk(p, j, x, y))); GND.push(p._t[0]); }
   // a wire shorted to ground (Dallas, 24 Nov 2026): in the control circuit, as shorted to L2 (its L2 is grounded) unless
   // every transformer feeding it has its secondary ungrounded; in the power circuit, joined to the earth (EARTH), which
   // the voltage system bonds to its neutral or its grounded phase (a short, so the fuse blows), or, ungrounded, to nothing
@@ -2917,9 +2957,9 @@ function network() {
   const hops = [];
   for (const v of wires) if (v.x1 === v.x2) for (const h of wires) if (h.y1 === h.y2) {
     const x = v.x1, y = h.y1;
-    if (x > Math.min(h.x1, h.x2) && x < Math.max(h.x1, h.x2) && y > Math.min(v.y1, v.y2) && y < Math.max(v.y1, v.y2) && !shared.has(key(x, y))) hops.push([x, y]);
+    if (x > Math.min(h.x1, h.x2) && x < Math.max(h.x1, h.x2) && y > Math.min(v.y1, v.y2) && y < Math.max(v.y1, v.y2) && !(wk(h, x, y) != null && wk(h, x, y) === wk(v, x, y))) hops.push([x, y]);
   }
-  return { nodes, edges, adj, subs, L1, L2, feeds, hops, jedges, jadj, feedV, PH, GND, EARTH };
+  return { nodes, edges, adj, subs, L1, L2, feeds, hops, jedges, jadj, feedV, PH, GND, EARTH, J };
 }
 function components(net, ok) {
   const par = net.nodes.map((_, i) => i);
@@ -2951,7 +2991,14 @@ function wiringIssues(net) {
   const f0 = V[0], k1 = f0(net.L1), k2 = f0(net.L2);
   sts.forEach((m, i) => { const fm = V[i + 1], hs = Object.keys(net.PH);
     for (const a of hs) for (const b of hs) if (a < b && fm(net.PH[a]) === fm(net.PH[b]) && f0(net.PH[a]) !== f0(net.PH[b]) && !out.has(m.id)) out.set(m.id, `Closing it joins ${phName(a)} to ${phName(b)}`); });
+  // (a part with an end sitting on wiring it is not joined to: moved onto a wire, it is not put into it (stage 2))
+  if (net.J) for (const p of parts) if (!isBox(p) && p.t !== 'stand') {
+    const bad = terms(p).some(([x, y], i) => { const g = net.J.get('t' + p.id + ':' + i), k = key(x, y);
+      return wires.some(w => (isEnd(w, x, y) || onSeg(w, x, y)) && (g == null || net.J.get('w' + w.id + '@' + k) !== g)); });
+    if (bad) out.set(p.id, 'Sits on a wire it is not joined to');
+  }
   for (const p of parts) {
+    if (out.has(p.id)) continue;
     if (p.t === 'stand') { out.set(p.id, { note: 'A stand-in: drawn, not run' }); continue; }
     if (isSrc(p)) { if (!p._t.some(i => net.adj[i].length > 1)) out.set(p.id, 'Not wired to anything'); continue; }
     if (p.t === 'xov' || p.t === 'dps' || p.t === 'tps' || p.t === 'cbd' || p.t === 'cbt') { if (p._t.some(i => net.adj[i].length < 2)) out.set(p.id, 'An end is not connected'); continue; }
@@ -6307,8 +6354,8 @@ const selCount = () => sel ? sel.parts.size + sel.wires.size + (sel.terms ? sel.
    the bar or by Shift-clicking them. Moved with a group, they slide along their bar (they never leave it). A terminal
    is named by its bar and height: 'L1:200'. */
 const termKey = (x, y) => (x === 0 ? 'L1:' : 'L2:') + y;
-const selHasT = (x, y) => !!sel && !!sel.terms && (x === 0 || x === W) && sel.terms.has(termKey(x, y));
-const barTerms = () => { const m = new Map(); if (barsOn()) for (const w of wires) for (const [x, y] of [[w.x1, w.y1], [w.x2, w.y2]]) if (x === 0 || x === W) m.set(termKey(x, y), [x, y]); return m; };
+const selHasT = (x, y) => !!sel && !!sel.terms && !!onBar(x) && sel.terms.has(termKey(x, y));
+const barTerms = () => { const m = new Map(); for (const w of wires) for (const [x, y] of [[w.x1, w.y1], [w.x2, w.y2]]) if (onBar(x)) m.set(termKey(x, y), [x, y]); return m; };
 // undo and redo: each change remembers how things were before it (a new change forgets what could be redone)
 const history = [], future = [];
 function remember(s) { history.push(s); if (history.length > 100) history.shift(); future.length = 0; }
@@ -6329,11 +6376,11 @@ function say(t) { document.getElementById('msg').textContent = t || ''; }
    band) moved into its column, so nothing is drawn twice (see views.js). */
 let VIEWS = [view], view2 = {};
 function draw() {
-  needPaint = true;
+  needPaint = true; PG_GEOM = null;   // (the pages worked out again: page.js)
   if (!barsOn()) { const n = fitWidth(); if (n > W) W = n; }   // (with supply boxes, the sheet grows to take in whatever's been added past its edge)
   LAYOUT = !editing && viewMode === 'columns' ? layoutColumns() : null;
   applyCam();
-  view.tag = 'a'; renderInto(svg, view, LAYOUT);
+  view.tag = 'a'; renderInto(svg, view, LAYOUT); drawPages(svg); showPageUI();
   VIEWS = [view];
   if (!editing && viewMode === 'split') { view2.tag = 'b'; renderInto(svg2, view2, null); VIEWS.push(view2); applyCam2(); }
   else { svg2.innerHTML = ''; view2 = {}; }
@@ -7967,7 +8014,8 @@ function printSheet(drawnBy, fit = false) {
   const line = (x1, y1, x2, y2, w = PRINT_W) => { if (x1 !== x2 || y1 !== y2) g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${w}"/>`; };
   const text = (x, y, s, size = 26, anchor = 'middle', weight = 700, extra = '') => { if (s !== '' && s != null) g += `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" font-weight="${weight}"${extra}>${esc(s)}</text>`; };
   // a symbol, its middle at x, y (turned a quarter when its part stands upright); returns it
-  const put = (name, x, y, up = false) => { const s = PSYM[name]; g += `<g class="sym" transform="translate(${x} ${y})${up ? ' rotate(90)' : ''}">${s.b}</g>`; return s; };
+  const put = (name, x, y, up = false) => { const s = PSYM[name] || LINK_PB_PSYM[name];   // (Print Builder's own, where Circuit Builder's set has none: the circuit breaker (fix 1 Dec 2026: the print stopped on one)
+    g += `<g class="sym" transform="translate(${x} ${y})${up ? ' rotate(90)' : ''}">${s.b}</g>`; return s; };
   // (a symbol's own wire points, on the sheet)
   const pts = (s, x, y, up) => s.t.map(([a, b]) => up ? [x - b, y + a] : [x + a, y + b]);
   // a two-ended part: leads from its ends in to the symbol's, the symbol; tag above, its name below (beside, upright)
@@ -8095,10 +8143,13 @@ function printSheet(drawnBy, fit = false) {
   // the scale (inches a unit): Large, at most PRINT_SCALE (wire numbers about 8 pt), as many sheets as it takes,
   // the sheet turned whichever way draws it bigger; Fit, the whole circuit on one sheet
   const plan = land => { const [rw, rh] = room(land), s = fit ? Math.min(rw / dw, rh / dh) : Math.min(PRINT_SCALE, rw / dw); return { land, s, rw, rh, n: Math.ceil(dh * s / rh - 1e-6) }; };
-  const A = plan(false), B = plan(true), pl = B.s > A.s * 1.04 || (Math.abs(B.s - A.s) <= A.s * .04 && B.n < A.n) ? B : A;
-  const landscape = pl.land, s = pl.s, Wu = pl.rw / s, Hu = pl.rh / s;
+  // (Page Layout (page.js, 1 Dec 2026): the circuit's own pages, scale and breaks, exactly as drawn over it while building)
+  const PG = !fit && typeof pageGeom === 'function' ? pageGeom(true) : null;
+  let landscape, s, Wu, Hu;
+  if (PG) { landscape = PG.land; s = PRINT_SCALE * PG.f; Wu = PG.FW; Hu = PG.FH; }
+  else { const A = plan(false), B = plan(true), pl = B.s > A.s * 1.04 || (Math.abs(B.s - A.s) <= A.s * .04 && B.n < A.n) ? B : A; landscape = pl.land; s = pl.s; Wu = pl.rw / s; Hu = pl.rh / s; }
   // (split over sheets, each band of the ladder has clear space above and below it, for the arrows where it carries on)
-  const split = dh > Hu + 1, M = split ? PRINT_GAP / s : 0, Hb = Hu - 2 * M;
+  const split = !PG && dh > Hu + 1, M = split ? PRINT_GAP / s : 0, Hb = Hu - 2 * M;
   // where a sheet may end: in a gap between rows of parts (never through a part, its name, or a wire's number)
   const busy = [];
   for (const q of P) { const [t, b] = PRINT_POWER.has(q.t) && q.t !== 'xfm' ? (q.t === 'mtr' ? [130, 130] : [190, 150]) : q.t === 'mt1' ? [110, 120] : q.t === 'xfm' ? [q.y - q.terms[0][1] + 30, q.terms[2][1] - q.y + 20] : isBox(q.p) ? [40, 40] : [74, 48]; busy.push([q.y - t, q.y + b]); }
@@ -8111,29 +8162,39 @@ function printSheet(drawnBy, fit = false) {
   const allRows = [...new Set([...P.map(q => q.y), ...Wr.filter(w => w.y1 === w.y2).map(w => w.y1)])].sort((a, b) => a - b);
   const above = y => { const prev = allRows.filter(r => r < y).pop() ?? y - 400; for (let c = y - 20; c > prev + 10; c -= 5) if (free(c)) return c; return null; };
   const good = starts.map(above).filter(c => c != null);
-  const cuts = [by0];
-  while (cuts[cuts.length - 1] + Hb < by1 - 1) {
+  const cuts = PG ? PG.cuts.slice() : [by0];
+  while (!PG && cuts[cuts.length - 1] + Hb < by1 - 1) {
     const top = cuts[cuts.length - 1], lim = top + Hb;
     let c = good.filter(y => y > top + Hb * .25 && y <= lim).pop() ?? null;
     if (c == null) for (let y = Math.floor(lim); y > top + Hb * .35; y -= 5) if (free(y)) { c = y; break; }
     cuts.push(c ?? lim);
   }
-  cuts.push(by1);
-  const n = cuts.length - 1, today = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }), title = esc(circuitName || 'Untitled circuit');
-  const x0 = bx0 - (Wu - dw) / 2, uid = Math.random().toString(36).slice(2, 7);
+  if (!PG) cuts.push(by1);
+  const xs = PG ? PG.xs : [bx0 - (Wu - dw) / 2], NC = xs.length, NR = cuts.length - 1;
+  const n = NR * NC, today = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }), title = esc(circuitName || 'Untitled circuit');
+  const uid = Math.random().toString(36).slice(2, 7);
   const pages = [];
   for (let k = 0; k < n; k++) {
-    const top = cuts[k], bot = cuts[k + 1], more = k < n - 1;
+    const r = Math.floor(k / NC), cc = k % NC, x0 = xs[cc], top = cuts[r], bot = cuts[r + 1], more = r < NR - 1;
     // (each sheet the same scale: its own band of the drawing, the rest clipped off; where it carries on, said so, and
     // an arrow at the end of each wire that crosses the break: pointing on, away from the wire, where it leaves the
     // sheet; pointing in, towards the wire, where it comes onto the next)
-    const cross = c => Wr.filter(w => w.x1 === w.x2 && w.y1 < c - 1 && w.y2 > c + 1).sort((a, b) => a.x1 - b.x1);
+    const cross = c => Wr.filter(w => w.x1 === w.x2 && w.y1 < c - 1 && w.y2 > c + 1 && w.x1 >= x0 && w.x1 < x0 + Wu).sort((a, b) => a.x1 - b.x1);
+    // (pages side by side: a level wire running on over the edge, an arrow pointing on at the edge it leaves by, and
+    // one pointing in at the edge it comes in by)
+    const crossX = c => Wr.filter(w => w.y1 === w.y2 && w.x1 < c - 1 && w.x2 > c + 1 && w.y1 >= top && w.y1 < bot).sort((a, b) => a.y1 - b.y1);
+    const arrowX = (x, y, label) => `<path class="arr" d="M${x} ${y - 13} L${x} ${y + 13} L${x + 22} ${y} Z" fill="#000" stroke="#000" stroke-width="2" stroke-linejoin="miter"/>`
+      + (label ? `<text x="${x + 4}" y="${y - 18}" font-size="18" font-weight="700">${esc(label)}</text>` : '');
     const arrow = (x, y, dir, label) => `<path class="arr" d="M${x - 13} ${y} L${x + 13} ${y} L${x} ${y + dir * 22} Z" fill="#000" stroke="#000" stroke-width="2" stroke-linejoin="miter"/>`
       + (label ? `<text x="${x + 18}" y="${y + dir * 16 + (dir > 0 ? 4 : 8)}" font-size="18" font-weight="700">${esc(label)}</text>` : '');
     let cont = '';
-    if (k) { cont += `<text x="${x0 + Wu - 10}" y="${top - M + 30}" font-size="20" text-anchor="end" font-weight="700">CONTINUED FROM SHEET ${k}</text>`;
+    if (r) { cont += `<text x="${x0 + Wu - 10}" y="${top - M + 30}" font-size="20" text-anchor="end" font-weight="700">CONTINUED FROM SHEET ${k - NC + 1}</text>`;
       for (const w of cross(top)) cont += arrow(w.x1, top - 24, 1, NUM.get(wNet(w))); }   // (in: the point at the wire's top end)
-    if (more) { cont += `<text x="${x0 + Wu - 10}" y="${bot + M - 14}" font-size="20" text-anchor="end" font-weight="700">CONTINUED ON SHEET ${k + 2}</text>`;
+    if (cc) { const ys = crossX(x0); if (ys.length) { cont += `<text transform="translate(${x0 + 14} ${(top + Math.min(bot, top + Hu)) / 2}) rotate(-90)" font-size="20" text-anchor="middle" font-weight="700">CONTINUED FROM SHEET ${k}</text>`;
+      for (const w of ys) cont += arrowX(x0 + 26, w.y1, NUM.get(wNet(w))); } }
+    if (cc < NC - 1) { const xr = x0 + Wu, ys = crossX(xr); if (ys.length) { cont += `<text transform="translate(${xr - 10} ${(top + Math.min(bot, top + Hu)) / 2}) rotate(90)" font-size="20" text-anchor="middle" font-weight="700">CONTINUED ON SHEET ${k + 2}</text>`;
+      for (const w of ys) cont += arrowX(xr - 50, w.y1, NUM.get(wNet(w))); } }
+    if (more) { cont += `<text x="${x0 + Wu - 10}" y="${bot + M - 14}" font-size="20" text-anchor="end" font-weight="700">CONTINUED ON SHEET ${k + NC + 1}</text>`;
       for (const w of cross(bot)) cont += arrow(w.x1, bot + 2, 1, NUM.get(wNet(w))); }   // (on: the point away below the wire's end)
     pages.push(`<div class="pr-page${landscape ? ' land' : ''}"><div class="pr-frame">
 <div class="pr-draw"><svg viewBox="${x0} ${top - M} ${Wu} ${Hu}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="pc${uid}${k}"><rect x="${x0}" y="${top}" width="${Wu}" height="${bot - top + 1}"/></clipPath></defs><g fill="none" stroke="#000" stroke-width="${PRINT_W}" stroke-linecap="round" stroke-linejoin="round"><g clip-path="url(#pc${uid}${k})">${g}</g>${cont}</g></svg></div>
@@ -8349,7 +8410,7 @@ function pointInfo(x, y, skip = new Set(), skipPart = null) {
   const skipP = skipPart instanceof Set ? skipPart : new Set(skipPart ? [skipPart] : []);
   for (const w of wires) { if (skip.has(w)) continue; if (isEnd(w, x, y)) ends++; else if (onSeg(w, x, y)) interior = true; }
   for (const q of parts) if (!skipP.has(q)) for (const [tx, ty] of terms(q)) if (tx === x && ty === y) term = true;
-  return { ends, interior, term, bar: barsOn() && (x === 0 || x === W) };
+  return { ends, interior, term, bar: !!onBar(x) };
 }
 const connects = i => i.ends > 0 || i.interior || i.term || i.bar;
 function chainFrom(S, w, stop) {
@@ -8397,46 +8458,119 @@ function splitAtJoints(ws, wireIds) {
   }
   return out;
 }
+/* Moving (stage 2 step 3, Dallas, 2 Dec 2026): what follows a moved part is what the wire model records as fastened to
+   it. A wire that only passes over a part's end, or a part's end that only sits on a wire, is left where it is. Each
+   piece of wiring is cut where the recorded paths are cut (a junction), not wherever something touches it, and a run
+   being redrawn is followed along its own path to where that path ends. The paths redrawn are handed to the model
+   as they are (WM_DRAWN), keeping what each end is fastened to, so the move adds no joins along the way. */
 function movedGroup(partIds, wireIds0, dx, dy, termIds) {
-  const saved = wires, wireIds = new Set(wireIds0);
-  wires = splitAtJoints(wires, wireIds);
-  try { return movedGroup1(partIds, wireIds, dx, dy, termIds || new Set()); } finally { wires = saved; }
+  const M = ensureModel(), saved = wires, wireIds = new Set(wireIds0);
+  const segP = new Map(); wires = splitByPath(wires, wireIds, M, segP);
+  try { const r = movedGroup1(partIds, wireIds, dx, dy, termIds || new Set(), M, segP); WM_DRAWN = r.paths; return r; } finally { wires = saved; }
 }
-function movedGroup1(partIds, wireIds, dx, dy, termIds) {
-  const P = parts.filter(p => partIds.has(p.id)), PS = new Set(P);
+// (each piece of wiring cut where the recorded paths along it change; segP: the path each piece is on)
+function splitByPath(ws, wireIds, M, segP) {
+  const idx = new Map();   // line ('h' + y or 'v' + x) -> [lo, hi, path]
+  for (const w of M.wires) for (let k = 0; k < w.pts.length - 1; k++) { const [p1, p2] = [w.pts[k], w.pts[k + 1]]; if (p1[0] === p2[0] && p1[1] === p2[1]) continue;
+    const h = p1[1] === p2[1], key = h ? 'h' + p1[1] : 'v' + p1[0], lo = h ? Math.min(p1[0], p2[0]) : Math.min(p1[1], p2[1]), hi = h ? Math.max(p1[0], p2[0]) : Math.max(p1[1], p2[1]);
+    if (!idx.has(key)) idx.set(key, []); idx.get(key).push([lo, hi, w]); }
+  const out = [];
+  for (const w of ws) {
+    const h = w.y1 === w.y2, key = h ? 'h' + w.y1 : 'v' + w.x1, a = h ? w.x1 : w.y1, b = h ? w.x2 : w.y2, lo = Math.min(a, b), hi = Math.max(a, b);
+    const on = (idx.get(key) || []).filter(([u, v]) => u < hi && v > lo);
+    const cuts = [...new Set([lo, hi, ...on.flatMap(([u, v]) => [u, v]).filter(c => c > lo && c < hi)])].sort((u, v) => u - v);
+    let runs = [];
+    for (let i = 0; i < cuts.length - 1; i++) { const m = (cuts[i] + cuts[i + 1]) / 2, P = (on.find(([u, v]) => u < m && v > m) || [])[2] || null, l = runs[runs.length - 1];
+      if (l && l[2] === P) l[1] = cuts[i + 1]; else runs.push([cuts[i], cuts[i + 1], P]); }
+    if (b < a) runs = runs.reverse().map(([u, v, P]) => [v, u, P]);
+    runs.forEach(([u, v, P], i) => {
+      const seg = h ? [u, w.y1, v, w.y1] : [w.x1, u, w.x1, v];
+      const piece = i === 0 ? { ...w, x1: seg[0], y1: seg[1], x2: seg[2], y2: seg[3] } : Wr(...seg);
+      if (i > 0 && wireIds.has(w.id)) wireIds.add(piece.id);
+      segP.set(piece, P); out.push(piece); });
+  }
+  return out;
+}
+function movedGroup1(partIds, wireIds, dx, dy, termIds, M, segP) {
+  const P = parts.filter(p => partIds.has(p.id)), PS = new Set(P), K = (x, y) => x + ',' + y;
   // a selected terminal on a bar moves with the group, but only up or down: it slides along its bar
-  const onSelBar = (x, y) => barsOn() && (x === 0 || x === W) && termIds.has(termKey(x, y));
+  const onSelBar = (x, y) => !!onBar(x) && termIds.has(termKey(x, y));
   const to = (x, y) => onSelBar(x, y) ? [x, y + dy] : [x + dx, y + dy];
+  const endPt = (w, s) => s === 'a' ? w.pts[0] : w.pts[w.pts.length - 1];
+  // where a recorded path is fastened to a part that is staying put, or to a bar
+  const fixed = new Set(); for (const w of M.wires) for (const s of ['a', 'b']) { const e = w[s], [x, y] = endPt(w, s);
+    if (e && ((e.pid != null && !partIds.has(e.pid)) || (e.bar && !onSelBar(x, y)))) fixed.add(K(x, y)); }
   // a selected wire fastened to a part that is staying put (or to a bar) stays fastened: it is redrawn, not carried along
-  const fixedPt = (x, y) => !onSelBar(x, y) && ((barsOn() && (x === 0 || x === W)) || parts.some(q => !partIds.has(q.id) && terms(q).some(([a, b]) => a === x && b === y)));
-  const WS = wires.filter(w => wireIds.has(w.id) && !fixedPt(w.x1, w.y1) && !fixedPt(w.x2, w.y2));
-  const pts = new Map();
-  for (const p of P) for (const [x, y] of terms(p)) pts.set(key(x, y), [x + dx, y + dy]);
-  for (const w of WS) for (const [x, y] of [[w.x1, w.y1], [w.x2, w.y2]]) pts.set(key(x, y), to(x, y));
-  for (const k of termIds) { const [s, y] = k.split(':'), x = s === 'L1' ? 0 : W; if (wires.some(w => isEnd(w, x, +y))) pts.set(key(x, +y), [x, +y + dy]); }
-  const used = new Set(WS), add = WS.map(w => Object.assign([...to(w.x1, w.y1), ...to(w.x2, w.y2)], { id: w.id }));
+  const WS = wires.filter(w => wireIds.has(w.id) && !fixed.has(K(w.x1, w.y1)) && !fixed.has(K(w.x2, w.y2)));
+  const pts = new Map(), free = new Set();   // (free: points moved because a carried wire ends there: anything ending there follows)
+  for (const p of P) for (const [x, y] of terms(p)) pts.set(K(x, y), [x + dx, y + dy]);
+  for (const w of WS) for (const [x, y] of [[w.x1, w.y1], [w.x2, w.y2]]) { pts.set(K(x, y), to(x, y)); free.add(K(x, y)); }
+  for (const k of termIds) { const [s, y] = k.split(':'), x = s === 'L1' ? 0 : W; if (wires.some(w => isEnd(w, x, +y))) { pts.set(K(x, +y), [x, +y + dy]); free.add(K(x, +y)); } }
+  // does this piece's path follow a moved point? (at a part's end, only a path fastened to that part there, or loose)
+  const follows = (w, x, y) => { const Pw = segP.get(w); if (!Pw) return true; if (free.has(K(x, y))) return true;
+    for (const s of ['a', 'b']) { const [ex, ey] = endPt(Pw, s); if (ex === x && ey === y) { const e = Pw[s]; return !e || (e.pid != null && partIds.has(e.pid)); } }
+    return false; };
+  // a run followed along its own path from a point to where the path ends (or something already moving)
+  const chain = (S, w, used) => pathChain(S, w, segP, used);
+  const used = new Set(WS), add = WS.map(w => Object.assign([...to(w.x1, w.y1), ...to(w.x2, w.y2)], { id: w.id, P: segP.get(w) }));
+  const tag = (pieces, Pw) => pieces.map(q => Object.assign(q, { P: Pw }));
   for (const [k, NM] of pts) {
     const [x, y] = k.split(',').map(Number);
     for (const w of wires) {
-      if (used.has(w) || !isEnd(w, x, y)) continue;
-      const ch = chainFrom([x, y], w, used); ch.segs.forEach(q => used.add(q));
-      if (pts.has(key(ch.far[0], ch.far[1]))) { ch.segs.forEach(q => add.push([q.x1 + dx, q.y1 + dy, q.x2 + dx, q.y2 + dy])); continue; }
+      if (used.has(w) || !isEnd(w, x, y) || !follows(w, x, y)) continue;
+      const ch = chain([x, y], w, used); ch.segs.forEach(q => used.add(q));
+      if (pts.has(K(...ch.far))) { ch.segs.forEach(q => add.push(Object.assign([q.x1 + dx, q.y1 + dy, q.x2 + dx, q.y2 + dy], { P: segP.get(q) }))); continue; }
       const last = ch.segs[ch.segs.length - 1], fOri = last.y1 === last.y2 ? 'h' : 'v';
       const v = [...ch.segs].reverse().find(q => q.x1 === q.x2);
-      add.push(...route(ch.far, fOri, NM, v ? v.x1 : null));
+      add.push(...tag(route(ch.far, fOri, NM, v ? v.x1 : null), segP.get(w)));
     }
     // an end sitting right on the end of a part that stays put (or on a bar), joined with no wire between: a wire is
     // drawn to keep them joined
-    if ((dx || dy) && !onSelBar(x, y) && ((barsOn() && (x === 0 || x === W)) || parts.some(q => !partIds.has(q.id) && terms(q).some(([a, b]) => a === x && b === y))))
+    if ((dx || dy) && !onSelBar(x, y) && (!!onBar(x) || parts.some(q => !partIds.has(q.id) && terms(q).some(([a, b]) => a === x && b === y))) && joinedThere(M, x, y, partIds))
       add.push(...route([x, y], 'h', NM, null));
   }
+  // where a moved part's end comes down on something it will be joined to: another part's end, a bar, or a loose end
   const hits = [];
-  if (dx || dy) for (const p of P) for (const [x, y] of terms(p)) { const n = [x + dx, y + dy]; if (!pts.has(key(...n)) && connects(pointInfo(n[0], n[1], used, PS))) hits.push(n); }
-  return { wires: wires.filter(w => !used.has(w)).concat(add.map(q => q.id ? { id: q.id, x1: q[0], y1: q[1], x2: q[2], y2: q[3] } : Wr(...q))), hits };
+  if (dx || dy) for (const p of P) for (const [x, y] of terms(p)) { const n = [x + dx, y + dy]; if (pts.has(K(...n))) continue;
+    const loose = M.wires.some(w => ['a', 'b'].some(s => !w[s] && endPt(w, s)[0] === n[0] && endPt(w, s)[1] === n[1]) && wires.some(q => segP.get(q) === w && !used.has(q)));
+    if (loose || !!onBar(n[0]) || parts.some(q => !PS.has(q) && terms(q).some(([a, b]) => a === n[0] && b === n[1]))) hits.push(n); }
+  // each recorded path the move redrew, as one path again with its ends fastened as before (moved with what they are on)
+  const paths = [];
+  const byP = new Map(); for (const q of used) if (segP.get(q) && !byP.has(segP.get(q))) byP.set(segP.get(q), []);
+  for (const q of add) if (q.P) { if (!byP.has(q.P)) byP.set(q.P, []); byP.get(q.P).push(q); }
+  for (const [Pw, list] of byP) {
+    const pieces = list.concat(wires.filter(q => segP.get(q) === Pw && !used.has(q)).map(q => [q.x1, q.y1, q.x2, q.y2])).filter(q => q[0] !== q[2] || q[1] !== q[3]);
+    const moveEnd = s => { const [x, y] = endPt(Pw, s), e = Pw[s]; return pts.has(K(x, y)) && (!e || e.n != null || (e.pid != null && partIds.has(e.pid)) || (e.bar && onSelBar(x, y))) ? pts.get(K(x, y)) : [x, y]; };
+    const A = moveEnd('a'), B = moveEnd('b'), left = new Set(pieces.keys()), out = [A]; let at = A;
+    if (!pieces.length) { if (A[0] === B[0] && A[1] === B[1]) paths.push({ pts: [A], a: Pw.a && { ...Pw.a }, b: Pw.b && { ...Pw.b } }); continue; }   // (drawn up to nothing: its two ends now one)
+    while (left.size) { const i = [...left].find(j => { const q = pieces[j]; return (q[0] === at[0] && q[1] === at[1]) || (q[2] === at[0] && q[3] === at[1]); }); if (i == null) break;
+      const q = pieces[i]; left.delete(i); at = q[0] === at[0] && q[1] === at[1] ? [q[2], q[3]] : [q[0], q[1]]; out.push(at); }
+    if (left.size || at[0] !== B[0] || at[1] !== B[1]) continue;   // (not one path any more: read afresh)
+    paths.push({ pts: out, a: Pw.a && { ...Pw.a }, b: Pw.b && { ...Pw.b } });
+  }
+  return { wires: wires.filter(w => !used.has(w)).concat(add.map(q => q.id ? { id: q.id, x1: q[0], y1: q[1], x2: q[2], y2: q[3] } : Wr(q[0], q[1], q[2], q[3]))), hits, paths };
+}
+// a run followed along its own recorded path, from a point on it to where the path ends (or something already moving)
+function pathChain(S, w, segP, used = new Set()) {
+  const Pw = segP.get(w), segs = [w], at0 = s => s === 'a' ? Pw.pts[0] : Pw.pts[Pw.pts.length - 1]; let cur = w, at = S;
+  for (let g = 0; g < 400; g++) {
+    const o = cur.x1 === at[0] && cur.y1 === at[1] ? [cur.x2, cur.y2] : [cur.x1, cur.y1];
+    if (!Pw || (at0('a')[0] === o[0] && at0('a')[1] === o[1]) || (at0('b')[0] === o[0] && at0('b')[1] === o[1])) return { segs, far: o };
+    const next = wires.find(x => x !== cur && segP.get(x) === Pw && isEnd(x, o[0], o[1]));
+    if (!next || segs.includes(next) || used.has(next)) return { segs, far: o };
+    segs.push(next); cur = next; at = o;
+  }
+  return { segs, far: at };
+}
+// (two parts' ends, or a part's end and a bar, recorded as joined with no wire between)
+function joinedThere(M, x, y, partIds) {
+  const here = parts.flatMap(q => terms(q).map(([a, b], i) => a === x && b === y ? 't' + q.id + ':' + i : null)).filter(Boolean);
+  if (onBar(x)) return here.length > 0;
+  return (M.pj || []).some(([a, i, b, j]) => here.includes('t' + a + ':' + i) && here.includes('t' + b + ':' + j) && (partIds.has(a) !== partIds.has(b)));
 }
 function movedWires(p, nx, ny) { return movedGroup(new Set([p.id]), new Set(), nx - p.x, ny - p.y); }
-const stateOf = () => JSON.stringify({ parts, wires, W, WU: W_USER, PW: POWER, SC: SRC_COL, PC: PH_COL, VS: VSYS, BT: TINT_OPS, PV, SP: CIRC_SPEED, SN: [SCEN, SCEN_N, SCEN_WO, WORK_ORDER] }, (k, v) => k.startsWith('_') ? undefined : v);
-function restore(st) { const o = JSON.parse(st); parts = o.parts; wires = o.wires; CIRC_SPEED = o.SP ?? null; if (o.SN) [SCEN, SCEN_N, SCEN_WO, WORK_ORDER] = o.SN; if (o.W) W = o.W; W_USER = o.WU ?? null; POWER = o.PW || 'bars'; SRC_COL = o.SC || SRC_DEFAULT; VSYS = o.VS || '480'; TINT_OPS = o.BT ?? true; PH_COL = o.PC || [...VSYS_LIST[VSYS].col]; PV = o.PV || []; }
+const stateOf = () => JSON.stringify({ parts, wires, W, WU: W_USER, PW: POWER, SC: SRC_COL, PC: PH_COL, VS: VSYS, BT: TINT_OPS, PV, SP: CIRC_SPEED, PG: PAGE, WM: (M => ({ wires: M.wires, nodes: M.nodes, pj: M.pj }))(ensureModel()), SN: [SCEN, SCEN_N, SCEN_WO, WORK_ORDER] }, (k, v) => k.startsWith('_') ? undefined : v);
+function restore(st) { const o = JSON.parse(st); parts = o.parts; wires = o.wires; CIRC_SPEED = o.SP ?? null; PAGE = o.PG || pageDefault(); WM = o.WM || null; WM_DRAWN = null; if (o.SN) [SCEN, SCEN_N, SCEN_WO, WORK_ORDER] = o.SN; if (o.W) W = o.W; W_USER = o.WU ?? null; POWER = o.PW || 'bars'; SRC_COL = o.SC || SRC_DEFAULT; VSYS = o.VS || '480'; TINT_OPS = o.BT ?? true; PH_COL = o.PC || [...VSYS_LIST[VSYS].col]; PV = o.PV || []; if (WM) WM.sig = wmSig(); }   // (as it was saved: up to date with the wiring saved with it)
 
 // a wire running across a part's body (other than the run it sits in, along its own line): a part can't go there, as
 // the wire would be hidden under it and cut
@@ -8452,6 +8586,304 @@ function wireInTheWay(p) {
     : w.y1 !== p.y && w.y1 > T && w.y1 < Bm && Math.max(w.x1, w.x2) > L && Math.min(w.x1, w.x2) < R);
 }
 
+/* ---- js/wiremodel.js ---- */
+/* =====================================================================
+   The wire model (stage 2 of the coordinates rework, Dallas, 2 Dec 2026: option A, as Print Builder keeps wires).
+   A wire is one path from end to end with its bends in between, and each end records what it is fastened to:
+     { pts: [[x, y], ...], a: end, b: end, f?: [[piece, fault], ...] }
+       pts: the path, end to end (its corners and both ends; every piece level or upright, on the grid)
+       end: { p: part (its place in the parts list), i: terminal } | { bar: 'L1' | 'L2' } | { n: junction } | null (loose)
+       f:   faults planted on its pieces (piece k runs from pts[k] to pts[k + 1])
+   plus the junctions, nodes: [[x, y], ...] (where wires meet that are not fastened to a part or a bar, the dot), and
+   pj: [[p, i, q, j], ...], parts butted end to end with no wire between them.
+   Wires join only through those records: two wires that cross, or a part that sits on a wire, are not joined.
+
+   This first step (2a) only translates: from the straight pieces the editor still works with (joined where their
+   ends meet, as network.js reads them) to the model, and back. modelOf(...) and piecesOf(...) are exact inverses up
+   to the pieces being cut and joined differently (normalize tidies that), which the checks confirm on every
+   ready-made circuit, the drill station and the test circuits. The editor moves over to the model in later steps.
+   ===================================================================== */
+function modelOf(ps = parts, ws = wires, extra = []) {
+  const K = (x, y) => x + ',' + y, bar = x => onBar(x);
+  // where things are joined today: every wire end and every part's ends
+  const term = new Map(), endN = new Map();
+  ps.forEach((p, pi) => terms(p).forEach(([x, y], ti) => { const k = K(x, y); if (!term.has(k)) term.set(k, []); term.get(k).push([pi, ti]); }));
+  for (const w of ws) for (const k of [K(w.x1, w.y1), K(w.x2, w.y2)]) endN.set(k, (endN.get(k) || 0) + 1);
+  const shared = k => term.has(k) || endN.has(k);
+  // 1. cut each wire where something joins it partway along (a tee, or a part's end sitting on it)
+  const pieces = [];
+  // (the points that can cut a wire, by row and by column, so each wire looks only along its own line)
+  const byY = new Map(), byX = new Map();
+  for (const k of new Set([...endN.keys(), ...term.keys(), ...extra.map(([x, y]) => K(x, y))])) { const [x, y] = k.split(',').map(Number); if (!byY.has(y)) byY.set(y, []); byY.get(y).push(x); if (!byX.has(x)) byX.set(x, []); byX.get(x).push(y); }
+  for (const w of ws) {
+    const horiz = w.y1 === w.y2, cuts = [];
+    if (horiz) { const lo = Math.min(w.x1, w.x2), hi = Math.max(w.x1, w.x2); for (const x of byY.get(w.y1) || []) if (x > lo && x < hi) cuts.push(x); }
+    else { const lo = Math.min(w.y1, w.y2), hi = Math.max(w.y1, w.y2); for (const y of byX.get(w.x1) || []) if (y > lo && y < hi) cuts.push(y); }
+    const dir = horiz ? Math.sign(w.x2 - w.x1) : Math.sign(w.y2 - w.y1);
+    cuts.sort((a, b) => (a - b) * dir);
+    let at = [w.x1, w.y1];
+    for (const c of cuts) { const to = horiz ? [c, w.y1] : [w.x1, c]; pieces.push({ a: at, b: to, f: w.fault || null, src: w.id }); at = to; }
+    pieces.push({ a: at, b: [w.x2, w.y2], f: w.fault || null, src: w.id, last: true });
+    if (cuts.length && w.fault) { for (const q of pieces.slice(-cuts.length - 1)) q.f = null; pieces[pieces.length - 1 - Math.floor(cuts.length / 2)].f = w.fault; }   // (a fault stays on one piece: the middle one)
+  }
+  // 2. how many pieces end at each point; a point two pieces pass through, with nothing else there, is a bend
+  const deg = new Map(), at = new Map();
+  pieces.forEach((q, i) => { for (const [e, pt] of [['a', q.a], ['b', q.b]]) { const k = K(...pt); deg.set(k, (deg.get(k) || 0) + 1); if (!at.has(k)) at.set(k, []); at.get(k).push([i, e]); } });
+  const cutAt = new Set(extra.map(([x, y]) => K(x, y)));   // (where a kept path ends: wiring through there ends there, to be fastened to it)
+  const isBend = k => deg.get(k) === 2 && !term.has(k) && !bar(+k.split(',')[0]) && !cutAt.has(k);
+  // 3. follow the pieces from each end that is not a bend into paths
+  const used = new Set(), out = [], nodes = [], nodeAt = new Map();
+  // (what joins what, for network.js: members 'w<id>@x,y' (a wire at a point of it), 't<part>:<terminal>', 'n<node>',
+  // 'bar@x,y'; joined into groups. Here, as the pieces are read, everything at a shared point; once the editor keeps the
+  // model itself, only what it records)
+  const par = new Map(), find = a => { if (!par.has(a)) par.set(a, a); let r = a; while (par.get(r) !== r) r = par.get(r); while (par.get(a) !== r) { const n = par.get(a); par.set(a, r); a = n; } return r; };
+  const join = (a, b) => { const x = find(a), y = find(b); if (x !== y) par.set(x, y); };
+  const wAt = (q, pt) => 'w' + q.src + '@' + K(...pt);
+  const endOf = pt => {
+    const k = K(...pt);
+    if (term.has(k)) { const [p, i] = term.get(k)[0]; return { p, i }; }
+    if (bar(pt[0])) return { bar: bar(pt[0]) };
+    if ((deg.get(k) || 0) >= 2) { if (!nodeAt.has(k)) { nodeAt.set(k, nodes.length); nodes.push([pt[0], pt[1]]); } return { n: nodeAt.get(k) }; }
+    return null;
+  };
+  const walk = (i0, e0) => {
+    const pts = [], f = []; let i = i0, from = e0, prevQ = null, first = null, last = null;
+    for (let g = 0; g < 100000; g++) {
+      const q = pieces[i]; used.add(i);
+      const s = from === 'a' ? q.a : q.b, t = from === 'a' ? q.b : q.a;
+      if (!pts.length) { pts.push([...s]); first = [q, s]; }
+      last = [q, t];
+      if (prevQ) join(wAt(prevQ, s), wAt(q, s));   // (a bend: the two pieces joined there)
+      prevQ = q;
+      if (q.f) f.push([pts.length - 1, q.f]);
+      pts.push([...t]);
+      const k = K(...t); if (!isBend(k)) break;
+      const nx = at.get(k).find(([j]) => j !== i && !used.has(j)); if (!nx) break;
+      i = nx[0]; from = nx[1];
+    }
+    // (corners only: a point that just carries straight on is dropped)
+    const tidy = [pts[0]];
+    for (let j = 1; j < pts.length - 1; j++) { const [a, b, c] = [tidy[tidy.length - 1], pts[j], pts[j + 1]]; if (!((a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1]))) tidy.push(b); else for (const x of f) if (x[0] >= tidy.length) x[0]--; }
+    tidy.push(pts[pts.length - 1]);
+    const w = { pts: tidy, a: endOf(tidy[0]), b: endOf(tidy[tidy.length - 1]) };
+    for (const [e, [q, pt]] of [[w.a, first], [w.b, last]]) { const m = wAt(q, pt); find(m); if (e) join(m, e.p != null ? 't' + ps[e.p].id + ':' + e.i : e.bar ? 'bar@' + K(...pt) : 'n' + e.n); }
+    if (f.length) w.f = f.map(([k, v]) => [Math.min(k, tidy.length - 2), v]);
+    out.push(w);
+  };
+  pieces.forEach((q, i) => { if (used.has(i)) return; for (const e of ['a', 'b']) if (!isBend(K(...q[e]))) { walk(i, e); return; } });
+  pieces.forEach((q, i) => { if (!used.has(i)) walk(i, 'a'); });   // (a closed loop of bends only: started anywhere)
+  // 4. parts' ends that meet with no wire between
+  const pj = [];
+  for (const [, list] of term) for (let j = 1; j < list.length; j++) { pj.push([...list[0], ...list[j]]); join('t' + ps[list[0][0]].id + ':' + list[0][1], 't' + ps[list[j][0]].id + ':' + list[j][1]); }
+  // the groups at each point (network.js names a junction by its point, and a second group at the same point after it)
+  const groupOf = new Map(), atPt = new Map();
+  for (const a of par.keys()) { const r = find(a); if (!groupOf.has(r)) groupOf.set(r, []); groupOf.get(r).push(a); }
+  const joins = new Map();   // member -> the junction's name
+  for (const [r, ms] of groupOf) { if (ms.length < 2) continue;
+    const at0 = ms.map(m => m.includes('@') ? m.split('@')[1] : null).find(Boolean) || (() => { const m = ms.find(s => s[0] === 't'); if (!m) return 'x'; const [pid, i] = m.slice(1).split(':'); const q = ps.find(z => String(z.id) === pid); return K(...terms(q)[+i]); })();
+    const n = atPt.get(at0) || 0; atPt.set(at0, n + 1); const name = n ? at0 + '|' + n : at0;
+    for (const m of ms) joins.set(m, name); }
+  return { wires: out, nodes, pj, joins };
+}
+// back to straight pieces (the ends put where what they are fastened to is now)
+function piecesOf(m, ps = parts) {
+  const out = [];
+  const place = (e, pt) => !e ? pt : e.p != null ? (terms(ps[e.p]) || [])[e.i] || pt : e.bar ? [barX(e.bar), pt[1]] : e.n != null ? m.nodes[e.n] || pt : pt;
+  for (const w of m.wires) {
+    const pts = w.pts.map(p => [...p]); pts[0] = place(w.a, pts[0]); pts[pts.length - 1] = place(w.b, pts[pts.length - 1]);
+    const f = new Map(w.f || []);
+    for (let k = 0; k < pts.length - 1; k++) { const s = Wr(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1]); if (f.has(k)) s.fault = f.get(k); out.push(s); }
+  }
+  return out;
+}
+// (for the checks: what joins what, as network.js reads it, written out so two wirings can be compared)
+function joinsOf(ps = parts, ws = wires) {
+  const keep = [parts, wires, WM]; parts = ps; wires = ws; WM = null;   // (read afresh: joined where ends meet)
+  try {
+    const net = network(), f = components(net, e => e.kind === 'w'), groups = new Map();
+    const add = (g, s) => { if (!groups.has(g)) groups.set(g, []); groups.get(g).push(s); };
+    ps.forEach((p, i) => { if (p._a != null) add(f(p._a), i + 'a'); if (p._b != null) add(f(p._b), i + 'b');
+      if (Array.isArray(p._t)) p._t.forEach((n, j) => add(f(n), i + 't' + j));
+      if (Array.isArray(p._poles)) p._poles.forEach((k, j) => { if (k._a != null) add(f(k._a), i + 'p' + j + 'a'); if (k._b != null) add(f(k._b), i + 'p' + j + 'b'); }); });
+    add(f(net.L1), 'L1'); add(f(net.L2), 'L2');
+    return [...groups.values()].map(a => a.sort().join(',')).filter(s => s.includes(',')).sort().join(' | ');
+  } finally { [parts, wires, WM] = keep; }
+}
+
+/* ---------------- the model kept by the editor (stage 2 step 2) ----------------
+   WM is the wiring as recorded: paths with ids, whose ends are fastened to { pid, i } (a part, by its id, and its end),
+   { bar }, { n } (a junction, by its id) or nothing; junctions { id, x, y }; parts butted together pj.
+   The straight pieces the editor draws and moves are still kept in `wires`. After any change, reconcile() brings the
+   model up to date: a path whose wiring is all still there, and whose ends are still on what they are fastened to,
+   is kept exactly as recorded (so a part moved onto it, or a wire drawn across it, does not join it); wiring that is
+   new or was changed is read as joined where its ends meet things (as wires were always read), and fastened onto the
+   kept paths where it ends on them. network.js joins only what the model joins. */
+var WM = null, WM_ID = 1;
+const wmCell = (x1, y1, x2, y2) => x1 < x2 || (x1 === x2 && y1 < y2) ? x1 + ',' + y1 + ',' + x2 + ',' + y2 : x2 + ',' + y2 + ',' + x1 + ',' + y1;
+function wmCells(x1, y1, x2, y2, out) { const n = Math.round((Math.abs(x2 - x1) + Math.abs(y2 - y1)) / SUB), dx = (x2 - x1) / n, dy = (y2 - y1) / n; for (let i = 0; i < n; i++) out.push(wmCell(x1 + dx * i, y1 + dy * i, x1 + dx * (i + 1), y1 + dy * (i + 1))); return out; }
+const wmPathCells = w => { const out = []; for (let k = 0; k < w.pts.length - 1; k++) wmCells(...w.pts[k], ...w.pts[k + 1], out); return out; };
+// (a fingerprint of the wiring (its pieces' ids too: what joins what is looked up by them) and of where every part's ends are: the model is brought up to date when it changes)
+const wmSig = () => wires.map(w => w.id + ':' + w.x1 + ',' + w.y1 + ',' + w.x2 + ',' + w.y2).join(';') + '|' + parts.map(p => p.id + ':' + terms(p).join(',')).join(';') + '|' + W + POWER;
+var WM_DRAWN = null;   // (a wire just drawn, as its path: fastened only at its ends when the model next catches up)
+function ensureModel() { const s = wmSig(); if (!WM || WM.sig !== s) { WM = reconcile(WM, WM_DRAWN || []); WM.sig = s; } WM_DRAWN = null; return WM; }
+function reconcile(old, drawn = []) {
+  const K = (x, y) => x + ',' + y, byId = new Map(parts.map(p => [p.id, p]));
+  // (a model left from another circuit, as when the parts and wires are replaced wholesale: none of the parts it is
+  // fastened to is here. It is not used: the wiring is read afresh)
+  if (old) { const ids = new Set(); for (const w of old.wires) for (const e of [w.a, w.b]) if (e && e.pid != null) ids.add(e.pid); if (ids.size && ![...ids].some(id => byId.has(id))) old = null; }
+  // the wiring now, line by line: on each row (h) and column (v), the stretches covered (merged), and where wires end
+  const L = new Map(), E = new Map();
+  const lk = (x1, y1, x2, y2) => y1 === y2 ? ['h' + y1, Math.min(x1, x2), Math.max(x1, x2)] : ['v' + x1, Math.min(y1, y2), Math.max(y1, y2)];
+  for (const w of wires) { if (w.x1 === w.x2 && w.y1 === w.y2) continue; const [k, lo, hi] = lk(w.x1, w.y1, w.x2, w.y2); if (!L.has(k)) { L.set(k, []); E.set(k, new Set()); } L.get(k).push([lo, hi]); E.get(k).add(lo).add(hi); }
+  for (const [k, list] of L) { list.sort((a, b) => a[0] - b[0]); const out = []; for (const iv of list) { const l = out[out.length - 1]; if (l && iv[0] <= l[1]) l[1] = Math.max(l[1], iv[1]); else out.push([...iv]); } L.set(k, out); }
+  const covered = (k, lo, hi) => (L.get(k) || []).some(([a, b]) => a <= lo && b >= hi);
+  const take = (k, lo, hi) => { const out = []; for (const [a, b] of L.get(k)) { if (b <= lo || a >= hi) out.push([a, b]); else { if (a < lo) out.push([a, lo]); if (b > hi) out.push([hi, b]); } } L.set(k, out); };
+  const pieces = w => { const out = []; for (let k = 0; k < w.pts.length - 1; k++) { const [p1, p2] = [w.pts[k], w.pts[k + 1]]; if (p1[0] !== p2[0] && p1[1] !== p2[1]) return null; if (p1[0] === p2[0] && p1[1] === p2[1]) continue; out.push(lk(...p1, ...p2)); } return out; };
+  const nodes = new Map();   // id -> { id, x, y }
+  const ok = (e, pt) => !e || (e.pid != null ? (() => { const q = byId.get(e.pid), t = q && terms(q)[e.i]; return !!t && t[0] === pt[0] && t[1] === pt[1]; })()
+    : e.bar ? onBar(pt[0]) === e.bar : e.n != null ? !!(old.nodes || []).find(n => n.id === e.n && n.x === pt[0] && n.y === pt[1]) : false);
+  const termAt = new Map(); for (const p of parts) terms(p).forEach(([x, y], i) => { const k = K(x, y); if (!termAt.has(k)) termAt.set(k, { pid: p.id, i }); });
+  const endAt = pt => termAt.has(K(...pt)) ? { ...termAt.get(K(...pt)) } : onBar(pt[0]) ? { bar: onBar(pt[0]) } : null;
+  const kept = [];
+  if (old) for (const w of old.wires) {
+    const ps = pieces(w);
+    if (ps && ps.length && ps.every(([k, lo, hi]) => covered(k, lo, hi)) && ok(w.a, w.pts[0]) && ok(w.b, w.pts[w.pts.length - 1])) { kept.push({ ...w, pts: w.pts.map(p => [...p]), a: w.a && { ...w.a }, b: w.b && { ...w.b } }); for (const [k, lo, hi] of ps) take(k, lo, hi); }
+  }
+  // (a loose end a part's end has come to (put, moved or flipped there), or a bar, is fastened to it)
+  for (const w of kept) for (const [s, pt] of [['a', w.pts[0]], ['b', w.pts[w.pts.length - 1]]]) if (!w[s]) w[s] = endAt(pt);
+  for (const w of kept) for (const e of [w.a, w.b]) if (e && e.n != null && !nodes.has(e.n)) { const n = old.nodes.find(m => m.id === e.n); nodes.set(n.id, { ...n }); }
+  // a wire just drawn (stage 2 step 2): one path, fastened only at its two ends (a part's end, a bar, or wiring it ends
+  // on), so whatever it passes over on its way is not joined to it
+  const drawnW = [];
+  // (and paths a move redrew (stage 2 step 3): fastened as they were, if what they were fastened to is there)
+  const given = (e, pt) => e === undefined ? endAt(pt) : !e ? null : e.pid != null ? (ok(e, pt) ? { ...e } : endAt(pt)) : e.bar ? (onBar(pt[0]) === e.bar ? { ...e } : endAt(pt))
+    : e.n != null ? ((nodes.get(e.n) && (nodes.get(e.n).x !== pt[0] || nodes.get(e.n).y !== pt[1])) ? endAt(pt) : (nodes.set(e.n, { id: e.n, x: pt[0], y: pt[1] }), { n: e.n })) : null;
+  // (a path laid partly along wiring already recorded (a run redrawn down a wire that was there): the stretch from each
+  // end up to that wiring is kept, ending on it (and joined to it there); an end right on it is joined to it (taps))
+  const taps = [];
+  const densify = P => { const d = [P[0]]; for (let k = 0; k < P.length - 1; k++) { const [p1, p2] = [P[k], P[k + 1]], n = Math.round((Math.abs(p2[0] - p1[0]) + Math.abs(p2[1] - p1[1])) / SUB); for (let i = 1; i <= n; i++) d.push([p1[0] + (p2[0] - p1[0]) * i / n, p1[1] + (p2[1] - p1[1]) * i / n]); } return d; };
+  const tidyPts = ps => { const o = [ps[0]]; for (let j = 1; j < ps.length - 1; j++) { const [a, b, c] = [o[o.length - 1], ps[j], ps[j + 1]]; if (!((a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1]))) o.push(b); } o.push(ps[ps.length - 1]); return o; };
+  const merges = [];   // (a path a move drew up to nothing: what its two ends were fastened to are joined)
+  for (const d of drawn) { if (d.pts.length === 1) { merges.push([given(d.a, d.pts[0]), given(d.b, d.pts[0])]); continue; }
+    const w = { pts: d.pts.map(q => [...q]) }, ps = pieces(w); if (!ps || !ps.length) continue;
+    if (ps.every(([k, lo, hi]) => covered(k, lo, hi))) { for (const [k, lo, hi] of ps) take(k, lo, hi); drawnW.push({ id: WM_ID++, pts: w.pts, a: given(d.a, w.pts[0]), b: given(d.b, w.pts[w.pts.length - 1]) }); continue; }
+    const dense = densify(w.pts);
+    const cov = []; for (let i = 0; i < dense.length - 1; i++) cov.push(covered(...lk(...dense[i], ...dense[i + 1])));
+    let i0 = 0; while (i0 < cov.length && cov[i0]) i0++;
+    let i1 = cov.length; while (i1 > i0 && cov[i1 - 1]) i1--;
+    for (const [from, upto, e, endPt] of [[0, i0, d.a, dense[0]], [i1, cov.length, d.b, dense[dense.length - 1]]]) {
+      if (upto > from) { const seg = tidyPts(dense.slice(from, upto + 1)); for (let i = from; i < upto; i++) take(...lk(...dense[i], ...dense[i + 1]));
+        const atStart = from === 0, rec = given(e, endPt); drawnW.push({ id: WM_ID++, pts: atStart ? seg : seg, a: atStart ? rec : null, b: atStart ? null : rec }); }
+      else { const rec = given(e, endPt); if (rec) taps.push([endPt, rec]); } } }
+  // what is left of a recorded path that was cut, shortened or partly redrawn (stage 2 step 4: a wire deleted, a run
+  // slid, an end pulled off, a part turned): each stretch of it still there is kept as recorded, so it is joined to
+  // nothing it only passes over; it keeps what its own ends were fastened to (a part's end there now if that has moved:
+  // a flipped switch), and a stretch's cut end is fastened to a part's end or bar there (a part put into the wire), or else loose until wiring
+  // drawn on from it is fastened there
+  if (old) { const keptIds = new Set(kept.map(w => w.id));
+    for (const w of old.wires) { if (keptIds.has(w.id) || !pieces(w)) continue;
+      const dense = densify(w.pts), cov = []; for (let i = 0; i < dense.length - 1; i++) cov.push(covered(...lk(...dense[i], ...dense[i + 1])));
+      for (let i = 0; i < cov.length;) { if (!cov[i]) { i++; continue; } let j = i; while (j < cov.length && cov[j]) j++;
+        for (let c = i; c < j; c++) take(...lk(...dense[c], ...dense[c + 1]));
+        const end = (s, pt) => { const e = w[s]; if (e && ok(e, pt)) { if (e.n != null && !nodes.has(e.n)) { const n = old.nodes.find(m => m.id === e.n); nodes.set(n.id, { ...n }); } return { ...e }; } return endAt(pt); };
+        kept.push({ id: WM_ID++, pts: tidyPts(dense.slice(i, j + 1)), a: i === 0 ? end('a', dense[0]) : endAt(dense[i]), b: j === cov.length ? end('b', dense[dense.length - 1]) : endAt(dense[j]) });
+        i = j; } } }
+  // the rest of the wiring, as straight pieces again (broken where a wire ended: two wires meeting end to end at a
+  // junction stay two)
+  const R = [];
+  for (const [k, list] of L) { const h = k[0] === 'h', at = +k.slice(1), es = [...E.get(k)].sort((a, b) => a - b);
+    for (const [a, b] of list) { let s = a; for (const c of es) if (c > s && c < b) { R.push(h ? Wr(s, at, c, at) : Wr(at, s, at, c)); s = c; } if (b > s) R.push(h ? Wr(s, at, b, at) : Wr(at, s, at, b)); } }
+  // read as wires were always read: joined where their ends meet (cut where a kept path ends on them, too)
+  const keptEnds = []; for (const w of kept.concat(drawnW)) keptEnds.push(w.pts[0], w.pts[w.pts.length - 1]);
+  const m = R.length ? modelOf(parts, R, keptEnds) : { wires: [], nodes: [], pj: modelOf(parts, []).pj };
+  const nodeAt = new Map(); for (const n of nodes.values()) nodeAt.set(K(n.x, n.y), n.id);
+  const nodeHere = (x, y) => { const k = K(x, y); if (!nodeAt.has(k)) { const id = WM_ID++; nodes.set(id, { id, x, y }); nodeAt.set(k, id); } return nodeAt.get(k); };
+  const conv = e => !e ? null : e.p != null ? { pid: parts[e.p].id, i: e.i } : e.bar ? { bar: e.bar } : { n: nodeHere(...m.nodes[e.n]) };
+  const fresh = m.wires.map(w => ({ id: WM_ID++, pts: w.pts, a: conv(w.a), b: conv(w.b) }));
+  // fastened onto the kept paths where they end on them: at a kept path's end, or partway along one (it is cut there)
+  const all = kept.concat(drawnW, fresh);
+  const fasten = list => { for (const w of list) for (const end of ['a', 'b']) {
+    const e = w[end], pt = end === 'a' ? w.pts[0] : w.pts[w.pts.length - 1];
+    if (e && (e.pid != null || e.bar)) continue;
+    for (const k of kept.slice()) {
+      const ka = K(...k.pts[0]) === K(...pt), kb = K(...k.pts[k.pts.length - 1]) === K(...pt);
+      if (ka || kb) { const ke = ka ? k.a : k.b;
+        if (ke && (ke.pid != null || ke.bar)) { w[end] = { ...ke }; break; }
+        const n = ke && ke.n != null ? ke.n : e ? e.n : nodeHere(...pt);
+        if (ka) k.a = { n }; else k.b = { n }; w[end] = { n }; if (e && e.n != null && e.n !== n) for (const z of all) for (const s of ['a', 'b']) if (z[s] && z[s].n === e.n) z[s] = { n };
+        continue; }
+      // partway along (or at a corner of it): the kept path is cut there
+      let cut = null;
+      for (let j = 0; j < k.pts.length - 1 && !cut; j++) { const [p1, p2] = [k.pts[j], k.pts[j + 1]];
+        if (j > 0 && K(...p1) === K(...pt)) cut = [k.pts.slice(0, j + 1), k.pts.slice(j)];
+        else if ((p1[0] === p2[0] && pt[0] === p1[0] && pt[1] > Math.min(p1[1], p2[1]) && pt[1] < Math.max(p1[1], p2[1])) || (p1[1] === p2[1] && pt[1] === p1[1] && pt[0] > Math.min(p1[0], p2[0]) && pt[0] < Math.max(p1[0], p2[0])))
+          cut = [[...k.pts.slice(0, j + 1), [...pt]], [[...pt], ...k.pts.slice(j + 1)]]; }
+      if (!cut) continue;
+      const n = e && e.n != null ? e.n : nodeHere(...pt);
+      const second = { id: WM_ID++, pts: cut[1].map(q => [...q]), a: { n }, b: k.b };
+      k.pts = cut[0].map(q => [...q]); k.b = { n }; kept.push(second); all.push(second); w[end] = { n };
+      break;
+    }
+  } };
+  for (const d of drawnW) { fasten([d]); kept.push(d); }   // (each onto what is recorded so far, those drawn before it too)
+  fasten(fresh);
+  for (const [ra, rb] of merges) { const [nd, other] = ra && ra.n != null && rb && rb.n == null ? [ra, rb] : rb && rb.n != null && ra && ra.n == null ? [rb, ra] : [];
+    if (nd) for (const z of all) for (const s of ['a', 'b']) if (z[s] && z[s].n === nd.n) z[s] = { ...other }; }
+  // the taps: an end that came down right on wiring it is joined to (a loose end there takes it; partway along, the
+  // path is cut there and both halves are fastened to it)
+  for (const [pt, rec] of taps) for (const k of all.slice()) {
+    if (K(...k.pts[0]) === K(...pt) || K(...k.pts[k.pts.length - 1]) === K(...pt)) { const s = K(...k.pts[0]) === K(...pt) ? 'a' : 'b'; if (!k[s]) { k[s] = { ...rec }; break; } continue; }
+    let cut = null;
+    for (let j = 0; j < k.pts.length - 1 && !cut; j++) { const [p1, p2] = [k.pts[j], k.pts[j + 1]];
+      if (j > 0 && K(...p1) === K(...pt)) cut = [k.pts.slice(0, j + 1), k.pts.slice(j)];
+      else if ((p1[0] === p2[0] && pt[0] === p1[0] && pt[1] > Math.min(p1[1], p2[1]) && pt[1] < Math.max(p1[1], p2[1])) || (p1[1] === p2[1] && pt[1] === p1[1] && pt[0] > Math.min(p1[0], p2[0]) && pt[0] < Math.max(p1[0], p2[0])))
+        cut = [[...k.pts.slice(0, j + 1), [...pt]], [[...pt], ...k.pts.slice(j + 1)]]; }
+    if (!cut) continue;
+    const second = { id: WM_ID++, pts: cut[1].map(q => [...q]), a: { ...rec }, b: k.b };
+    k.pts = cut[0].map(q => [...q]); k.b = { ...rec }; all.push(second); break;
+  }
+  // parts butted together: as read (only where their ends meet)
+  const pj = m.pj.map(([a, i, b, j]) => [parts[a].id, i, parts[b].id, j]);
+  return { wires: all.filter(w => w.pts.length > 1), nodes: [...nodes.values()].filter(n => all.some(w => (w.a && w.a.n === n.id) || (w.b && w.b.n === n.id))), pj };
+}
+// what joins what, for network.js, from the model: members 'w<id>@x,y' (a piece of wiring at a point of it),
+// 't<part>:<end>', 'n<junction>', 'bar@x,y'; joined into groups, each named by its point
+function joinsFor(M, ws = wires) {
+  const K = (x, y) => x + ',' + y;
+  const par = new Map(), find = a => { if (!par.has(a)) par.set(a, a); let r = a; while (par.get(r) !== r) r = par.get(r); while (par.get(a) !== r) { const n = par.get(a); par.set(a, r); a = n; } return r; };
+  const join = (a, b) => { const x = find(a), y = find(b); if (x !== y) par.set(x, y); };
+  // the first cell of a path out of a point, toward its next point
+  const step = (P, Q) => { const dx = Math.sign(Q[0] - P[0]) * SUB, dy = Math.sign(Q[1] - P[1]) * SUB; return wmCell(P[0], P[1], P[0] + dx, P[1] + dy); };
+  const cAt = (P, Q) => 'c' + step(P, Q) + '@' + K(...P), pts = new Set();
+  for (const w of M.wires) {
+    const n = w.pts.length;
+    for (const [e, P, Q] of [[w.a, w.pts[0], w.pts[1]], [w.b, w.pts[n - 1], w.pts[n - 2]]]) { const c = cAt(P, Q); find(c); pts.add(K(...P));
+      if (e) join(c, e.pid != null ? 't' + e.pid + ':' + e.i : e.bar ? 'bar@' + K(...P) : 'n' + e.n); }
+    for (let k = 1; k < n - 1; k++) { join(cAt(w.pts[k], w.pts[k - 1]), cAt(w.pts[k], w.pts[k + 1])); pts.add(K(...w.pts[k])); }
+  }
+  for (const [a, i, b, j] of M.pj || []) join('t' + a + ':' + i, 't' + b + ':' + j);
+  // each piece of wiring, at each of those points on it, takes the group of the path cells it covers there
+  const byY = new Map(), byX = new Map();
+  for (const k of pts) { const [x, y] = k.split(',').map(Number); if (!byY.has(y)) byY.set(y, []); byY.get(y).push(x); if (!byX.has(x)) byX.set(x, []); byX.get(x).push(y); }
+  for (const w of ws) {
+    const h = w.y1 === w.y2, lo = h ? Math.min(w.x1, w.x2) : Math.min(w.y1, w.y2), hi = h ? Math.max(w.x1, w.x2) : Math.max(w.y1, w.y2);
+    for (const v of (h ? byY.get(w.y1) : byX.get(w.x1)) || []) { if (v < lo || v > hi) continue;
+      const P = h ? [v, w.y1] : [w.x1, v], kp = K(...P);
+      for (const d of [-1, 1]) { const Q = h ? [v + d * SUB, w.y1] : [w.x1, v + d * SUB], q = h ? Q[0] : Q[1]; if (q < lo || q > hi) continue;
+        const c = 'c' + wmCell(...P, ...Q) + '@' + kp; if (par.has(c)) join('w' + w.id + '@' + kp, c); } }
+  }
+  // the groups, named by their point (a second group at the same point after it)
+  const groups = new Map(), atPt = new Map(), out = new Map();
+  for (const a of par.keys()) { const r = find(a); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(a); }
+  for (const ms of groups.values()) {
+    const real = ms.filter(s => s[0] !== 'c'); if (real.length < 2 && !real.some(s => s.startsWith('bar'))) continue;
+    const at0 = ms.map(s => s.includes('@') ? s.split('@')[1] : null).find(Boolean) || (() => { const s = ms.find(z => z[0] === 't'); const [pid, i] = s.slice(1).split(':'); const q = parts.find(z => String(z.id) === pid); return q ? K(...terms(q)[+i]) : 'x'; })();
+    const c = atPt.get(at0) || 0; atPt.set(at0, c + 1); const name = c ? at0 + '|' + c : at0;
+    for (const s of real) out.set(s, name);
+  }
+  return out;
+}
+
 /* ---- js/wires-edit.js ---- */
 function routeWire(a, b, horizFirst) {
   if (a[0] === b[0] || a[1] === b[1]) return [[a[0], a[1], b[0], b[1]]];
@@ -8459,12 +8891,14 @@ function routeWire(a, b, horizFirst) {
 }
 // tidy the wiring: wires along the same line merge into one, and no wire runs underneath a part
 function normalize() {
+  // (a part not yet looked at, as when a circuit is opened: wired if a wire ends at one of its ends now)
+  { let ends = null; for (const p of parts) if (p._w === undefined) { if (!ends) { ends = new Set(); for (const w of wires) { ends.add(key(w.x1, w.y1)); ends.add(key(w.x2, w.y2)); } } p._w = terms(p).some(([x, y]) => ends.has(key(x, y))); } }
   // each stretch remembers the wires it came from, so a wire keeps its id (and stays selected) when pieces join up
   const Hs = new Map(), Vs = new Map();
   const add = (m, k, a, b, id) => { if (a === b) return; if (!m.has(k)) m.set(k, []); m.get(k).push([Math.min(a, b), Math.max(a, b), [id]]); };
   // (a wire lying along L1 or L2 does nothing, as the bar joins everything on it, and it would hide behind the bar
   // where it cannot be picked, leaving stray screw terminals: such pieces are dropped, as when a run to a bar slides)
-  for (const w of wires) { if (w.y1 === w.y2) add(Hs, w.y1, w.x1, w.x2, w.id); else if (w.x1 === w.x2 && !(barsOn() && (w.x1 === 0 || w.x1 === W))) add(Vs, w.x1, w.y1, w.y2, w.id); }
+  for (const w of wires) { if (w.y1 === w.y2) add(Hs, w.y1, w.x1, w.x2, w.id); else if (w.x1 === w.x2 && !onBar(w.x1)) add(Vs, w.x1, w.y1, w.y2, w.id); }
   // Wires in line that overlap become one. Two that only meet end to end become one too, unless they meet on a wire
   // running across: there their ends make a junction (as when parallel branches are wired into the middle of a run),
   // and joined up they would only cross it, hopping over it instead of connecting.
@@ -8477,7 +8911,7 @@ function normalize() {
   };
   for (const [y, list] of Hs) {
     let ivs = merge(list, true, y);
-    for (const p of parts) if (p.y === y && !vert(p)) {
+    for (const p of parts) if (p.y === y && !vert(p) && !p._w) {   // (only a part not wired yet goes into a wire it is put on (stage 2): one already wired, moved onto a wire, sits on it unjoined)
       const a = p.x - TERM(p), b = p.x + TERM(p), next = [];
       for (const [lo, hi, ids] of ivs) { if (hi <= a || lo >= b) next.push([lo, hi, ids]); else { if (lo < a) next.push([lo, a, ids]); if (hi > b) next.push([b, hi, ids]); } }
       ivs = next;
@@ -8486,7 +8920,7 @@ function normalize() {
   }
   for (const [x, list] of Vs) {
     let ivs = merge(list, false, x);
-    for (const p of parts) if (p.x === x && vert(p)) {   // (a single fuse standing upright sits in an upright run)
+    for (const p of parts) if (p.x === x && vert(p) && !p._w) {   // (a single fuse standing upright sits in an upright run)
       const a = p.y - TERM(p), b = p.y + TERM(p), next = [];
       for (const [lo, hi, ids] of ivs) { if (hi <= a || lo >= b) next.push([lo, hi, ids]); else { if (lo < a) next.push([lo, a, ids]); if (hi > b) next.push([b, hi, ids]); } }
       ivs = next;
@@ -8494,12 +8928,17 @@ function normalize() {
     for (const [lo, hi, ids] of ivs) keep(x, lo, x, hi, ids);
   }
   wires = out;
+  // (which parts are wired now: kept for the next tidy-up)
+  { const ends = new Set(); for (const w of wires) { ends.add(key(w.x1, w.y1)); ends.add(key(w.x2, w.y2)); }
+    for (const p of parts) p._w = terms(p).some(([x, y]) => ends.has(key(x, y))); }
   if (sel) { for (const id of [...sel.wires]) if (!wires.some(w => w.id === id)) sel.wires.delete(id); if (!selCount()) sel = null; }
 }
 function addWire(segs) {
   segs = segs.filter(s => s[0] !== s[2] || s[1] !== s[3]); if (!segs.length) return;
+  ensureModel();   // (the model as it was, so the new wire is all that changed)
   snapshot();
   for (const s of segs) wires.push(Wr(...s));
+  WM_DRAWN = [{ pts: [[segs[0][0], segs[0][1]], ...segs.map(s => [s[2], s[3]])] }];
   normalize(); sel = null; say(''); draw();
 }
 function hitWire(p) { return wires.find(w => p.x >= Math.min(w.x1, w.x2) - 10 && p.x <= Math.max(w.x1, w.x2) + 10 && p.y >= Math.min(w.y1, w.y2) - 10 && p.y <= Math.max(w.y1, w.y2) + 10); }
@@ -8647,14 +9086,21 @@ svg.addEventListener('pointerdown', e => {
   // several things selected and one of them grabbed: move them all together
   if (selCount() > 1 && ((q && selHasP(q.id)) || (!q && w && selHasW(w.id)))) return groupDrag(e, { x: p.x, y: p.y });
   // a wire end, even one fastened to a part or a bar: pull it off and put it somewhere else
+  // (stage 2 step 4: the run pulled is the end's own recorded path, back to where that path ends; it is drawn again
+  // from there, still fastened there, and its end is fastened to whatever it is dropped on)
   if (he) {
-    const { w: ww, x, y } = he, ch = chainFrom([x, y], ww), id = ww.id;
-    const last = ch.segs[ch.segs.length - 1], fOri = last.y1 === last.y2 ? 'h' : 'v', F = ch.far, ids = new Set(ch.segs.map(z => z.id));
-    const v = [...ch.segs].reverse().find(z => z.x1 === z.x2);
+    const { w: ww, x, y } = he, id = ww.id;
     return liveDrag(e, r => {
-      const M = [clampX(r.x), clampY(r.y)];
+      const MM = ensureModel(), segP = new Map(); wires = splitByPath(wires, new Set(), MM, segP);
+      const on = (z, q) => q.y1 === q.y2 ? z.y1 === z.y2 && z.y1 === q.y1 && Math.min(z.x1, z.x2) >= Math.min(q.x1, q.x2) && Math.max(z.x1, z.x2) <= Math.max(q.x1, q.x2)
+        : z.x1 === z.x2 && z.x1 === q.x1 && Math.min(z.y1, z.y2) >= Math.min(q.y1, q.y2) && Math.max(z.y1, z.y2) <= Math.max(q.y1, q.y2);
+      const w0 = wires.find(z => isEnd(z, x, y) && on(z, ww)); if (!w0) return [];
+      const ch = pathChain([x, y], w0, segP), Pw = segP.get(w0), F = ch.far, last = ch.segs[ch.segs.length - 1], fOri = last.y1 === last.y2 ? 'h' : 'v';
+      const v = [...ch.segs].reverse().find(z => z.x1 === z.x2), M = [clampX(r.x), clampY(r.y)], gone = new Set(ch.segs);
       const added = (F[0] === M[0] && F[1] === M[1]) ? [] : route(F, fOri, M, v ? v.x1 : null).map(z => Wr(...z));
-      wires = wires.filter(z => !ids.has(z.id)).concat(added);
+      wires = wires.filter(z => !gone.has(z)).concat(added);
+      const farRec = !Pw ? undefined : Pw.pts[0][0] === F[0] && Pw.pts[0][1] === F[1] ? Pw.a : Pw.pts[Pw.pts.length - 1][0] === F[0] && Pw.pts[Pw.pts.length - 1][1] === F[1] ? Pw.b : undefined;
+      WM_DRAWN = added.length ? [{ pts: [F, ...added.map(z => [z.x2, z.y2])], a: farRec && { ...farRec } }] : null;
       return connects(pointInfo(M[0], M[1], new Set(added))) ? [M] : [];
     }, () => { sel = selOne('w', id); });
   }
@@ -8700,6 +9146,10 @@ svg.addEventListener('pointerdown', e => {
       }
       add.push([ends[0][0] + (horiz ? 0 : d), ends[0][1] + (horiz ? d : 0), ends[1][0] + (horiz ? 0 : d), ends[1][1] + (horiz ? d : 0)]);
       wires = wires.filter(z => !drop.has(z)).concat(add.filter(z => z[0] !== z[2] || z[1] !== z[3]).map(z => Wr(...z)));
+      // (stage 2 step 4: the run slid and the two stretches to it, one path fastened only at its ends: it joins nothing
+      // it is slid across)
+      { const P = [[add[0][0], add[0][1]], [add[0][2], add[0][3]], [add[1][2], add[1][3]], [add[1][0], add[1][1]]].filter((q, i, a) => !i || q[0] !== a[i - 1][0] || q[1] !== a[i - 1][1]);
+        WM_DRAWN = P.length > 1 ? [{ pts: P }] : null; }
       return [];
     }, () => { sel = selOne('w', id); });
   }
@@ -8751,7 +9201,7 @@ const zMin = () => Math.max(0.25, Math.min(1, VIS_H1 / sheetH()));
 function applyCam() {
   if (typeof dragging === 'function' && dragging()) return;   // the view holds still under a drag in progress
   if (cam.fit) cam.z = barsOn() || LAYOUT ? zMin() : 1;   // (a circuit on supply boxes opens at its full width, and scrolls)
-  const H = sheetH(), SW = camW(), X0 = -SHEET_M, vw = viewW(), vh = viewH();   // (SW: the sheet with its margins, from X0)
+  const H = sheetH(), SW = camW(), X0 = pgCamX0(), vw = viewW(), vh = viewH();   // (SW: the sheet with its margins, from X0)
   // (zoomed out past the sheet: centred on it; but building on supply boxes, kept at the left, the room to its right
   // being free to build in: see workW)
   // Zoomed out past the sheet, the view can still be moved about (the scroll wheel, Shift + wheel, the middle
@@ -8835,10 +9285,10 @@ let viewMode = 'normal', LAYOUT = null;
 try { const m = localStorage.getItem(VIEW_KEY); if (m === 'columns' || m === 'split') viewMode = m; } catch (_) {}
 const svg2 = document.getElementById('svg2'), pane2 = document.getElementById('pane2');
 // the sheet the main view looks at: the circuit, or in columns the columns side by side
-const sheetW = () => LAYOUT ? LAYOUT.w : W, sheetH = () => LAYOUT ? LAYOUT.h : canvasH();
+const sheetW = () => LAYOUT ? LAYOUT.w : W, sheetH = () => LAYOUT ? LAYOUT.h : Math.max(canvasH(), typeof pgBottom === 'function' ? pgBottom() : 0);
 // the sheet has a margin either side (SHEET_M), so nothing on it (the bars, the rung numbers) sits on the panel's edge:
 // the view takes in the sheet and its margins, from x = -SHEET_M
-const SHEET_M = 40, camW = () => sheetW() + 2 * SHEET_M;
+const SHEET_M = 40, camW = () => (typeof pgCamW === 'function' && pgCamW()) || sheetW() + 2 * SHEET_M;   // (page layout: the pages in view too, page.js)
 const COL_GAP = 60;
 function layoutColumns() {
   const H = canvasH(), pw = svg.clientWidth || 1, ph = svg.clientHeight || 1;
@@ -8954,6 +9404,161 @@ document.getElementById('fs-toggle').addEventListener('click', () => setFullScre
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('fs')) setFullScreen(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('fs')) setFullScreen(false); });
 
+/* ---- js/page.js ---- */
+/* =====================================================================
+   Page Layout (Dallas, 1 Dec 2026): the sheets of paper drawn over the circuit while building, so you can see before you print what goes on which sheet. Whatever sits inside a page prints on that sheet,
+   in the same place (the Print Diagram follows these pages exactly).
+   - Each circuit keeps its own page setup (saved in its file as pg): its Scale (Fit Width, the largest of the steps
+     that puts the whole width on one sheet, or a percentage: 100% = Print Builder's own size, a unit 1/312.5 in), and
+     Portrait or Landscape (letter paper).
+   - Pages run across, then down. Across, a page is as wide as the paper lets it be. Down, each page ends at a
+     suggested break: the lowest gap between rungs on it (nothing cut in two). A break can be dragged up (or down, as
+     far as the page reaches) to put it where you want it; it is then yours (drawn solid) and kept in the file;
+     double-click one of yours to give it back to the program; Reset Breaks gives them all back.
+   - Pages start at the top of the sheet (y = 0) and just left of the L1 bar's rung numbers (x = PG_X0).
+   The drawing area of a sheet is Print Builder's: the paper less its margins and frame, and the title block.
+   ===================================================================== */
+const PG_KEY = 'oo-troubleshooter:page-view';
+const PG_STEPS = [100, 90, 80, 75, 70, 67, 60, 50, 40, 33, 25];
+const PG_AREA = { P: [2331, 2722], L: [3112, 1941] };   // (a letter sheet's room for the drawing, in print units: Print Builder's drawW and drawH)
+const PG_X0 = -100;
+var PAGEV = false;                       // the page view shown (a setting of this computer's)
+var PAGE = { s: 'fit', l: false, b: [] }; // the circuit's page setup: scale ('fit' or a percentage), landscape, the breaks set by hand
+try { PAGEV = localStorage.getItem(PG_KEY) === '1'; } catch (_) {}
+const pageDefault = () => ({ s: 'fit', l: false, b: [] });
+// (in the circuit's file: only what isn't the default)
+const pageSave = () => PAGE.s === 'fit' && !PAGE.l && !PAGE.b.length ? null : { ...(PAGE.s !== 'fit' ? { s: PAGE.s } : {}), ...(PAGE.l ? { l: 1 } : {}), ...(PAGE.b.length ? { b: PAGE.b.slice() } : {}) };
+function pageRead(o) {
+  const p = pageDefault(); if (!o || typeof o !== 'object') return p;
+  if (PG_STEPS.includes(+o.s)) p.s = +o.s;
+  p.l = !!o.l;
+  if (Array.isArray(o.b)) p.b = [...new Set(o.b.map(Number).filter(v => Number.isFinite(v) && v > 0 && v < 1e6).map(v => Math.round(v)))].sort((a, c) => a - c).slice(0, 200);
+  return p;
+}
+
+// how far the print reaches: as the Print Diagram draws it (on the bars, L2 just past the last part; a coil's
+// cross-references to its right)
+function pageExtent() {
+  const bars = barsOn(), xs = [], ys = [];
+  for (const p of parts) for (const t of terms(p)) { xs.push(t[0]); ys.push(t[1]); }
+  for (const w of wires) { for (const x of [w.x1, w.x2]) if (!bars || x !== W) xs.push(x); ys.push(w.y1, w.y2); }
+  if (!xs.length) return { r: 400, b: 300 };
+  const RX = bars ? Math.min(W, Math.ceil((Math.max(...xs) + 120) / G) * G) : Math.max(...xs);
+  return { r: RX + (parts.some(p => p.t === 'coil') ? 190 : 0) + 60, b: Math.max(...ys) + 70 };
+}
+// the scale in use (1 = 100%)
+function pageScale(ext = pageExtent()) {
+  if (PAGE.s !== 'fit') return PAGE.s / 100;
+  const room = PG_AREA[PAGE.l ? 'L' : 'P'][0];
+  for (const s of PG_STEPS) if ((ext.r - PG_X0) * s / 100 <= room) return s / 100;
+  return PG_STEPS[PG_STEPS.length - 1] / 100;
+}
+// where a page may end: not through a part (or its name), nor just over a level wire (its number sits above it);
+// and how many wires run on over a break there (a long upright, a rail, counts for little). Both kept as arrays down
+// the circuit, 5 units a step, so finding the breaks costs next to nothing (Dallas, 1 Dec 2026: the page view was slow)
+function pageRows(bottom) {
+  const N = Math.max(1, Math.ceil(bottom / 5) + 2), busy = new Int32Array(N + 1), cross = new Float64Array(N + 1), at = y => Math.max(0, Math.min(N, Math.floor(y / 5)));
+  const mark = (a, b) => { const i = Math.ceil(a / 5 + 1e-9), j = Math.floor(b / 5 - 1e-9); if (j >= i && i <= N) { busy[Math.max(0, i)]++; busy[Math.min(N, j + 1)]--; } };   // (open interval (a, b))
+  for (const p of parts) { const r = selRect(p); mark(r.y - 6, r.y + r.height + 6); }
+  for (const w of wires) {
+    if (w.y1 === w.y2) mark(w.y1 - 34, w.y1 + 10);
+    else if (!onBar(w.x1)) { const a = Math.min(w.y1, w.y2), b = Math.max(w.y1, w.y2), v = b - a > 600 ? .2 : 1, i = Math.ceil(a / 5 + 1e-9), j = Math.floor(b / 5 - 1e-9); if (j >= i) { cross[at(i * 5)] += v; cross[Math.min(N, j + 1)] -= v; } }
+  }
+  for (let i = 1; i <= N; i++) { busy[i] += busy[i - 1]; cross[i] += cross[i - 1]; }
+  return { free: y => y % 5 === 0 && y / 5 <= N ? busy[y / 5] === 0 : true, cross: y => y / 5 <= N ? cross[y / 5] : 0 };
+}
+// the pages: their scale, size (in circuit units), columns (left edges) and rows (each page's top, and the next one's).
+// Worked out once each time the panel is drawn (draw clears it); the print works it out afresh
+var PG_GEOM = null;
+function pageGeom(fresh) {
+  if (PG_GEOM && !fresh) return PG_GEOM;
+  const ext = pageExtent(), f = pageScale(ext), [aw, ah] = PG_AREA[PAGE.l ? 'L' : 'P'];
+  const FW = aw / f, FH = ah / f, cols = Math.max(1, Math.ceil((ext.r - PG_X0) / FW));
+  const xs = Array.from({ length: cols }, (_, i) => PG_X0 + i * FW);
+  const R = pageRows(ext.b + FH), cuts = [0], mine = [];
+  let t = 0;
+  while (t + FH < ext.b) {
+    const lim = t + FH, own = PAGE.b.find(y => y > t + 20 && y <= lim);
+    let c = own;
+    // (suggested: a gap between rungs where the fewest wires run on over the break (each one a pair of arrows; a long
+    // upright, a rail, counts for little, so a rung is kept with its branches), weighed against the room it would leave
+    // empty at the foot of the page)
+    if (c == null) { c = lim; let best = Infinity;
+      for (let y = Math.floor(lim / 5) * 5; y > t + FH * .35; y -= 5) if (R.free(y)) { const n = R.cross(y) + 3 * (lim - y) / FH; if (n < best - 1e-9) { best = n; c = y; } } }
+    cuts.push(c); mine.push(own != null); t = c;
+  }
+  cuts.push(t + FH);   // (the last page: all of it, so you can see the room left on it)
+  return (PG_GEOM = { f, land: PAGE.l, FW, FH, xs, cuts, mine, ext });
+}
+// the camera: the pages kept in view (see camera.js, views.js)
+const pgOn = () => PAGEV && editing && !LAYOUT;
+const pgCamX0 = () => pgOn() ? PG_X0 - 60 : -SHEET_M;
+function pgCamW() { if (!pgOn()) return 0; const g = pageGeom(); return Math.max(W + SHEET_M, g.xs[g.xs.length - 1] + g.FW + 60) - pgCamX0(); }
+function pgBottom() { if (!pgOn()) return 0; const g = pageGeom(); return g.cuts[g.cuts.length - 1] + 60; }
+
+// ---- drawn over the circuit (from draw, after everything else)
+function drawPages(target) {
+  if (!pgOn()) return;
+  const g = pageGeom(), k = 1 / g.f, x0 = g.xs[0], x1 = g.xs[g.xs.length - 1] + g.FW, y1 = g.cuts[g.cuts.length - 1], P = 1e5;
+  const L = el('g', { class: 'pg-layer' }, target);
+  el('path', { d: `M${x0 - P} ${-P}H${x1 + P}V${y1 + P}H${x0 - P}Z M${x0} 0V${y1}H${x1}V0Z`, 'fill-rule': 'evenodd', fill: 'rgba(16,19,24,.6)', 'pointer-events': 'none' }, L);
+  const n = g.cuts.length - 1;
+  for (let r = 0; r < n; r++) for (let c = 0; c < g.xs.length; c++) {
+    const x = g.xs[c], y = g.cuts[r], h = g.cuts[r + 1] - y, num = r * g.xs.length + c + 1;
+    el('text', { x: x + g.FW / 2, y: y + Math.min(h, g.FH) / 2 + 150 * k, 'text-anchor': 'middle', 'font-size': 440 * k, 'font-weight': 800, fill: 'rgba(120,170,255,.13)', 'pointer-events': 'none', 'font-family': 'Arial, sans-serif' }, L).textContent = 'Page ' + num;
+    el('text', { x: x + 24 * k, y: y + 70 * k, 'font-size': 56 * k, 'font-weight': 700, fill: '#7fb2ff', 'pointer-events': 'none', 'font-family': 'Arial, sans-serif' }, L).textContent = `Sheet ${num}`;
+  }
+  // the outline, and the lines between pages across (fixed: the paper's width)
+  el('rect', { x: x0, y: 0, width: x1 - x0, height: y1, fill: 'none', stroke: '#3d8bff', 'stroke-width': 6 * k, 'pointer-events': 'none' }, L);
+  for (let c = 1; c < g.xs.length; c++) el('line', { x1: g.xs[c], y1: 0, x2: g.xs[c], y2: y1, stroke: '#3d8bff', 'stroke-width': 5 * k, 'stroke-dasharray': `${40 * k} ${24 * k}`, 'pointer-events': 'none' }, L);
+  // the breaks down: dashed where the program put them, solid where you did; drag one to move it
+  for (let i = 1; i < n; i++) {
+    const y = g.cuts[i], own = g.mine[i - 1], bg = el('g', { class: 'pg-break', 'data-i': i, cursor: 'ns-resize' }, L);
+    el('line', { x1: x0, y1: y, x2: x1, y2: y, stroke: 'transparent', 'stroke-width': Math.max(24, 30 * k) }, bg);
+    el('line', { x1: x0, y1: y, x2: x1, y2: y, stroke: '#3d8bff', 'stroke-width': (own ? 7 : 5) * k, ...(own ? {} : { 'stroke-dasharray': `${40 * k} ${24 * k}` }) }, bg);
+    bg.addEventListener('pointerdown', e => pageBreakDrag(e, i, g));
+    bg.addEventListener('dblclick', e => { e.stopPropagation(); if (!own) return; snapshot(); PAGE.b = PAGE.b.filter(v => v !== y); draw(); say('That page break is the program\'s again'); });
+  }
+}
+// dragging a break: it goes where you let go (no further down than its page reaches, no higher than a tenth of it)
+function pageBreakDrag(e, i, g) {
+  if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+  const was = g.cuts[i], top = g.cuts[i - 1], lo = top + g.FH * .1, hi = top + g.FH, line = e.currentTarget.lastChild, hit = e.currentTarget.firstChild;
+  let y = was;
+  const mv = ev => { y = Math.round(Math.min(hi, Math.max(lo, pt(ev).y)) / 5) * 5; for (const q of [line, hit]) { q.setAttribute('y1', y); q.setAttribute('y2', y); } };
+  const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up);
+    if (y === was) return;
+    snapshot(); PAGE.b = PAGE.b.filter(v => v !== was && !(v > top && v <= y)); PAGE.b.push(y); PAGE.b.sort((a, c) => a - c);
+    draw(); say(`Page ${i} now ends there (double-click the line to give it back)`); };
+  document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+}
+
+// ---- the Page group on the Home tab
+function showPageUI() {
+  const b = document.getElementById('pg-toggle'); if (!b) return;
+  b.setAttribute('aria-pressed', String(PAGEV));
+  const sc = document.getElementById('pg-scale'), ext = pageExtent();
+  sc.options[0].textContent = PAGE.s === 'fit' ? `Fit Width (${Math.round(pageScale(ext) * 100)}%)` : 'Fit Width';
+  sc.value = String(PAGE.s);
+  for (const o of document.querySelectorAll('[data-pgo]')) o.setAttribute('aria-pressed', String((o.dataset.pgo === 'L') === PAGE.l));
+  document.getElementById('pg-reset').disabled = !PAGE.b.length;
+}
+function setPageView(on) {
+  PAGEV = on; try { localStorage.setItem(PG_KEY, on ? '1' : '0'); } catch (_) {}
+  // (turned on: zoomed out so a whole page is in view, at the top left of the first)
+  if (on) { const g = pageGeom(); cam = { x: pgCamX0(), y: 0, z: Math.min(1, Math.max(ZFAR, VIS_H1 / (g.FH + 120))), fit: false }; } else fitView();
+  draw();
+}
+{
+  const b = document.getElementById('pg-toggle');
+  if (b) {
+    b.addEventListener('click', () => setPageView(!PAGEV));
+    document.getElementById('pg-scale').addEventListener('change', e => { snapshot(); PAGE.s = e.target.value === 'fit' ? 'fit' : +e.target.value; draw(); });
+    for (const o of document.querySelectorAll('[data-pgo]')) o.addEventListener('click', () => { const l = o.dataset.pgo === 'L'; if (l === PAGE.l) return; snapshot(); PAGE.l = l; draw(); });
+    document.getElementById('pg-reset').addEventListener('click', () => { if (!PAGE.b.length) return; snapshot(); PAGE.b = []; draw(); say('Every page break is the program\'s again'); });
+  }
+}
+
 /* ---- js/refs.js ---- */
 /* =====================================================================
    rung numbers and cross-references, as on a print (Show: Rung numbers)
@@ -9056,26 +9661,31 @@ document.querySelectorAll('[data-show]').forEach(b => { b.setAttribute('aria-pre
    ===================================================================== */
 const ovEl = document.getElementById('overview'), ovCanvas = document.getElementById('ov-canvas'), ovBox = document.getElementById('ov-view');
 const OV_W = 72;
-let ovGeom = null, ovTimer = 0, ovLast = 0;
+let ovGeom = null, ovTimer = 0, ovLast = 0, ovSize = null, ovBoxKey = '';
 // does the strip belong on screen? (decided as if it were there, so showing it never makes it unneeded)
 function overviewWanted() {
   if (!SHOW.overview || (!editing && viewMode === 'columns')) return false;
-  // (a sheet that widens to fill the panel always fits it whole: no strip needed)
-  if (!W_USER && (editing || viewMode === 'normal')) return false;
   const pane = document.getElementById('pane1'), w = Math.max(1, pane.clientWidth - OV_W), h = pane.clientHeight || 1;
-  return canvasH() > W * h / w + 1;
+  // (needed only when the whole circuit can't be fitted into the panel: fitted, the view zooms out no further than a
+  // quarter: camera.js zMin)
+  return canvasH() > camW() * h / w / .25 + 1;
 }
 function showOverview() {
   const want = overviewWanted();
-  if (ovEl.hidden === !want) { if (want) drawOverview(); return; }
-  ovEl.hidden = !want;
+  // (already showing: brought up to date a few times a second at most, as while running: the panel is drawn again
+  // often, and redrawing the strip each time slowed big circuits, e.g. the drill station's timers in Real Time)
+  if (ovEl.hidden === !want) { if (want) overviewTick(); return; }
+  ovEl.hidden = !want; ovSize = null;
   document.getElementById('pane1').classList.toggle('with-ov', want);
   fit(editing || viewMode === 'normal'); draw();
 }
 function drawOverview() {
   if (ovEl.hidden) return;
   ovLast = performance.now();
-  const r = ovEl.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, cw = Math.max(1, Math.round(r.width * dpr)), ch = Math.max(1, Math.round(r.height * dpr));
+  // (its size read only when it is shown or the window changes: reading it every time forces the browser to lay out the
+  // whole page there and then, which with a big circuit running cost more than the drawing itself)
+  if (!ovSize) { const b = ovEl.getBoundingClientRect(); ovSize = { width: b.width, height: b.height }; }
+  const r = ovSize, dpr = window.devicePixelRatio || 1, cw = Math.max(1, Math.round(r.width * dpr)), ch = Math.max(1, Math.round(r.height * dpr));
   if (ovCanvas.width !== cw || ovCanvas.height !== ch) { ovCanvas.width = cw; ovCanvas.height = ch; }
   const H = canvasH(), pad = 6 * dpr, s = Math.min((cw - 2 * pad) / W, (ch - 2 * pad) / H), ox = (cw - W * s) / 2, oy = pad;
   ovGeom = { s: s / dpr, ox: ox / dpr, oy: oy / dpr };
@@ -9113,12 +9723,18 @@ function ovView() {
   if (ovEl.hidden || !ovGeom) return;
   const { s, ox, oy } = ovGeom, vw = viewW(), vh = viewH();
   const x = ox + Math.max(0, cam.x) * s, y = oy + Math.max(0, cam.y) * s, w = Math.min(W, vw) * s, h = Math.min(canvasH(), vh) * s;
+  // (only when it has moved: setting its style marks the page for laying out again, and with a big circuit running the
+  // next frame then paid for laying out the whole panel)
+  const k = [x, y, w, h].map(v => Math.round(v * 10)).join(); if (k === ovBoxKey) return; ovBoxKey = k;
   Object.assign(ovBox.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
 }
 // while running, kept up with the current (a few times a second, not every frame)
 function overviewTick() {
   if (ovEl.hidden) return;
-  const due = 250 - (performance.now() - ovLast);
+  // (while current is still on the move, only every 2 s; then once it settles: a big circuit's run is not held up by
+  // the strip, which on a slow computer would show in how fast the current travels)
+  const busy = !editing && typeof busyQueue === 'function' && busyQueue();
+  const due = (busy ? 2000 : 250) - (performance.now() - ovLast);
   if (due <= 0) drawOverview(); else if (!ovTimer) ovTimer = setTimeout(() => { ovTimer = 0; drawOverview(); }, due);
 }
 ovEl.addEventListener('pointerdown', e => {
@@ -9130,7 +9746,7 @@ ovEl.addEventListener('pointerdown', e => {
   const up = () => { ovEl.removeEventListener('pointermove', go); ovEl.removeEventListener('pointerup', up); };
   ovEl.addEventListener('pointermove', go); ovEl.addEventListener('pointerup', up);
 });
-window.addEventListener('resize', () => showOverview());
+window.addEventListener('resize', () => { ovSize = null; showOverview(); });
 
 /* ---- js/toolbar.js ---- */
 // toolbar parts: drag one onto the panel, or click it to put it in a free spot there (see placeFree)
@@ -9389,6 +10005,13 @@ function copySel() {
   if (!sel || !selCount()) { say('Select something to copy first.'); return false; }
   const ps = parts.filter(p => sel.parts.has(p.id)), ws = wires.filter(w => sel.wires.has(w.id));
   clip = JSON.parse(JSON.stringify({ parts: ps, wires: ws }, (k, v) => k.startsWith('_') ? undefined : v));
+  // (stage 2 step 4: the recorded paths lying wholly in the copied wiring go with it, with what their ends are
+  // fastened to among the copied parts, so the copy is joined just as the original is, and no more)
+  { const L = new Map(); for (const w of ws) { const h = w.y1 === w.y2, k = h ? 'h' + w.y1 : 'v' + w.x1; if (!L.has(k)) L.set(k, []); L.get(k).push(h ? [Math.min(w.x1, w.x2), Math.max(w.x1, w.x2)] : [Math.min(w.y1, w.y2), Math.max(w.y1, w.y2)]); }
+    for (const [k, l] of L) { l.sort((a, b) => a[0] - b[0]); const o = []; for (const iv of l) { const z = o[o.length - 1]; if (z && iv[0] <= z[1]) z[1] = Math.max(z[1], iv[1]); else o.push([...iv]); } L.set(k, o); }
+    const inside = (p1, p2) => { const h = p1[1] === p2[1], k = h ? 'h' + p1[1] : 'v' + p1[0], lo = h ? Math.min(p1[0], p2[0]) : Math.min(p1[1], p2[1]), hi = h ? Math.max(p1[0], p2[0]) : Math.max(p1[1], p2[1]); return (L.get(k) || []).some(([a, b]) => a <= lo && b >= hi); };
+    const pi = new Map(ps.map((p, i) => [p.id, i])), end = e => !e ? null : e.pid != null ? (pi.has(e.pid) ? { p: pi.get(e.pid), i: e.i } : undefined) : e.bar ? { bar: e.bar } : { n: e.n };
+    clip.paths = ensureModel().wires.filter(w => w.pts.every((q, j) => !j || inside(w.pts[j - 1], q))).map(w => ({ pts: w.pts.map(q => [...q]), a: end(w.a), b: end(w.b) })); }
   const n = ps.length + ws.length; say(`Copied ${n} item${n > 1 ? 's' : ''}. Press Ctrl+V (or Paste) to put a copy in.`);
   updateClipButtons(); return true;
 }
@@ -9410,7 +10033,7 @@ function pasteClip() {
   const h = Math.max(...clip.parts.map(p => p.y + BODYH(p.t) / 2), ...clip.wires.flatMap(w => [w.y1, w.y2])) - top0;
   const aim = pastePt ? pastePt.y : cam.y + viewH() / 3;
   const busy = y0 => parts.some(p => p.x + TERM(p) >= x1 - 20 && p.x - TERM(p) <= x2 + 20 && p.y + BODYH(p.t) / 2 + 40 >= y0 && p.y - BODYH(p.t) / 2 - 40 <= y0 + h)
-    || wires.some(w => Math.max(w.x1, w.x2) >= x1 - 20 && Math.min(w.x1, w.x2) <= x2 + 20 && Math.max(w.y1, w.y2) + 40 >= y0 && Math.min(w.y1, w.y2) - 40 <= y0 + h && !(barsOn() && w.x1 === w.x2 && (w.x1 === 0 || w.x1 === W)));
+    || wires.some(w => Math.max(w.x1, w.x2) >= x1 - 20 && Math.min(w.x1, w.x2) <= x2 + 20 && Math.max(w.y1, w.y2) + 40 >= y0 && Math.min(w.y1, w.y2) - 40 <= y0 + h && !(w.x1 === w.x2 && onBar(w.x1)));
   let y0 = Math.max(60, snap(aim));
   for (let k = 0; k < 2000 && busy(y0); k++) y0 += G;
   const dy = snap(y0 - top0);
@@ -9435,6 +10058,8 @@ function pasteClip() {
   });
   const nw = clip.wires.map(w => Wr(fx(w.x1), w.y1 + dy, fx(w.x2), w.y2 + dy));
   parts.push(...np); wires.push(...nw);
+  if (clip.paths) { const nn = new Map(), end = e => e === undefined ? undefined : !e ? null : e.p != null ? { pid: np[e.p].id, i: e.i } : e.bar ? { bar: e.bar } : { n: nn.has(e.n) ? nn.get(e.n) : (nn.set(e.n, WM_ID++), nn.get(e.n)) };
+    WM_DRAWN = clip.paths.map(w => ({ pts: w.pts.map(([x, y]) => [fx(x), y + dy]), a: end(w.a), b: end(w.b) })); }
   const ids = new Set(nw.map(w => w.id));
   normalize();
   sel = { parts: new Set(np.map(p => p.id)), wires: new Set(wires.filter(w => ids.has(w.id)).map(w => w.id)) };
@@ -9974,7 +10599,7 @@ document.getElementById('fz-list').addEventListener('click', e => {
   sel = selOne(w ? 'w' : 'p', o.id); draw();
 });
 document.getElementById('fz-random').addEventListener('click', () => {
-  const ps = parts.filter(p => canFault(p) && !p.fault), ws = wires.filter(w => !w.fault && !(barsOn() && (w.x1 === 0 || w.x2 === 0 || w.x1 === W || w.x2 === W) && w.x1 === w.x2));
+  const ps = parts.filter(p => canFault(p) && !p.fault), ws = wires.filter(w => !w.fault && !(w.x1 === w.x2 && onBar(w.x1)));
   const all = [...ps.map(p => [p, false]), ...ws.map(w => [w, true])];
   if (!all.length) { say('Nothing left to plant a fault on'); return; }
   const ok = all.filter(([x, w]) => faultsFor(x, w).length); if (!ok.length) { say('Nothing left to plant a fault on'); return; }
@@ -10036,7 +10661,7 @@ function circuitData() {
   if (typeof scenSync === 'function') scenSync();
   const w = W_USER ? W : contentRight(), x = v => barsOn() && v === W ? w : v;   // (a length set by moving the bars is kept)
   return {
-    app: APP_ID, v: 1, name: circuitName || '', w, ...(W_USER ? { fw: 1 } : {}), ...(barsOn() ? {} : { pw: 'boxes' }), ...(SRC_COL !== SRC_DEFAULT ? { sc: SRC_COL } : {}), ...(VSYS !== '480' ? { vs: VSYS } : {}), ...(TINT_OPS ? {} : { bt: 0 }), ...(PH_COL.join() !== VSYS_LIST[VSYS].col.join() ? { pc: PH_COL.map(c => c.slice(1)) } : {}),   // (the voltage system: none saved means 480Y/277, as before there was a choice)
+    app: APP_ID, v: 2, name: circuitName || '', w, ...(W_USER ? { fw: 1 } : {}), ...(barsOn() ? {} : { pw: 'boxes' }), ...(SRC_COL !== SRC_DEFAULT ? { sc: SRC_COL } : {}), ...(VSYS !== '480' ? { vs: VSYS } : {}), ...(TINT_OPS ? {} : { bt: 0 }), ...(PH_COL.join() !== VSYS_LIST[VSYS].col.join() ? { pc: PH_COL.map(c => c.slice(1)) } : {}),   // (the voltage system: none saved means 480Y/277, as before there was a choice)
     parts: parts.map(p => { if (p.t === 'stand') return ['stand', p.x, p.y, p.L || '', 0, 1, '', null, null, p.desc || '', { t: p.sym, r: p.srot || 0, o: p.st }];   // (a stand-in for a Print Builder part: what it stands for, kept whole)
       const a = [p.estop ? 'est' : p.t === 'lsw' && p.prox ? 'prx' : p.t, p.x, p.y, p.L, p.nc ? 1 : 0, p.maint === false ? 0 : 1, (p.color || '').replace('#', '')]; if (isTimer(p)) { a.push(p.delay); if (p.tof) a.push(1); } if (p.t === 'con' && p.inst) a.push(1); if ((p.t === 'lsw' || flips(p) || isBrk(p)) && p.held) a.push(1); if (HILO(p.t) && p.low) a.push(1); if (turns7(p) && p.rot) a.push(p.rot); if (p.label) { while (a.length < 9) a.push(null); a.push(p.label); }
       if (p.t === 'sel') { while (a.length < 7) a.push(null); a.length = 7; a.push(selN(p), (p.closedIn || []).reduce((m, i) => m | 1 << i, 0), null, (p.names || []).join('/'), p.pos || 0); }   // a selector switch: positions, closed-in mask, (no label), names, start
@@ -10046,14 +10671,24 @@ function circuitData() {
       { const o = { ...(!turns7(p) && turns(p) && p.rot ? { r: p.rot } : {}), ...(p.fx ? { f: 1 } : {}), ...(p.t === 'xfm' && p.pr ? { pr: p.pr } : {}), ...(p.t === 'xfm' && p.ct ? { ct: 1 } : {}), ...(p.t === 'xfm' && p.s24 ? { s24: 1 } : {}), ...(p.t === 'xfm' && p.ug ? { ug: 1 } : {}), ...(p.rv ? { rv: p.rv } : {}) };
         if (Object.keys(o).length) { while (a.length < 15) a.push(null); a.push(o); } }
       return a; }),
-    wires: wires.map(q => { const a = [x(q.x1), q.y1, x(q.x2), q.y2]; if (WIRE_FAULTS[q.fault]) a.push(q.fault); return a; }),   // (a fault planted on a wire: its 5th)
+    // (version 2 (stage 2 step 5): no list of straight pieces; the wiring is saved once, as recorded (wm, below). A fault
+    // planted on a wire: at the wire's middle point (shared/o3link.js linkV1 reads it back onto the piece there))
+    ...(wires.some(q => WIRE_FAULTS[q.fault]) ? { wf: wires.filter(q => WIRE_FAULTS[q.fault]).map(q => [x((q.x1 + q.x2) / 2), (q.y1 + q.y2) / 2, q.fault]) } : {}),
     // (faults planted on parts: [part, fault]; the work order for the student)
     ...(parts.some(p => PART_FAULTS[p.fault] && canFault(p)) ? { fl: parts.map((p, i) => PART_FAULTS[p.fault] && canFault(p) ? [i, p.fault] : null).filter(Boolean) } : {}), ...(WORK_ORDER.trim() ? { wo: WORK_ORDER } : {}),
     // (scenarios, when there are several: each one's faults on parts [part, fault] and wires [wire, fault] and its work
     // order (sn), the one in force (si), and what the Fault Finder offers (ffo: random, a number given); the fields above are the one in force)
-    ...(SCEN_N > 1 ? { sn: [...Array(SCEN_N).keys()].map(s => ({ fl: parts.map((p, i) => p.fz && PART_FAULTS[p.fz[s]] && canFault(p) ? [i, p.fz[s]] : null).filter(Boolean), wl: wires.map((q, i) => q.fz && WIRE_FAULTS[q.fz[s]] ? [i, q.fz[s]] : null).filter(Boolean), ...((SCEN_WO[s] || '').trim() ? { wo: SCEN_WO[s] } : {}) })), si: SCEN } : {}),
+    ...(SCEN_N > 1 ? { sn: [...Array(SCEN_N).keys()].map(s => ({ fl: parts.map((p, i) => p.fz && PART_FAULTS[p.fz[s]] && canFault(p) ? [i, p.fz[s]] : null).filter(Boolean), wl: wires.filter(q => q.fz && WIRE_FAULTS[q.fz[s]]).map(q => [x((q.x1 + q.x2) / 2), (q.y1 + q.y2) / 2, q.fz[s]]), ...((SCEN_WO[s] || '').trim() ? { wo: SCEN_WO[s] } : {}) })), si: SCEN } : {}),
     ...(LINK_PRINT ? { pr: LINK_PRINT } : {}),
     ...(CIRC_SPEED ? { sp: CIRC_SPEED } : {}),
+    ...(pageSave() ? { pg: pageSave() } : {}),   // (its page setup: page.js)
+    // (the wiring as recorded (wiremodel.js): paths [points, end a, end b], an end [part, its end] / 'L1' / 'L2' / junction
+    // number / null; junctions [x, y]; parts butted together)
+    // (in a set order, so the same wiring is always saved the same way)
+    ...(() => { const M = ensureModel(), at = new Map(parts.map((p, i) => [p.id, i])), ns = [...M.nodes].sort((a, b) => a.x - b.x || a.y - b.y), ni = new Map(ns.map((n, i) => [n.id, i]));
+      const e = v => !v ? null : v.pid != null ? [at.get(v.pid), v.i] : v.bar ? v.bar : ni.get(v.n);
+      const ws = M.wires.map(w => [w.pts.map(([px, py]) => [x(px), py]), e(w.a), e(w.b)]).sort((a, b) => { const s = JSON.stringify(a), u = JSON.stringify(b); return s < u ? -1 : s > u ? 1 : 0; });
+      return { wm: { w: ws, n: ns.map(n => [n.x, n.y]), ...(M.pj.length ? { j: M.pj.map(([a, i, b, j]) => [at.get(a), i, at.get(b), j]) } : {}) } }; })(),
     ...(!FF_OFFER.r || !FF_OFFER.n ? { ffo: [FF_OFFER.r ? 1 : 0, FF_OFFER.n ? 1 : 0] } : {}),
     // (its process values: id, name, kind, unit, lowest, highest, start; and the switches they work: part, value, setting, reset, side)
     ...(PV.length ? { pv: PV.map(v => [v.id, v.name, v.kind, v.unit, v.min, v.max, v.start]), pd: parts.map((p, i) => isDrv(p) && pvOf(p) ? [i, p.pv, +p.rate || 0, +p.cool || 0, drvPer(p), p.dir === 'down' ? 'down' : 'up', drvOff(p)] : null).filter(Boolean), pl: parts.map((p, i) => pvLinked(p) ? [i, p.pv, +p.sp, +(p.rs ?? p.sp), p.side === 'lo' ? 'lo' : 'hi'] : null).filter(Boolean),
@@ -10062,6 +10697,8 @@ function circuitData() {
 }
 // check a circuit read from a file or code, and turn it back into parts and wires (throws a readable message)
 function readCircuit(d) {
+  if (d && typeof d === 'object' && d.v > 2) throw new Error('That circuit was saved by a newer version of the Circuit Builder.');
+  d = linkV1(d);   // (version 2: its wiring saved as paths, read as version 1's straight pieces, the paths kept as the model below)
   if (!d || typeof d !== 'object' || !Array.isArray(d.parts) || !Array.isArray(d.wires)) throw new Error('That is not a circuit from the Circuit Builder.');
   if (d.app && d.app !== APP_ID) throw new Error('That file is from a different program.');
   if (d.v > 1) throw new Error('That circuit was saved by a newer version of the Circuit Builder.');
@@ -10132,11 +10769,18 @@ function readCircuit(d) {
   const ffo = Array.isArray(d.ffo) && (d.ffo[0] || d.ffo[1]) ? { r: !!d.ffo[0], n: !!d.ffo[1] } : null;
   const pr = d.pr && typeof d.pr === 'object' && d.pr.pb && d.pr.pb.kind === 'o3-print' && typeof d.pr.fp === 'string' ? d.pr : null;
   const sp = Number.isFinite(+d.sp) && +d.sp >= 0.1 && +d.sp <= 300 ? +d.sp : null;
-  return { sp, pr, sn, si, swo, ffo, wo: swo ? swo[si] : typeof d.wo === 'string' ? d.wo.slice(0, 400) : '', w, fixed: !!d.fw, power: d.pw === 'boxes' ? 'boxes' : 'bars', src: SRC_PAL.some(([, h]) => h === d.sc) ? d.sc : SRC_DEFAULT, vs: VSYS_LIST[d.vs] ? d.vs : '480', bt: d.bt !== 0, ph: Array.isArray(d.pc) && d.pc.length === 3 && d.pc.every(hex) ? d.pc.map(hex) : [...VSYS_LIST[VSYS_LIST[d.vs] ? d.vs : '480'].col], pv, parts: ps, wires: ws, name: typeof d.name === 'string' ? d.name.slice(0, 60) : '' };
+  // (the wiring as recorded, when the file has it: checked, and turned back into the model; it is brought up to date
+  // against the wires above (reconcile), so anything that doesn't match them is read from the wires instead)
+  let wm = null;
+  try { if (d.wm && Array.isArray(d.wm.w)) { const fin2 = v => Number.isFinite(+v) ? Math.round(+v) : NaN, ids = d.wm.n.map(() => WM_ID++);
+    const e = v => v == null ? null : v === 'L1' || v === 'L2' ? { bar: v } : Array.isArray(v) ? (ps[v[0]] ? { pid: ps[v[0]].id, i: +v[1] } : null) : ids[v] != null ? { n: ids[v] } : null;
+    wm = { wires: d.wm.w.slice(0, 4000).filter(a => Array.isArray(a) && Array.isArray(a[0]) && a[0].length > 1).map(a => ({ id: WM_ID++, pts: a[0].map(q => [fin2(q[0]), fin2(q[1])]), a: e(a[1]), b: e(a[2]) })).filter(w => w.pts.every(q => q.every(Number.isFinite))),
+      nodes: d.wm.n.map((q, i) => ({ id: ids[i], x: fin2(q[0]), y: fin2(q[1]) })), pj: (d.wm.j || []).filter(a => ps[a[0]] && ps[a[2]]).map(a => [ps[a[0]].id, +a[1], ps[a[2]].id, +a[3]]) }; } } catch (_) { wm = null; }
+  return { wm, pg: pageRead(d.pg), sp, pr, sn, si, swo, ffo, wo: swo ? swo[si] : typeof d.wo === 'string' ? d.wo.slice(0, 400) : '', w, fixed: !!d.fw, power: d.pw === 'boxes' ? 'boxes' : 'bars', src: SRC_PAL.some(([, h]) => h === d.sc) ? d.sc : SRC_DEFAULT, vs: VSYS_LIST[d.vs] ? d.vs : '480', bt: d.bt !== 0, ph: Array.isArray(d.pc) && d.pc.length === 3 && d.pc.every(hex) ? d.pc.map(hex) : [...VSYS_LIST[VSYS_LIST[d.vs] ? d.vs : '480'].col], pv, parts: ps, wires: ws, name: typeof d.name === 'string' ? d.name.slice(0, 60) : '' };
 }
 function useCircuit(c, how) {
   snapshot();
-  PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; VSYS = c.vs; TINT_OPS = c.bt; circuitName = c.name; LINK_PRINT = c.pr || null; CIRC_SPEED = c.sp || null; startSpeed(); scenFrom(c); normalize(); sel = null;
+  PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; VSYS = c.vs; TINT_OPS = c.bt; circuitName = c.name; LINK_PRINT = c.pr || null; CIRC_SPEED = c.sp || null; PAGE = c.pg || pageDefault(); WM = c.wm || null; startSpeed(); scenFrom(c); normalize(); sel = null;
   fitView(); fit(true);
   say(how);
   if (editing) draw(); else { NET = network(); draw(); startRun(); afterRunStart(); }
@@ -10237,7 +10881,7 @@ function openFromPrint(doc, fname) {
   if (!c.name || (!r.notes.same && c.name === 'Print')) c.name = title || fname || 'Circuit';
   useCircuit(c, r.notes.same ? `Opened ${c.name}, back from Print Builder unchanged.` : `Opened ${c.name} from Print Builder.`);
   { const now = circuitData(), same = Array.isArray(r.idx) && r.idx.length === now.parts.length && now.parts.every((a, i) => r.data.parts[i] && r.data.parts[i][0] === a[0]);
-    LINK_PRINT = { pb: JSON.parse(JSON.stringify(doc)), fp: linkCircuitFingerprint(now), ...(same ? { c0: { pw: now.pw, w: now.w, parts: now.parts, wires: now.wires }, ix: r.idx } : {}) }; }
+    LINK_PRINT = { pb: JSON.parse(JSON.stringify(doc)), fp: linkCircuitFingerprint(now), ...(same ? { c0: { pw: now.pw, w: now.w, parts: now.parts, wires: linkV1(now).wires }, ix: r.idx } : {}) }; }
   showLinkNote(c, r.notes);
 }
 function showLinkNote(c, n) {
@@ -10278,7 +10922,7 @@ function scheduleAutosave() {
   autosaveTimer = setTimeout(() => { try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(circuitData())); } catch (_) {} }, 400);
 }
 function restoreAutosave() {
-  try { const t = localStorage.getItem(AUTOSAVE_KEY); if (!t) return false; const c = readCircuit(JSON.parse(t)); PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; VSYS = c.vs; TINT_OPS = c.bt; circuitName = c.name; LINK_PRINT = c.pr || null; CIRC_SPEED = c.sp || null; startSpeed(); scenFrom(c); normalize(); return true; }
+  try { const t = localStorage.getItem(AUTOSAVE_KEY); if (!t) return false; const c = readCircuit(JSON.parse(t)); PV = c.pv; parts = c.parts; wires = c.wires; W = c.w; W_USER = c.fixed ? c.w : null; POWER = c.power; SRC_COL = c.src; PH_COL = c.ph; VSYS = c.vs; TINT_OPS = c.bt; circuitName = c.name; LINK_PRINT = c.pr || null; CIRC_SPEED = c.sp || null; PAGE = c.pg || pageDefault(); WM = c.wm || null; startSpeed(); scenFrom(c); normalize(); return true; }
   catch (_) { return false; }
 }
 
@@ -10487,7 +11131,7 @@ document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click'
 }));
 // fit the panel in the window without scrolling
 // the panel spans the page and takes the height the window has left; returns true if its size changed
-// (with widen, the sheet is also made as wide as the panel needs, so the whole circuit fills it edge to edge)
+// (with widen, the sheet is also brought to the circuit's own width: the L2 bar just past the last part, or where it was put)
 let fitKey = '';
 function fit(widen) {
   if (typeof dragging === 'function' && dragging()) return false;   // never rescale the view under a drag in progress
@@ -10512,7 +11156,7 @@ function fit(widen) {
   if (over > 0 && h > 320) { h = Math.max(320, h - over); st.style.height = h + 'px'; }
   // (the main view: the whole panel, or in split view its first pane)
   const w = svg.clientWidth || st.clientWidth || 1, hh = svg.clientHeight || h;
-  const widened = !!widen && (editing || viewMode === 'normal') && setWidth(fitWidth(w, hh));
+  const widened = !!widen && (editing || viewMode === 'normal') && setWidth(fitWidth());
   const vis = camW() * hh / w;
   if (widened) { VIS_H1 = vis; return true; }
   if (Math.abs(vis - VIS_H1) < 0.5) return false;
