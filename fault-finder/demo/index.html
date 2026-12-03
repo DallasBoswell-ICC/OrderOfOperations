@@ -1249,6 +1249,8 @@ function printToCircuit(doc) {
   // came back with a loose end; rungs drawn closer came back on top of each other), the circuit is drawn again from the print itself, its
   // rows and parts spread out as far as Circuit Builder's parts need)
   if (doc.link && doc.link.cb) {
+    // (stage 3: by which part is which, when the circuit it was made from has lasting part IDs)
+    try { const z = linkById(doc); if (z) return linkOut(z); } catch (e) { /* the old way */ }
     const a = linkBuild(doc, true), ca = linkCheck(doc, a);
     if (ca.ok) return linkOut(a);
     const b = linkBuild(doc, false), cb = linkCheck(doc, b);
@@ -1574,30 +1576,38 @@ function linkCbShape(d) {
     const root = C.f('t' + q.join(',')), bar = ['BAR:L1', 'BAR:L2'].find(b => par.has(b) && C.f(b) === root);
     if (bar) return bar; if (!first.has(root)) first.set(root, i + ':' + j); return first.get(root); })]));
 }
-// does a circuit made from a print join what the print joins, and only that, with no part on another and no wire through a part?
-// (each print terminal against the circuit terminal it became: two joined on the print must be joined in the circuit, and the other way)
-function linkCheck(doc, r) {
-  const mk = () => { const par = new Map(); const f = k => { if (!par.has(k)) par.set(k, k); let x = k; while (par.get(x) !== x) x = par.get(x); par.set(k, x); return x; }; return { f, u: (a, b) => { const A = f(a), B = f(b); if (A !== B) par.set(A, B); } }; };
-  // the print: wires, junctions, the rails (one each, L1 and L2, on every sheet), continuations of one name, a one-line overload heater (joined through)
-  const P = mk(), cnt = new Map();
+// (a union-find: f(key) its group, u(a, b) joins two; has(key): seen)
+const linkUF = () => { const par = new Map(); const f = k => { if (!par.has(k)) par.set(k, k); let x = k; while (par.get(x) !== x) x = par.get(x); par.set(k, x); return x; }; return { f, has: k => par.has(k), u: (a, b) => { const A = f(a), B = f(b); if (A !== B) par.set(A, B); } }; };
+// how a print joins its terminals: wires, junctions, the rails (one each, L1 and L2, on every sheet), continuations of one name, a
+// one-line overload heater (joined through). Keys: sheet:p:part:terminal, sheet:n:junction, R:L1 / R:L2
+function linkPrintNets(doc) {
+  const P = linkUF(), cnt = new Map();
   doc.sheets.forEach((s, k) => { const rail = {}; for (const p of s.parts) if (p.t === 'rail') rail[p.id] = p.label;
     const key = e => e.r != null ? 'R:' + rail[e.r] : e.n != null ? k + ':n:' + e.n : k + ':p:' + e.p + ':' + e.i;
     for (const w of s.wires) P.u(key(w.a), key(w.b));
     for (const p of s.parts) { if (p.t === 'ol') P.u(k + ':p:' + p.id + ':0', k + ':p:' + p.id + ':1');
       if (p.t === 'cnt_out' || p.t === 'cnt_in') { const t = String(p.tag || ''), q = k + ':p:' + p.id + ':0'; if (cnt.has(t)) P.u(q, cnt.get(t)); else cnt.set(t, q); } } });
+  return P;
+}
+// a Circuit Builder part's room, from its terminals (a switch with a head is taller above its wire): for parts on parts and wires through parts
+const LINK_TALL = new Set(['lsw', 'prx', 'psw', 'fsw', 'flt', 'tsw', 'tgl', 'sp2', 'xov', 'dps', 'dpd', 'tps', 'cbk', 'cbd', 'cbt']);
+function linkCbBox(a) { return (a => { const ts = linkRowTerms(a); if (!ts.length) return null; const xs = ts.map(q => q[0]), ys = ts.map(q => q[1]);
+    if (ts.length === 2 && ys[0] === ys[1]) return { x0: Math.min(...xs), x1: Math.max(...xs), y0: ys[0] - (a[0] === 'prx' ? 92 : LINK_TALL.has(a[0]) ? 41 : 34), y1: ys[0] + (LINK_TALL.has(a[0]) ? 82 : 34), two: 1 };
+    if (ts.length === 2 && xs[0] === xs[1]) return { x0: xs[0] - 34, x1: xs[0] + 34, y0: Math.min(...ys), y1: Math.max(...ys), two: 1 };
+    return { x0: Math.min(...xs, +a[1]) - 20, x1: Math.max(...xs, +a[1]) + 20, y0: Math.min(...ys, +a[2]) - 20, y1: Math.max(...ys, +a[2]) + 20 }; })(a); }
+// does a circuit made from a print join what the print joins, and only that, with no part on another and no wire through a part?
+// (each print terminal against the circuit terminal it became: two joined on the print must be joined in the circuit, and the other way)
+function linkCheck(doc, r) {
+  const mk = linkUF, P = linkPrintNets(doc);
   // the circuit: as Circuit Builder joins wires (where one ends, or at a terminal; only crossing, not joined), its bars, continuations by number
-  const d = r.data, C = linkCbJoin(d, mk()), rotOf = linkRotOf;
+  const d = linkV1(r.data), C = linkCbJoin(d, mk()), rotOf = linkRotOf;
   // each mapped terminal: its group on the print and in the circuit must pair up one to one
   const pToC = new Map(), cToP = new Map(); let bad = 0; const problems = [];
   for (const m of r.map) m.ts.forEach((q, i) => { if (!q) return; const pk = P.f(m.k + ':p:' + m.id + ':' + i), ck = C.f('t' + q.join(','));
     if (pToC.has(pk) && pToC.get(pk) !== ck) { bad++; if (problems.length < 6) problems.push(m.t + ' ' + i + ': joined on the print, not in the circuit'); } else pToC.set(pk, ck);
     if (cToP.has(ck) && cToP.get(ck) !== pk) { bad++; if (problems.length < 6) problems.push(m.t + ' ' + i + ': joined in the circuit, not on the print'); } else cToP.set(ck, pk); });
   // parts on top of each other, and wires through a part (Circuit Builder's sizes: a switch with a head is taller above its wire)
-  const TALL = new Set(['lsw', 'prx', 'psw', 'fsw', 'flt', 'tsw', 'tgl', 'sp2', 'xov', 'dps', 'dpd', 'tps', 'cbk', 'cbd', 'cbt']);
-  const box = a => { const ts = linkRowTerms(a); if (!ts.length) return null; const xs = ts.map(q => q[0]), ys = ts.map(q => q[1]);
-    if (ts.length === 2 && ys[0] === ys[1]) return { x0: Math.min(...xs), x1: Math.max(...xs), y0: ys[0] - (a[0] === 'prx' ? 92 : TALL.has(a[0]) ? 41 : 34), y1: ys[0] + (TALL.has(a[0]) ? 82 : 34), two: 1 };
-    if (ts.length === 2 && xs[0] === xs[1]) return { x0: xs[0] - 34, x1: xs[0] + 34, y0: Math.min(...ys), y1: Math.max(...ys), two: 1 };
-    return { x0: Math.min(...xs, +a[1]) - 20, x1: Math.max(...xs, +a[1]) + 20, y0: Math.min(...ys, +a[2]) - 20, y1: Math.max(...ys, +a[2]) + 20 }; };
+  const box = linkCbBox;
   const B = d.parts.map(box); let over = 0, thru = 0;
   for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j]; if (!a || !b) continue;
     if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 4 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 4) { over++; if (problems.length < 8) problems.push(d.parts[i][0] + ' ' + d.parts[i][3] + ' on ' + d.parts[j][0] + ' ' + d.parts[j][3]); } }
@@ -1635,6 +1645,113 @@ function linkMerge(old, nu, cbi, ownCol = new Set()) {
   old.wires.forEach((w, i) => { if (w[4]) { const j = wmap(i); if (j >= 0) nu.wires[j][4] = w[4]; } });
   if (old.sn) { nu.sn = old.sn.map(s => ({ ...s, fl: (s.fl || []).map(([i, f]) => [map(i), f]).filter(a => a[0] >= 0), wl: (s.wl || []).map(([i, f]) => [wmap(i), f]).filter(a => a[0] >= 0) })); if (old.si !== undefined) nu.si = old.si; }
   return nu;
+}
+
+/* A changed print made from a circuit, back by which part is which (stage 3 steps 2 and 3, Dallas, 2 Dec 2026). Each part
+   still on the print goes back to its own place in the circuit (moved on the print or not: Dallas chose its own place),
+   with what the print says of it (letters, names, contacts); a part added on the print comes in where the print puts it,
+   moved along clear of the others; a part taken off is gone. The wiring: each run of the circuit's own that still joins
+   only what the print joins is kept as drawn; the rest is taken out, and what the print joins that is not yet joined
+   gets a new wire (straight, or across, down and across). null if the circuit can't be read this way (the old way then). */
+var LINK_WHY = '';   // (why the last print could not come back part by part, for the tests)
+function linkById(doc) {
+  const old = linkV1(doc.link.cb);
+  if (!old || !Array.isArray(old.pi) || !old.wm || !Array.isArray(old.wm.w) || !Array.isArray(old.parts)) { LINK_WHY = 'no ids'; return null; }
+  const b = linkBuild(doc, true), nu = b.data, bars = old.pw !== 'boxes';
+  if (!Array.isArray(nu.pi)) { LINK_WHY = 'no merged ids'; return null; }
+  const oldAt = new Map(old.pi.map((id, o) => [id, o]));
+  // each part: from the circuit's own (at its own place) or new from the print
+  const R = nu.parts.map((row, n) => { const o = nu.pi[n] != null ? oldAt.get(nu.pi[n]) : undefined; if (o == null) return { row: row.slice(), o: null };
+    const a = old.parts[o].slice(), rot7 = ['fu1', 'ph', 'gnd', 'l1', 'l2', 'jmp'].includes(row[0]);
+    for (const k of [0, 3, 4, 5, 6, 8, 9, 10, 11]) if (row[k] !== undefined) { while (a.length < k) a.push(null); a[k] = row[k]; }
+    if (!rot7 && row[7] !== undefined) { while (a.length < 7) a.push(null); a[7] = row[7]; }
+    return { row: a, o }; });
+  const oToN = new Map(); R.forEach((r, n) => { if (r.o != null) oToN.set(r.o, n); });
+  // what the print joins, terminal by terminal ('n:j': part n's terminal j; L1, L2: the bars)
+  const P = linkPrintNets(doc), D = linkUF(), byPrint = new Map(b.idx.map((it, n) => it ? [it.k + ':' + it.id, n] : null).filter(Boolean));
+  const at0 = nu.parts.map(row => linkRowTerms(row).map(q => q.join(',')));
+  for (const m of b.map) { const n = byPrint.get(m.k + ':' + m.id); if (n == null) continue;
+    m.ts.forEach((q, i) => { if (!q) return; const j = at0[n].indexOf(q.join(',')); if (j < 0) return; D.u(n + ':' + j, 'P' + P.f(m.k + ':p:' + m.id + ':' + i)); }); }
+  if (bars) for (const L of ['L1', 'L2']) if (P.has('R:' + L)) D.u(L, 'P' + P.f('R:' + L));
+  // continuations of one number are joined whatever the wiring (both sides alike)
+  const jmpJoin = U => { const J = new Map(); R.forEach((r, n) => { if (r.row[0] !== 'jmp') return; const key = String(r.row[3]); linkRowTerms(r.row).forEach((q, j) => { if (J.has(key)) U.u(n + ':' + j, J.get(key)); else J.set(key, n + ':' + j); }); }); };
+  jmpJoin(D);
+  // the circuit's own wiring, its ends on the parts still there
+  const endKey = e => e == null ? null : e === 'L1' || e === 'L2' ? (bars ? e : null) : Array.isArray(e) ? (oToN.has(e[0]) && R[oToN.get(e[0])].row[0] === old.parts[e[0]][0] ? oToN.get(e[0]) + ':' + e[1] : undefined) : 'N' + e;
+  let paths = old.wm.w.map(([pts, a, b2]) => ({ pts: pts.map(q => [+q[0], +q[1]]), a: endKey(a), b: endKey(b2), ea: a, eb: b2 })).filter(w => w.a !== undefined && w.b !== undefined);
+  const pj = (old.wm.j || []).filter(([o1, , o2]) => oToN.has(o1) && oToN.has(o2)).map(([o1, i1, o2, i2]) => [oToN.get(o1) + ':' + i1, oToN.get(o2) + ':' + i2]);
+  const comps = () => { const K = linkUF(); paths.forEach((w, i) => { K.f('w' + i); for (const e of [w.a, w.b]) if (e) K.u('w' + i, e); }); for (const [x, y] of pj) K.u(x, y); jmpJoin(K); return K; };
+  // a run joining what the print keeps apart: out (and everything joined with it, to be wired again as the print says)
+  { const K = comps(), roots = new Map(), real = k => /^\d+:\d+$/.test(k) || k === 'L1' || k === 'L2';
+    const note = k => { if (!real(k)) return; const r = K.f(k); if (!roots.has(r)) roots.set(r, new Set()); roots.get(r).add(D.f(k)); };
+    paths.forEach(w => { note(w.a); note(w.b); }); for (const [x, y] of pj) { note(x); note(y); }
+    const bad = new Set([...roots].filter(([, s]) => s.size > 1).map(([r]) => r));
+    paths = paths.filter((w, i) => !bad.has(K.f('w' + i))); }
+  // where each part's terminals are now
+  const T = R.map(r => linkRowTerms(r.row));
+  const ptOf = k => k === 'L1' || k === 'L2' ? null : (([n, j]) => T[n][j])(k.split(':').map(Number));
+  // a part new on the print: where the print puts it, moved along (then down) clear of the others
+  { const placed = R.map((r, n) => r.o != null ? linkCbBox(r.row) : null);
+    const clash = (bx, n) => placed.some((q, i) => i !== n && q && Math.min(q.x1, bx.x1) - Math.max(q.x0, bx.x0) > -10 && Math.min(q.y1, bx.y1) - Math.max(q.y0, bx.y0) > -10);
+    R.forEach((r, n) => { if (r.o != null) return; let bx = linkCbBox(r.row); if (!bx) return;
+      const move = (dx, dy) => { r.row[1] = +r.row[1] + dx; r.row[2] = +r.row[2] + dy; };
+      for (let g = 0; g < 200 && clash(bx, n); g++) { move(20, 0); bx = linkCbBox(r.row); }
+      placed[n] = bx; T[n] = linkRowTerms(r.row); }); }
+  // (the L2 bar moved out past a part added beyond it: the wires to it go on to it)
+  const W0 = bars ? Math.max(+old.w, Math.ceil((Math.max(...T.flat().map(q => q[0])) + 40) / 20) * 20) : +old.w;
+  if (bars && W0 !== +old.w) for (const w of paths) for (const [e, i] of [[w.a, 0], [w.b, w.pts.length - 1]]) if (e === 'L2') w.pts[i] = [W0, w.pts[i][1]];
+  // what the print joins that the kept wiring doesn't: a new wire from each group to the nearest of the ones joined so far
+  const newPaths = [], K = comps(), nets = new Map();
+  const allKeys = new Set(); R.forEach((r, n) => T[n].forEach((q, j) => allKeys.add(n + ':' + j))); if (bars) { allKeys.add('L1'); allKeys.add('L2'); }
+  for (const k of allKeys) { if (!D.has(k)) continue; const d = D.f(k); if (!nets.has(d)) nets.set(d, new Map()); const g = nets.get(d), c = K.has(k) ? K.f(k) : k; if (!g.has(c)) g.set(c, []); g.get(c).push(k); }
+  const dist = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
+  // (a new wire's way: touching no other net's wire or part end (where it would be joined to it), along none, through no part)
+  const SEG = [], TP = [], on = (q, a, b) => (a[0] === b[0] ? q[0] === a[0] && q[1] >= Math.min(a[1], b[1]) && q[1] <= Math.max(a[1], b[1]) : q[1] === a[1] && q[0] >= Math.min(a[0], b[0]) && q[0] <= Math.max(a[0], b[0]));
+  const netOf = k => D.has(k) ? D.f(k) : k, segsOf = (w, net) => { for (let i = 1; i < w.pts.length; i++) SEG.push([w.pts[i - 1], w.pts[i], net]); };
+  { const KK = comps(); paths.forEach((w, i) => { const ends = [w.a, w.b].filter(e => e && e[0] !== 'N'); segsOf(w, ends.length ? netOf(ends[0]) : 'w' + KK.f('w' + i)); }); }
+  T.forEach((ts, n) => ts.forEach((q, j) => TP.push([q, netOf(n + ':' + j)])));
+  const BX = R.map(r => linkCbBox(r.row)).filter(b => b && b.two);
+  const clear = (P2, net) => { for (let i = 1; i < P2.length; i++) { const a = P2[i - 1], b = P2[i];
+      for (const [q, n2] of TP) if (n2 !== net && on(q, a, b)) return false;
+      for (const [c, d, n2] of SEG) { if (n2 === net) continue; if (on(c, a, b) || on(d, a, b) || on(a, c, d) || on(b, c, d)) return false;
+        const h1 = a[1] === b[1], h2 = c[1] === d[1]; if (h1 === h2 && (h1 ? a[1] === c[1] && Math.min(Math.max(a[0], b[0]), Math.max(c[0], d[0])) > Math.max(Math.min(a[0], b[0]), Math.min(c[0], d[0])) : a[0] === c[0] && Math.min(Math.max(a[1], b[1]), Math.max(c[1], d[1])) > Math.max(Math.min(a[1], b[1]), Math.min(c[1], d[1])))) return false; }
+      for (const x of BX) { const X0 = x.x0 + 8, X1 = x.x1 - 8, Y0 = x.y0 + 8, Y1 = x.y1 - 8; if ((a[1] === b[1] && a[1] > Y0 && a[1] < Y1 && Math.max(a[0], b[0]) > X0 && Math.min(a[0], b[0]) < X1) || (a[0] === b[0] && a[0] > X0 && a[0] < X1 && Math.max(a[1], b[1]) > Y0 && Math.min(a[1], b[1]) < Y1)) return false; } }
+    return true; };
+  for (const g of nets.values()) { const groups = [...g.values()]; if (groups.length < 2) continue;
+    groups.sort((x, y) => (y.includes('L1') || y.includes('L2')) - (x.includes('L1') || x.includes('L2')) || y.length - x.length);
+    const joined = [...groups[0]];
+    for (const grp of groups.slice(1)) { let best = null;
+      for (const a of grp) for (const z of joined) { const pa = ptOf(a), pz = ptOf(z);
+        if (!pa && !pz) continue;
+        const net = D.f(a), tries = [];
+        if (!pa || !pz) { const p = pa || pz, bx = (pa ? z : a) === 'L1' ? 0 : W0; tries.push([p, [bx, p[1]]]); }
+        else { if (pa[0] === pz[0] || pa[1] === pz[1]) tries.push([pa, pz]);
+          const mx = Math.round((pa[0] + pz[0]) / 40) * 20, my = Math.round((pa[1] + pz[1]) / 40) * 20;
+          for (let s = 0; s <= 30; s++) for (const sg of s ? [1, -1] : [1]) { tries.push([pa, [mx + sg * s * 20, pa[1]], [mx + sg * s * 20, pz[1]], pz]); tries.push([pa, [pa[0], my + sg * s * 20], [pz[0], my + sg * s * 20], pz]); } }
+        const pts = tries.map(q => q.filter((v, i, s) => !i || v[0] !== s[i - 1][0] || v[1] !== s[i - 1][1])).find(q => clear(q, net));
+        if (!pts) continue; const c = [pts.slice(1).reduce((s, q, i) => s + dist(pts[i], q), 0), pa ? a : z, pa ? z : a, pa ? pts : pts.slice().reverse()];
+        if (!best || c[0] < best[0]) best = c; }
+      if (!best) continue;
+      const np = { pts: best[3], a: best[1], b: best[2] }; newPaths.push(np); segsOf(np, D.f(best[1])); joined.push(...grp); } }
+  // the circuit, its wiring saved as paths (version 2) with each end fastened as joined
+  const rows = R.map(r => r.row), nodeIds = [...new Set(paths.flatMap(w => [w.a, w.b]).filter(k => k && k[0] === 'N'))];
+  const enc = k => k == null ? null : k === 'L1' || k === 'L2' ? k : k[0] === 'N' ? nodeIds.indexOf(k) : k.split(':').map(Number);
+  const all = paths.concat(newPaths), maxX = Math.max(W0, ...T.flat().map(q => q[0] + 40), ...all.flatMap(w => w.pts.map(q => q[0])));
+  const out = { ...nu, v: 2, w: bars ? W0 : nu.w, parts: rows, pi: rows.map((r, n) => nu.pi[n]), wm: { w: all.map(w => [w.pts, enc(w.a), enc(w.b)]), n: nodeIds.map(k => (old.wm.n || [])[+k.slice(1)] || [0, 0]), j: pj.map(([x, y]) => [...x.split(':').map(Number), ...y.split(':').map(Number)]) } };
+  delete out.wires;
+  // (a fault on a wire: kept where its run is still there)
+  const pieces = all.flatMap(w => w.pts.slice(1).map((q, i) => [w.pts[i], q])), onIt = (x, y) => pieces.some(([p, q]) => x >= Math.min(p[0], q[0]) && x <= Math.max(p[0], q[0]) && y >= Math.min(p[1], q[1]) && y <= Math.max(p[1], q[1]));
+  const oldW = old.wires || [], mid = w => [(w[0] + w[2]) / 2, (w[1] + w[3]) / 2];
+  const wf = oldW.filter(w => w[4] && onIt(...mid(w))).map(w => [...mid(w), w[4]]); if (wf.length) out.wf = wf; else delete out.wf;
+  if (Array.isArray(old.sn)) out.sn = old.sn.map((s, i) => ({ ...((nu.sn || [])[i] || s), wl: (s.wl || []).map(([wi, f]) => oldW[wi] && onIt(...mid(oldW[wi])) ? [...mid(oldW[wi]), f] : null).filter(Boolean) }));
+  // (checked: joined just as the print joins it)
+  const chk = linkV1(out), C = linkUF(); linkCbJoin(chk, C);
+  const pToC = new Map(), cToP = new Map();
+  for (let n = 0; n < rows.length; n++) for (let j = 0; j < T[n].length; j++) { const k = n + ':' + j; if (!D.has(k)) continue; const pk = D.f(k), ck = C.f('t' + T[n][j].join(','));
+    if ((pToC.has(pk) && pToC.get(pk) !== ck) || (cToP.has(ck) && cToP.get(ck) !== pk)) { LINK_WHY = 'joins: ' + k + ' ' + JSON.stringify(T[n][j]); return null; } pToC.set(pk, ck); cToP.set(ck, pk); }
+  const kept = R.filter(r => r.o != null).length, added = R.length - kept, gone = old.parts.length - kept;
+  const notes = { changed: [...b.notes.changed.filter(s => !/^Drawn again/.test(s)), `Put back part by part: ${kept} part${kept === 1 ? '' : 's'} at ${kept === 1 ? 'its own place' : 'their own places'}${added ? `, ${added} added from the print` : ''}${gone ? `, ${gone} taken out` : ''}${newPaths.length ? `; ${newPaths.length} new wire${newPaths.length === 1 ? '' : 's'} where the print joins differently` : ''}`], left: b.notes.left };
+  return { data: out, notes, idx: b.idx };
 }
 
 /* =====================================================================

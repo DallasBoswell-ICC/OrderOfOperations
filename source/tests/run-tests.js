@@ -4131,6 +4131,38 @@ const DEF_CIRCUIT = `
     return out;
   });
 
+  await check('A changed print back by part ID (Dallas, 2 Dec 2026, stage 3 steps 2 and 3): each part still on the print at its own place in the circuit, even one moved on the print, its wiring kept where unchanged; a part taken off the print is gone with its wires; a part added on the print comes in clear of the others; joined just as the print joins it', async page => {
+    await page.evaluate(NETSIG + 'window.netSig = netSig;');
+    const d = await page.evaluate(() => { loadPreset('seal'); normalize(); draw(); return circuitData(); });
+    const prints = await withPB(page, pb => pb.evaluate(d => { const base = circuitToPrint(d, { uid, defaultTB, long: 'tight' }).doc, S = () => doc.sheets[0], out = {};
+      const fresh = () => { loadDoc(JSON.parse(JSON.stringify(base))); doc.link.fp = 'changed'; };
+      fresh(); out.same = JSON.parse(JSON.stringify(doc));
+      fresh(); { const c = S().parts.find(p => /^con_/.test(p.t)); moveItems(S(), new Set([c.id]), 80, 0); tidy(S()); out.moved = JSON.parse(JSON.stringify(doc)); out.movedTag = c.tag; }
+      fresh(); { const c = S().parts.find(p => /^con_/.test(p.t)); S().wires = S().wires.filter(w => w.a.p !== c.id && w.b.p !== c.id); S().parts = S().parts.filter(p => p !== c); out.gone = JSON.parse(JSON.stringify(doc)); }
+      fresh(); { const c = S().parts.find(p => p.t === 'coil'), q = { ...JSON.parse(JSON.stringify(c)), id: uid('p'), tag: 'Y' }; delete q.cb; delete q.cbi; q.y += 240; S().parts.push(q); out.added = JSON.parse(JSON.stringify(doc)); }
+      // (rewired: a wire on the print taken away, and the coil's free end wired to the L2 rail by a new one)
+      fresh(); { const c = S().parts.find(p => p.t === 'coil'), rail = S().parts.find(p => p.t === 'rail' && p.label === 'L2'); const w = S().wires.find(w => w.a.p === c.id || w.b.p === c.id);
+        const ci = w.a.p === c.id ? w.a.i : w.b.i; S().wires = S().wires.filter(x => x !== w); S().wires.push({ id: uid('w'), a: { p: c.id, i: ci }, b: { r: rail.id, y: linkPbTerms(c)[ci][1] }, pts: [] }); out.rewired = JSON.parse(JSON.stringify(doc)); }
+      return out; }, d));
+    const r = await page.evaluate(([P, d]) => { const res = {}, pos = c => c.parts.map(a => a.slice(0, 3).join()).join(' ');
+      const back = k => printToCircuit(P[k]);
+      { const b = back('same'); res.same = [pos(b.data) === pos(d), netSig(b.data) === netSig(d), /part by part/.test(b.notes.changed.join())]; }
+      { const b = back('moved'); res.moved = [pos(b.data) === pos(d), netSig(b.data) === netSig(d)]; }
+      { const b = back('gone'); const left = d.parts.filter(a => a[0] !== 'con'); res.gone = [b.data.parts.length === d.parts.length - 1, b.data.parts.every(a => d.parts.some(q => q.slice(0, 3).join() === a.slice(0, 3).join())), linkV1(b.data).wires.length < linkV1(d).wires.length];
+        useCircuit(readCircuit(b.data), ''); draw(); res.goneIssues = [...wiringIssues(network()).values()].length; }
+      { const b = back('added'); const ys = b.data.parts.filter(a => a[0] === 'coil'); const C = linkCheck(P.added, { data: b.data, map: [] });
+        res.added = [ys.length === 2, C.over, pos({ parts: b.data.parts.filter(a => !(a[0] === 'coil' && a[3] === 'Y')) }) === pos(d)]; }
+      { const b = back('rewired'); res.rewired = [/part by part/.test(b.notes.changed.join()), /new wire/.test(b.notes.changed.join()), pos(b.data) === pos(d)]; }
+      return res; }, [prints, d]);
+    const out = [];
+    if (r.same.join() !== 'true,true,true') out.push('unchanged but marked changed: ' + r.same + ' (same places, joined the same, put back part by part)');
+    if (r.moved.join() !== 'true,true') out.push('a contact moved on the print: ' + r.moved + ' (at its own place, joined the same)');
+    if (r.gone.join() !== 'true,true,true') out.push('a contact taken off the print: ' + r.gone + ' (one fewer part, the rest where they were, fewer wires)');
+    if (r.added.join() !== 'true,0,true') out.push('a coil added on the print: ' + r.added + ' (two coils, none on another, the rest where they were)');
+    if (r.rewired.join() !== 'true,true,true') out.push('rewired on the print: ' + r.rewired + ' (put back part by part, a new wire, parts where they were)');
+    return out;
+  });
+
   await check('Page Layout (Dallas, 1 Dec 2026): the sheets drawn over the circuit; per-circuit scale (Fit Width or a percentage) and paper turn; suggested page breaks between rungs that can be dragged and given back; saved with the circuit, undone, and followed exactly by the Print Diagram (pages across then down, arrows where wires run on)', async page => {
     const out = [];
     const json = require('fs').readFileSync(path.join(__dirname, 'fixtures', 'current_flow_test.json'), 'utf8');
