@@ -325,9 +325,9 @@ function renderSelProps(p, multi) {
   ci.innerHTML = ''; st.innerHTML = '';
   for (let i = 0; i < n; i++) {
     const a = document.createElement('button'); a.type = 'button'; a.textContent = tag(i); a.dataset.sci = i;
-    a.setAttribute('aria-pressed', String((p.closedIn || []).includes(i))); a.dataset.tip = `Closed in position ${i + 1}` + (names[i] ? ` (${names[i]})` : '') + ': press to switch it on or off'; ci.append(a);
+    a.setAttribute('aria-pressed', String((p.closedIn || []).includes(i))); a.dataset.tip = `Position ${i + 1}` + (names[i] ? ` (${names[i]})` : '') + ':\nClick to set whether this contact is closed in this position.'; ci.append(a);
     const b = document.createElement('button'); b.type = 'button'; b.textContent = tag(i); b.dataset.spos = i;
-    b.setAttribute('aria-pressed', String((p.pos || 0) === i)); b.dataset.tip = 'The switch starts in this position'; st.append(b);
+    b.setAttribute('aria-pressed', String((p.pos || 0) === i)); b.dataset.tip = 'Initial Position:\nThe switch starts in this position.'; st.append(b);
   }
   const nb = document.getElementById('s-names');
   if (document.activeElement !== nb || nb.dataset.pid !== String(p.id)) { nb.dataset.pid = p.id; nb.dataset.snapped = ''; nb.value = names.slice(0, n).join(' / '); }

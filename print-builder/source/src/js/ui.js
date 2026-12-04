@@ -121,7 +121,7 @@ function buildPalette() {
     for (const g of subs) { const gs = ts.filter(t => palGroup(t) === g), so = !!PALOPEN[c + '/' + g];
       h += `<div class="psub" data-sub="${c}/${g}"><button class="shd" aria-expanded="${so}"><span class="car">▸</span><span class="pn">${esc(g)}</span><span class="pc">${gs.length}</span></button><div class="pg"${so ? '' : ' hidden'}>${gs.map(tile).join('')}</div></div>`; }
     h += '</div></div>'; }
-  $('palette').innerHTML = '<div class="pal-top"><span>Parts</span><button id="pal-hide" title="Hide the parts list (the » on the left brings it back)">« Hide</button></div>' + h;
+  $('palette').innerHTML = '<div class="pal-top"><span>Parts</span><button id="pal-hide" title="Hide Parts List:\nHide the parts list. The » on the left shows it again.">« Hide</button></div>' + h;
   $('pal-hide').addEventListener('click', () => setPalette(null, true));
   for (const b of document.querySelectorAll('#palette .phd, #palette .shd')) b.addEventListener('click', () => {
     const box = b.parentElement, k = box.dataset.cat || box.dataset.sub, open = b.getAttribute('aria-expanded') !== 'true';
@@ -280,10 +280,10 @@ function renderProps0() {
       ${p.t === 'src_l1' || p.t === 'src_l2' ? '' : p.t === 'sup' ? `<div class="f">Line<div class="seg">${['L1', 'L2', 'L3'].map(l => `<button data-line="${l}" aria-pressed="${p.tag === l}">${l}</button>`).join('')}</div></div>` : `
       ${k === 'contact' || k === 'starter' || k === 'olc' ? `<div class="f">Worked by<select id="p-of">${[...new Set([...list, p.tag].filter(Boolean))].map(x => `<option value="${esc(x)}"${x === p.tag ? ' selected' : ''}>${esc(x)}${list.includes(x) ? '' : ' (no ' + (k === 'olc' ? 'overload' : 'coil') + ' yet)'}</option>`).join('')}${list.length || p.tag ? '' : `<option value="">(place a ${k === 'olc' ? 'overload' : 'coil'} first)</option>`}<option value="__other">Other…</option></select></div>`
         : `<div class="f">${k === 'coil' || k === 'sw' || k === 'cont' ? 'Letter' : 'Number'}<input class="in" id="p-tag" value="${esc(p.tag)}" autocomplete="off"></div>`}`}
-      ${p.t === 'fdsc3' ? `<div class="f">Fuses<input class="in" id="p-fu" value="${esc(p.fu || '')}" autocomplete="off" title="The first of its three fuses: FU1 makes them FU1, FU2, FU3"></div><div class="f">&nbsp;<span class="ro">${esc(tagsOf(p).slice(1).join(', '))}</span></div>` : ''}
+      ${p.t === 'fdsc3' ? `<div class="f">Fuses<input class="in" id="p-fu" value="${esc(p.fu || '')}" autocomplete="off" title="Fuses:\nThe first of the three fuse tags; FU1 numbers them FU1, FU2 and FU3."></div><div class="f">&nbsp;<span class="ro">${esc(tagsOf(p).slice(1).join(', '))}</span></div>` : ''}
       ${k === 'coil' && isTimerCoil(p) ? `<div class="f">Delay<div class="seg"><button data-tof="0" aria-pressed="${!p.tof}">On-Delay</button><button data-tof="1" aria-pressed="${!!p.tof}">Off-Delay</button></div></div><div class="f">Seconds<input class="in" id="p-delay" type="number" min="0" step="0.5" value="${esc(p.delay ?? '')}" style="min-width:80px;width:90px"></div>` : ''}
       ${/^(con|tc)_n[oc]$/.test(p.t) && (timerOf(p) || p.t.startsWith('tc')) ? `<div class="f">Contact Type<div class="seg"><button data-ctype="tc" aria-pressed="${p.t.startsWith('tc')}">Timed</button><button data-ctype="con" aria-pressed="${p.t.startsWith('con')}">Instant</button></div></div>` : ''}
-      ${p.t === 'sel' ? `<div class="f">Positions<input class="in" id="p-pos" value="${esc(selNames(p).join('/'))}" title="2 to 4 positions, with slashes: HAND/OFF/AUTO"></div><div class="f">Closed In<div class="seg">${selNames(p).map((n, i) => `<button data-cl="${i}" aria-pressed="${(p.closedIn || []).includes(i)}">${esc(n)}</button>`).join('')}</div></div>` : ''}
+      ${p.t === 'sel' ? `<div class="f">Positions<input class="in" id="p-pos" value="${esc(selNames(p).join('/'))}" title="Positions:\n2 to 4 position names separated by slashes, such as HAND/OFF/AUTO."></div><div class="f">Closed In<div class="seg">${selNames(p).map((n, i) => `<button data-cl="${i}" aria-pressed="${(p.closedIn || []).includes(i)}">${esc(n)}</button>`).join('')}</div></div>` : ''}
       ${p.t === 'pl' ? `<div class="f">Built Into<select id="p-inpb"><option value="">None (a light of its own)</option>${[...new Set(allParts().filter(q => isPB(q.p) && q.p.tag).map(q => q.p.tag).concat(p.inPB ? [p.inPB] : []))].map(t => `<option value="${esc(t)}"${t === p.inPB ? ' selected' : ''}>${esc(t)} (lighted pushbutton)</option>`).join('')}</select></div>` : ''}
       ${linkable(p) ? `<p class="help">${blocksOf(p).length > 1 ? (mainBlock(p) === p ? `The main one of ${blocksOf(p).length} contacts of ${esc(p.tag)}` : `Another contact of ${esc(p.tag)}`) + ': they work together, joined by a dashed link (drag it to shape it).' : `To give it another contact on another rung, put down another ${FAMILY_NAME[family(p)] || 'one'} and give it the same name (${esc(p.tag)}).`}</p>` : ''}
       ${k === 'coil' ? `<div class="f">Kind<select id="p-pre">${COIL_PRE.map(([v, n]) => `<option value="${v}"${(p.pre || 'CR') === v ? ' selected' : ''}>${n} (${v})</option>`).join('')}</select></div>` : ''}
@@ -293,7 +293,7 @@ function renderProps0() {
       ${rn ? `<div class="f">Rung<span class="ro">${rn} (automatic)</span></div>` : ''}
       ${termNums.length ? `<div class="f">Wires<span class="ro">${termNums.join(' → ')} (automatic)</span></div>` : ''}
       ${xr && xr.length ? `<div class="f">Contacts on<span class="ro">${xr.map(o => o.n + (o.nc ? ' (NC)' : '')).join(', ')}</span></div>` : ''}
-      <div class="acts">${canTurn(p) ? `<button class="btn" id="p-rot">Rotate (${kn('rotate')})</button>` : ''}${canFlip(p) ? `<button class="btn" id="p-flip" aria-pressed="${!!p.fx}" title="Flip it left to right, about its middle (${kn('flip')}); again to put it back">Flip ⇆ (${kn('flip')})</button>` : ''}${p.lt || p.ld || p.lf ? '<button class="btn" id="p-lab">Put Labels Back</button>' : ''}<button class="btn del" id="p-del">Delete</button></div>`;
+      <div class="acts">${canTurn(p) ? `<button class="btn" id="p-rot">Rotate (${kn('rotate')})</button>` : ''}${canFlip(p) ? `<button class="btn" id="p-flip" aria-pressed="${!!p.fx}" title="Flip:\nMirror the symbol left to right about its center; flip again to restore it. (${kn('flip')})">Flip ⇆ (${kn('flip')})</button>` : ''}${p.lt || p.ld || p.lf ? '<button class="btn" id="p-lab">Put Labels Back</button>' : ''}<button class="btn del" id="p-del">Delete</button></div>`;
     const of = $('p-of'); if (of) of.addEventListener('change', () => { let v = of.value; if (v === '__other') { v = (prompt(k === 'olc' ? 'The overload this contact belongs to (e.g. OL2):' : 'The coil that works this contact (e.g. CR3):', p.tag || '') || '').trim().toUpperCase(); if (!v) { renderProps(); return; } }
       snapshot(); p.tag = v; refresh(); });
     const tg = $('p-tag'); let was = p.tag;
@@ -374,7 +374,7 @@ function showPoint(x, y) { const r = svg.getBoundingClientRect(), m = svg.getScr
 
 /* ---------- sheets ---------- */
 function renderTabs() {
-  $('tabs').innerHTML = doc.sheets.map((s, k) => `<button class="tab" data-k="${k}" aria-selected="${k === doc.cur}">Sheet ${k + 1}${doc.sheets.length > 1 && k === doc.cur ? '<span class="x" data-del="1" title="Take this sheet away">×</span>' : ''}</button>`).join('');
+  $('tabs').innerHTML = doc.sheets.map((s, k) => `<button class="tab" data-k="${k}" aria-selected="${k === doc.cur}">Sheet ${k + 1}${doc.sheets.length > 1 && k === doc.cur ? '<span class="x" data-del="1" title="Delete Sheet:\nRemove this sheet.">×</span>' : ''}</button>`).join('');
   for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', e => {
     const k = +b.dataset.k;
     if (e.target.dataset.del) { if (!confirm(`Take Sheet ${k + 1} away, and everything on it?`)) return; snapshot(); doc.sheets.splice(k, 1); doc.cur = Math.max(0, Math.min(doc.cur, doc.sheets.length - 1)); }
@@ -421,7 +421,7 @@ function renderTB() {
     <span class="num">${i + 1}</span><input type="text" data-k="label" value="${esc(x.label)}"><input type="text" data-k="value" value="${esc(x.value)}">
     <select data-k="span">${[1, 2, 3, 4, 5, 6, 8, 12].map(n => `<option value="${n}"${(x.span || 2) === n ? ' selected' : ''}>${n}/12</option>`).join('')}</select>
     <label><input type="checkbox" data-k="big"${x.big ? ' checked' : ''}>big</label>
-    <button class="ib" data-mv="-1" title="Earlier"${i ? '' : ' disabled'}>↑</button><button class="ib" data-mv="1" title="Later"${i < f.length - 1 ? '' : ' disabled'}>↓</button><button class="ib" data-rm="1" title="Take this box away">✕</button></div>`).join('');
+    <button class="ib" data-mv="-1" title="Move Up:\nMove this field up."${i ? '' : ' disabled'}>↑</button><button class="ib" data-mv="1" title="Move Down:\nMove this field down."${i < f.length - 1 ? '' : ' disabled'}>↓</button><button class="ib" data-rm="1" title="Remove:\nDelete this field.">✕</button></div>`).join('');
   $('tb-shownotes').checked = !!doc.tb.showNotes; $('tb-notes').value = doc.tb.notes || ''; $('tb-powernote').checked = doc.tb.powerNote !== false;
   for (const r of document.querySelectorAll('.tbrow[data-i]')) { const i = +r.dataset.i;
     for (const el of r.querySelectorAll('[data-k]')) el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', () => { const x = f[i]; const k = el.dataset.k; x[k] = k === 'span' ? +el.value : k === 'big' ? el.checked : el.value; if (k === 'value' && isDrawnBy(x)) rememberDrawnBy(x.value); refresh(true); });
@@ -498,8 +498,8 @@ function forgetFile() { fileHandle = null; savedJSON = null; showFileLabel(); }
 function showFileLabel() {
   const lab = $('file-label'), dirty = !!fileHandle && savedJSON !== null && docJSON() !== savedJSON;
   lab.hidden = !fileHandle; lab.textContent = fileHandle ? (dirty ? '● ' : '') + fileHandle.name : ''; lab.classList.toggle('dirty', dirty);
-  lab.title = fileHandle ? (dirty ? 'Changes not saved yet: Save (Ctrl+S) writes them into ' : 'Everything is saved in ') + fileHandle.name : '';
-  $('save-btn').title = fileHandle ? `Save into ${fileHandle.name} (Ctrl+S)` : 'Save this print as a file (Ctrl+S)';
+  lab.title = fileHandle ? (dirty ? 'Unsaved Changes:\nClick Save (Ctrl+S) to write them to ' : 'Saved:\nAll changes are saved to ') + fileHandle.name + '.' : '';
+  $('save-btn').title = fileHandle ? `Save:\nSave to ${fileHandle.name}. (Ctrl+S)` : 'Save:\nSave this print as a file. (Ctrl+S)';
 }
 function downloadCopy() {
   const b = new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' }), a = document.createElement('a');
@@ -689,7 +689,7 @@ function renderMulti(P, ps) {
     ${ps.every(p => /^(con|tc)_n[oc]$/.test(p.t)) ? `<div class="f">Contact Type<div class="seg"><button data-mct="tc" aria-pressed="${ps.every(p => p.t.startsWith('tc'))}">Timed</button><button data-mct="con" aria-pressed="${ps.every(p => p.t.startsWith('con'))}">Instant</button></div></div>` : ''}
     ${key === 'timer' ? `<div class="f">Delay<div class="seg"><button data-mtof="0" aria-pressed="${ps.every(p => !p.tof)}">On-Delay</button><button data-mtof="1" aria-pressed="${ps.every(p => !!p.tof)}">Off-Delay</button></div></div><div class="f">Seconds<input class="in" id="m-delay" type="number" min="0" step="0.5" value="${same(p => p.delay ?? '') ? esc(p0.delay ?? '') : ''}" placeholder="${same(p => p.delay ?? '') ? '' : '(several)'}" style="min-width:80px;width:90px"></div>` : ''}
     ${p0.t === 'pl' ? `<div class="f">Built Into<select id="m-inpb">${same(p => p.inPB || '') ? '' : '<option value="__keep" selected>(several)</option>'}<option value=""${same(p => p.inPB || '') && !p0.inPB ? ' selected' : ''}>None (lights of their own)</option>${[...new Set(allParts().filter(q => isPB(q.p) && q.p.tag).map(q => q.p.tag))].map(t => `<option value="${esc(t)}"${same(p => p.inPB || '') && p0.inPB === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>` : ''}
-    ${p0.t === 'sel' ? `<div class="f">Positions<input class="in" id="m-pos" value="${same(p => selNames(p).join('/')) ? esc(selNames(p0).join('/')) : ''}" placeholder="${same(p => selNames(p).join('/')) ? '' : '(several)'}" title="2 to 4 positions, with slashes: HAND/OFF/AUTO"></div>` : ''}
+    ${p0.t === 'sel' ? `<div class="f">Positions<input class="in" id="m-pos" value="${same(p => selNames(p).join('/')) ? esc(selNames(p0).join('/')) : ''}" placeholder="${same(p => selNames(p).join('/')) ? '' : '(several)'}" title="Positions:\n2 to 4 position names separated by slashes, such as HAND/OFF/AUTO."></div>` : ''}
     <p class="help">A setting changed here changes all ${ps.length}. (Each one’s own ${k === 'contact' || k === 'starter' || k === 'olc' ? 'label is' : 'number and label are'} set one at a time.)</p>
     <div class="acts">${ps.every(canTurn) ? `<button class="btn" id="m-rot">Rotate (${kn('rotate')})</button>` : ''}${ps.every(canFlip) ? `<button class="btn" id="m-flip">Flip ⇆ (${kn('flip')})</button>` : ''}<button class="btn del" id="p-del">Delete</button></div>`;
   const all = fn => { snapshot(); for (const p of ps) fn(p); refresh(); };
@@ -915,7 +915,7 @@ $('org-btn').addEventListener('click', () => {
 });
 
 // the style menu: ticks the style in use; picking one uses it now on what is picked (if anything) and from then on
-function markOrg() { for (const b of document.querySelectorAll('#org-menu [data-org]')) b.setAttribute('aria-checked', String(b.dataset.org === orgStyle)); $('org-btn').dataset.tip = `Organize (${ORG_STYLES[orgStyle]}): pick a rung (or anything on it; several rungs: something on each), then press`; }
+function markOrg() { for (const b of document.querySelectorAll('#org-menu [data-org]')) b.setAttribute('aria-checked', String(b.dataset.org === orgStyle)); $('org-btn').dataset.tip = `Organize (${ORG_STYLES[orgStyle]}):\nSelect a rung, or something on each of several rungs, then click to arrange the parts.`; }
 for (const b of document.querySelectorAll('#org-menu [data-org]')) b.addEventListener('click', () => { closeMenus(); orgStyle = b.dataset.org; try { localStorage.setItem(ORGKEY, orgStyle); } catch (_) {} markOrg(); if (rungsPicked().length) $('org-btn').click(); else say(`Organize will use ${ORG_STYLES[orgStyle]}. Pick a rung, then press Organize.`); });
 markOrg();
 

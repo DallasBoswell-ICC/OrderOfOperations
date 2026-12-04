@@ -66,6 +66,13 @@ window.addEventListener('keydown', e => {
 /* ---------- tooltips, as in Circuit Builder: a dark label that floats under (or over) what the pointer rests on,
    after a moment; Tab onto a button shows it too. Every title="" on the page becomes one. ---------- */
 let tipEl = null, tipT = null;
+/* A tooltip reads "Name:" on its first line, then the description (O³ tooltip style, 3 Dec 2026): the name is drawn in bold,
+   and the line breaks in the description are kept. A tooltip without that first line is shown as it is. */
+function fillTip(box, t) {
+  box.textContent = ''; const m = /^([^\n]*:)\n([\s\S]*)$/.exec(t || '');
+  if (!m) { box.textContent = t || ''; return; }
+  const b = document.createElement('b'); b.className = 'tipname'; b.textContent = m[1]; box.append(b, document.createTextNode('\n' + m[2]));
+}
 const ftip = $('ftip');
 function hideTip() { clearTimeout(tipT); tipEl = null; ftip.hidden = true; }
 function tipTarget(t) {
@@ -77,7 +84,7 @@ function tipTarget(t) {
 function showTip(el) {
   if (!el.isConnected || drag) return;
   const uiz = parseFloat(getComputedStyle($('app')).getPropertyValue('--uiz')) || 1;
-  ftip.textContent = el.dataset.tip; ftip.style.fontSize = 12.5 * uiz + 'px'; ftip.hidden = false;
+  fillTip(ftip, el.dataset.tip); ftip.style.fontSize = 12.5 * uiz + 'px'; ftip.hidden = false;
   const r = el.getBoundingClientRect(), w = ftip.offsetWidth, h = ftip.offsetHeight, gap = 7;
   let x = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)), y = r.bottom + gap, up = false;
   if (y + h > innerHeight - 6) { y = r.top - gap - h; up = true; }
@@ -103,7 +110,7 @@ let folded = false, fsFold = null;
 function setFold(on, keep = true) {
   folded = on; ribw.classList.toggle('folded', on); ribw.classList.remove('peek');
   $('fold-btn').setAttribute('aria-pressed', String(on));
-  $('fold-btn').dataset.tip = on ? 'Open the ribbon out again' : 'Fold the ribbon up out of the way (the tabs stay: click one to open it for a moment)';
+  $('fold-btn').dataset.tip = on ? 'Expand Ribbon:\nExpand the ribbon.' : 'Collapse Ribbon:\nCollapse the ribbon. The tabs remain visible; click a tab to open it temporarily.';
   if (keep) try { localStorage.setItem(FOLDKEY, on ? '1' : '0'); } catch (_) {}
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
@@ -118,7 +125,7 @@ function setFS(on) {
   if (on === isFS()) return;
   $('app').classList.toggle('fs', on);
   if (on) { fsFold = folded; setFold(true, false); } else if (fsFold !== null) { setFold(fsFold, false); fsFold = null; }
-  $('fs-btn').dataset.tip = on ? 'Leave full screen (Esc)' : 'Full screen: the sheet gets the whole screen (Esc or this button again to come back)';
+  $('fs-btn').dataset.tip = on ? 'Exit Full Screen:\nReturn to the normal view. (Esc)' : 'Full Screen:\nExpand the sheet to fill the screen. (Esc to exit)';
   $('fs-btn').setAttribute('aria-pressed', String(on));
 }
 $('fs-btn').addEventListener('click', () => {

@@ -33,7 +33,7 @@ function drawRefs(V, B, net) {
       const s = ns.join(','), g = el('g', {}, v.jmpTag), w = 10 + 6.5 * s.length, x = p.x - BOX / 2 + 3, y = p.y - BOX / 2 + 3;
       el('rect', { x: x - w / 2, y: y - 8, width: w, height: 16, rx: 4, fill: '#1f1f1f', stroke: '#e2cc85', 'stroke-width': 1.2 }, g);
       const t = el('text', { x, y: y + 4, 'text-anchor': 'middle', 'font-size': 11 }, g); t.textContent = s; go(t, ys[ns[0] - 1]); go(g, ys[ns[0] - 1]);
-      g.dataset.tip = `Continuation ${p.L} carries on at rung ${s}: press to go there`;
+      g.dataset.tip = `Continuation ${p.L}:\nContinues on rung ${s}. Click to go there.`;
       continue;
     }
     if (!v.cap) continue;
@@ -49,7 +49,7 @@ function drawRefs(V, B, net) {
         if (i) el('tspan', { class: 'xsep' }, v.cap).textContent = ', ';
         const t = el('tspan', {}, v.cap); t.textContent = r.n; go(t, r.y);
         if (r.nc) { t.dataset.nc = '1'; nc.push(t); }
-        t.dataset.tip = `A normally ${r.nc ? 'closed' : 'open'} ${p.L} contact is on rung ${r.n}: press to go there`;
+        t.dataset.tip = `Contact ${p.L}:\nAn NO/NC contact on rung ${r.n}. Click to go there.`;
       });
       // the dark outline that keeps the name readable over the grid, drawn as a copy behind it (drawn with it, each
       // comma's outline would cover the edge of the number before it)
@@ -68,7 +68,7 @@ function drawRefs(V, B, net) {
       const n = rungAt(ys, c.y), g = el('g', {}, v.cap.parentNode), w = String(n).length > 1 ? 22 : 16, x = p.x - BOX / 2 + 2, y = p.y - CON_H / 2 + 2;
       el('rect', { x: x - w / 2, y: y - 8, width: w, height: 16, rx: 4, fill: '#1f1f1f', stroke: '#e2cc85', 'stroke-width': 1.2 }, g);
       const t = el('text', { x, y: y + 4, 'text-anchor': 'middle', 'font-size': 11 }, g); t.textContent = n; go(t, ys[n - 1]); go(g, ys[n - 1]);
-      g.dataset.tip = `Its ${isTimer(c) ? 'timer' : 'coil'}, ${p.L}, is on rung ${n}: press to go there`;
+      g.dataset.tip = `Coil/Timer ${p.L}:\nOn rung ${n}. Click to go there.`;
     }
   }
 }

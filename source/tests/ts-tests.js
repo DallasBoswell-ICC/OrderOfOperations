@@ -34,6 +34,10 @@ async function openPage(ctx) {
   await page.waitForTimeout(500);
   return page;
 }
+// The O³ tooltip style (Dallas, 3 Dec 2026; the review in the "O³ Tooltip Review" sheet): "Name:" alone on the first line, then the
+// description on the next, starting with a capital and ending with a period (or a shortcut in brackets), in plain official wording.
+const TIP_WORDS = /\b(you|your|pick|picked|picks|untick|till|for now|worked|let go)\b/i;
+const tipProblem = t => !/^[^\n]+:\n[A-Z0-9({$VΩ]/.test(t) ? 'no "Name:" line with the description under it' : !/[.)]$/.test(t.trim()) ? 'does not end with a period' : TIP_WORDS.test(t) ? 'casual word: ' + t.match(TIP_WORDS)[0] : '';
 async function check(name, fn) {
   const t0 = Date.now(); let ctx;
   try {
@@ -494,6 +498,16 @@ const C1 = 'X Coil, left (rung 1)', C2 = 'X Coil, right (rung 1)', L1 = 'L1 bar 
       let t = performance.now(); const v = tsVolts(c._a, c._b); const tv = performance.now() - t; t = performance.now(); const o = tsOhms(c._a, c._b); return { v, tv, o, to: performance.now() - t }; });
     if (r.tv > 500 || r.to > 500) out.push(`slow: volts ${Math.round(r.tv)} ms, ohms ${Math.round(r.to)} ms`);
     if (!(r.o > 0 && r.o < 2500)) out.push('CR1 ohms ' + r.o + ' (its coil, with the other loads it is joined to)');
+    return out;
+  });
+  await check('Tooltips follow the O³ style (Dallas, 3 Dec 2026): the name on its own line, shown in bold, then the description', async page => {
+    const out = [];
+    const tips = await page.evaluate(() => [...document.querySelectorAll('[data-tip]')].map(e => [e.id || e.className || e.textContent.slice(0, 20), e.dataset.kbT !== undefined ? e.dataset.kbT : e.dataset.tip]).filter(x => x[1]));
+    if (tips.length < 20) out.push('only ' + tips.length + ' tooltips found');
+    for (const [w, t] of tips) { const p = tipProblem(t); if (p) out.push(w + ': ' + p + ': ' + t.slice(0, 70).replace(/\n/g, ' / ')); }
+    await page.hover('#ts-leads-off'); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => { const t = document.querySelector('.tipbox'), b = t.querySelector('.tipname'); return [t.hidden, b && b.textContent, b && +getComputedStyle(b).fontWeight]; });
+    if (r[0] || r[1] !== 'Remove Leads:' || !(r[2] >= 700)) out.push('the name is not shown in bold: ' + JSON.stringify(r));
     return out;
   });
   await browser.close();

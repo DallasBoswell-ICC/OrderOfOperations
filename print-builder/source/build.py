@@ -59,7 +59,7 @@ def build() -> Path:
         icon = "data:image/svg+xml," + quote(" ".join((SRC / "icons-demo" / "pbd-favicon.svg").read_text(encoding="utf-8").split()), safe=" =:/'(),")
         js = js.replace("'oo-print-builder:", "'oo-print-builder-demo:")
         page = page.replace("<title>Print Builder</title>", "<title>Print Builder (Demo)</title>")
-        page = page.replace("<h1>Order of Operations: <span>Print Builder</span></h1>", '<h1>Order of Operations: <span>Print Builder</span> <em class="demo-badge" title="The demo build: new features are tried out here before they go into the full Print Builder">DEMO</em></h1>')
+        page = page.replace("<h1>Order of Operations: <span>Print Builder</span></h1>", '<h1>Order of Operations: <span>Print Builder</span> <em class="demo-badge" title="Demo:&#10;A trial build where new features are tested before they go into the full Print Builder.">DEMO</em></h1>')
         page = page.replace("icons/pb-", "icons/pbd-").replace('<meta name="theme-color" content="#1c1d1f">', '<meta name="theme-color" content="#9be03a">')
         css += "\n.demo-badge { font-style: normal; font-size: .7rem; font-weight: 800; letter-spacing: .08em; color: #1c1d1f; background: #9be03a; border-radius: 5px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }\n"
         if "oo-print-builder-demo:" not in js or "'oo-print-builder:" in js or "DEMO</em>" not in page:

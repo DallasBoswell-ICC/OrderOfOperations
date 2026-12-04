@@ -216,7 +216,8 @@ body.ribbon-min.ribbon-peek .rbody { display: flex; position: absolute; left: -1
 /* the pop-up descriptions: one box, floating above everything (never cut off by the ribbon or the panel), kept
    inside the window: below what it describes, or above it when there is no room below */
 .tipbox { position: fixed; z-index: 1000; max-width: min(300px, calc(100vw - 16px)); padding: 7px 10px; border-radius: 6px; background: #111214; color: #ececec; border: 1px solid #3a3b3f;
-  font-size: .8rem; font-weight: 400; line-height: 1.35; text-align: left; white-space: normal; overflow-wrap: break-word; box-shadow: 0 8px 22px rgba(0,0,0,.5); pointer-events: none; }
+  font-size: .8rem; font-weight: 400; line-height: 1.35; text-align: left; white-space: pre-line; overflow-wrap: break-word; box-shadow: 0 8px 22px rgba(0,0,0,.5); pointer-events: none; }
+.tipbox .tipname { font-weight: 700; color: #fff; }
 
 /* the operator station: a steel enclosure floating over the panel */
 .station { position: fixed; z-index: 50; min-width: 180px; max-width: calc(100vw - 8px); border-radius: 10px; background: linear-gradient(#d9dbdd, #b7babd); border: 1px solid #8f9396; color: #222;

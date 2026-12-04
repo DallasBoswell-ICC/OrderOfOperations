@@ -122,7 +122,7 @@ function setFullScreen(on) {
   document.body.classList.toggle('fs', on);
   const b = document.getElementById('fs-toggle');
   b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen');
-  b.dataset.tip = on ? 'Leave full screen (Esc)' : 'Full screen: the circuit fills the screen (Esc to leave)';
+  b.dataset.tip = on ? 'Exit Full Screen:\nReturn to the normal view. (Esc)' : 'Full Screen:\nExpand the circuit to fill the screen. (Esc to exit)';
   try {
     if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
     if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});

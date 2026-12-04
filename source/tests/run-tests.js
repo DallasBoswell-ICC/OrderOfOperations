@@ -23,6 +23,10 @@ const BUILD_S2 = String.raw`(opt) => { sel = null; loadPreset('blank'); VSYS = '
       parts.push(newPart('gnd', 300, 800)); if (opt.wired) { parts.push(newPart('gnd', 680, 560)); wires.push(Wr(600, 520, 680, 520)); }
       normalize(); }`;
 const { chromium } = require('playwright');
+// The O³ tooltip style (Dallas, 3 Dec 2026; the review in the "O³ Tooltip Review" sheet): "Name:" alone on the first line, then the
+// description on the next, starting with a capital and ending with a period (or a shortcut in brackets), in plain official wording.
+const TIP_WORDS = /\b(you|your|pick|picked|picks|untick|till|for now|worked|let go)\b/i;
+const tipProblem = t => !/^[^\n]+:\n[A-Z0-9({$VΩ]/.test(t) ? 'no "Name:" line with the description under it' : !/[.)]$/.test(t.trim()) ? 'does not end with a period' : TIP_WORDS.test(t) ? 'casual word: ' + t.match(TIP_WORDS)[0] : '';
 
 const PAGE = 'file://' + path.resolve(__dirname, '..', 'dist', ...(process.argv.includes('--demo') ? ['demo'] : []), 'Circuit_Builder.html');   // (--demo: the demo build)
 const results = [];
@@ -1356,6 +1360,22 @@ const DEF_CIRCUIT = `
     for (const sel of ['#out-btn', '#ct-btn', '#ribbon-toggle', '#redo', '#save-btn']) { const r = await tip(sel); if (r !== 'ok') out.push(sel + ': ' + r); }
     await page.click('#tab-run'); await page.waitForTimeout(100);
     for (const sel of ['#speed-slider', '#reset-btn']) { const r = await tip(sel); if (r !== 'ok') out.push(sel + ': ' + r); }
+    return out;
+  });
+
+  await check('Tooltips follow the O³ style (Dallas, 3 Dec 2026): the name on its own line, shown in bold, then the description, in plain official wording', async page => {
+    const out = [];
+    // every tooltip on the page as written (before the user's own keys are put in), and those made as things change
+    const tips = await page.evaluate(() => { const r = [...document.querySelectorAll('[data-tip]')].map(e => [e.id || e.dataset.part || e.className, e.dataset.kbT !== undefined ? e.dataset.kbT : e.dataset.tip]).filter(x => x[1]);
+      return r; });
+    if (tips.length < 150) out.push('only ' + tips.length + ' tooltips found');
+    for (const [w, t] of tips) { const p = tipProblem(t); if (p) out.push(w + ': ' + p + ': ' + t.slice(0, 70).replace(/\n/g, ' / ')); }
+    // drawn: the name in bold on its own line, the description under it, its own line breaks kept
+    await page.hover('#redo'); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => { const t = document.querySelector('.tipbox'), b = t.querySelector('.tipname');
+      return [t.hidden, b && b.textContent, b && +getComputedStyle(b).fontWeight, getComputedStyle(t).whiteSpace, t.textContent]; });
+    if (r[0] || r[1] !== 'Redo:' || !(r[2] >= 700)) out.push('the name is not shown in bold: ' + JSON.stringify(r.slice(0, 3)));
+    if (r[3] !== 'pre-line' || !/^Redo:\nRestore the last change undone\. \(/.test(r[4])) out.push('the lines are not kept: ' + r[3] + ' ' + JSON.stringify(r[4]));
     return out;
   });
 

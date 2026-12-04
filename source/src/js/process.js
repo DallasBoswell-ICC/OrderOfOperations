@@ -283,7 +283,7 @@ function buildPvDialog() {
       <td>${units.length ? `<select class="pvin" data-f="unit">${units.map(u => `<option>${u}</option>`).join('')}</select>` : '<input class="pvin w5" data-f="unit" maxlength="8" placeholder="unit">'}</td>
       <td><input class="pvin w5" data-f="min" inputmode="decimal"></td><td><input class="pvin w5" data-f="max" inputmode="decimal"></td><td><input class="pvin w5" data-f="start" inputmode="decimal"></td>
       <td><select class="pvin" data-pic aria-label="Its picture on the panel"><option value="">${parts.some(p => picShown(p) && p.pv === v.id) ? 'Under its output' : 'Not on the panel'}</option><option value="1">Placed on the panel</option></select></td>
-      <td><button type="button" class="pvdel" aria-label="Remove ${v.name.replace(/"/g, '')}" data-tip="Remove this value (switches it worked go back to being clicked by hand)">✕</button></td>`;
+      <td><button type="button" class="pvdel" aria-label="Remove ${v.name.replace(/"/g, '')}" data-tip="Remove:\nDelete this value; switches linked to it return to manual operation.">✕</button></td>`;
     for (const f of tr.querySelectorAll('[data-f]')) {
       f.value = v[f.dataset.f];
       f.addEventListener('change', () => {

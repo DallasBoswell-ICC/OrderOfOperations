@@ -30,16 +30,16 @@ function faultWhere(x, isW) {
    - a fuse shorted: it would still pass current and read 0 Ω like a good one, so nothing could ever find it */
 function faultWhy(x, isW, f) {
   if (!f) return '';
-  if (!isW) return (x.t === 'mtr') !== MTR_FAULTS.includes(f) ? '!' : f === 'short' && x.t === 'fu1' ? 'A shorted fuse works like a good one: there would be nothing to find' : '';   // ('!': not a fault this kind of part can have: not offered)
+  if (!isW) return (x.t === 'mtr') !== MTR_FAULTS.includes(f) ? '!' : f === 'short' && x.t === 'fu1' ? 'Not available:\nA shorted fuse behaves like a good fuse, so there would be nothing to find.' : '';   // ('!': not a fault this kind of part can have: not offered)
   if (f !== 'l2' && f !== 'gnd') return '';
   const was = FAULTS_ON; FAULTS_ON = false; let net; try { net = network(); } finally { FAULTS_ON = was; }
   const idx = new Map(net.nodes.map((n, i) => [n.k, i])), k = key(x.x1, x.y1), n = idx.get(k) ?? idx.get(k + '#' + x.id);
   if (n === undefined) return '';
   const fw = components(net, e => e.kind === 'w');
-  if (fw(n) === fw(net.L2)) return f === 'gnd' ? 'This wire is L2, which is grounded already' : 'This wire is already L2: shorting it to L2 would change nothing';
+  if (fw(n) === fw(net.L2)) return f === 'gnd' ? 'Not available:\nThis wire is L2, which is already grounded.' : 'Not available:\nThis wire is already L2, so a short to L2 would have no effect.';
   const fp = components(net, e => e.kind === 'w' || (e.part && e.part.t === 'pp'));
-  if (f === 'gnd') { const g = vsGnd(), h = g && net.PH[g]; const fg = components(net, e => e.kind === 'w' || (e.part && (e.part.t === 'pp' || e.part.t === 'fu1'))); return h != null && fg(n) === fg(h) ? `This wire is ${g === 'N' ? 'the neutral' : phName(g) + ', the grounded phase'}: it is grounded already` : ''; }   // (a ground fault: anywhere but what is grounded already)
-  if (Object.values(net.PH).some(h => fp(h) === fp(n))) return 'This wire is in the three-phase power circuit, apart from the control circuit\u2019s L2';
+  if (f === 'gnd') { const g = vsGnd(), h = g && net.PH[g]; const fg = components(net, e => e.kind === 'w' || (e.part && (e.part.t === 'pp' || e.part.t === 'fu1'))); return h != null && fg(n) === fg(h) ? `Not available:\nThis wire is ${g === 'N' ? 'the neutral' : phName(g) + ', the grounded phase'}, which is already grounded.` : ''; }   // (a ground fault: anywhere but what is grounded already)
+  if (Object.values(net.PH).some(h => fp(h) === fp(n))) return 'Not available:\nThis wire is in the three-phase power circuit, separate from the control circuit\u2019s L2.';
   return '';
 }
 const faultsFor = (x, isW) => Object.keys(isW ? WIRE_FAULTS : PART_FAULTS).filter(f => !faultWhy(x, isW, f));
@@ -71,7 +71,7 @@ function showFaults() {
   document.getElementById('fz-badges').setAttribute('aria-pressed', String(FAULT_BADGES));
   const wo = document.getElementById('fz-wo'); if (document.activeElement !== wo) wo.value = WORK_ORDER;
   const n = L.length; document.getElementById('rt-faults').textContent = SCEN_N > 1 ? `Faults (${SCEN_N} Scenarios)` : n ? `Faults (${n})` : 'Faults';
-  document.getElementById('fz-scen').innerHTML = [...Array(SCEN_N).keys()].map(i => `<button type="button" data-sc="${i}" aria-pressed="${i === SCEN}" data-tip="Scenario ${i + 1}: show its faults and work order">${i + 1}</button>`).join('');
+  document.getElementById('fz-scen').innerHTML = [...Array(SCEN_N).keys()].map(i => `<button type="button" data-sc="${i}" aria-pressed="${i === SCEN}" data-tip="Scenario ${i + 1}:\nShow this scenario's faults and work order.">${i + 1}</button>`).join('');
   document.getElementById('fz-scen-del').disabled = SCEN_N < 2;
   document.getElementById('fz-off-r').checked = FF_OFFER.r; document.getElementById('fz-off-n').checked = FF_OFFER.n;
   for (const id of ['fz-off-r', 'fz-off-n']) document.getElementById(id).disabled = SCEN_N < 2;

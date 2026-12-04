@@ -203,7 +203,8 @@ h1 { margin: 0; font-size: 1.25rem; font-weight: 700; white-space: nowrap; } h1 
 @media print { .pv, .ftip, .drop { display: none !important; } }
 
 /* ---------- floating tooltips (as in Circuit Builder) ---------- */
-.ftip { position: fixed; z-index: 60; max-width: 340px; background: #0e0f10; color: #f1f3f5; padding: 6px 10px; border-radius: 7px; border: 1px solid #3a3e44; box-shadow: 0 6px 18px rgba(0,0,0,.5); line-height: 1.35; pointer-events: none; animation: ftip .12s ease-out; }
+.ftip { position: fixed; z-index: 60; max-width: 340px; background: #0e0f10; color: #f1f3f5; padding: 6px 10px; border-radius: 7px; border: 1px solid #3a3e44; box-shadow: 0 6px 18px rgba(0,0,0,.5); line-height: 1.35; white-space: pre-line; pointer-events: none; animation: ftip .12s ease-out; }
+.ftip .tipname { font-weight: 700; color: #fff; }
 @keyframes ftip { from { opacity: 0; transform: translateY(-3px); } } .ftip.up { animation-name: ftipu; } @keyframes ftipu { from { opacity: 0; transform: translateY(3px); } }
 
 /* ---------- the ribbon folded, and full screen ---------- */

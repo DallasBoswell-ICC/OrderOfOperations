@@ -302,9 +302,9 @@ function showFileLabel() {
   const dirty = savedJSON !== null && isDirty();
   lab.hidden = !fileHandle;
   lab.textContent = fileHandle ? (dirty ? '● ' : '') + fileHandle.name : '';
-  lab.title = fileHandle ? (dirty ? 'Changes not saved yet: press Save (Ctrl+S) to write them into ' : 'All changes saved in ') + fileHandle.name : '';
+  lab.dataset.tip = fileHandle ? (dirty ? 'Unsaved Changes:\nClick Save (Ctrl+S) to write them to ' : 'Saved:\nAll changes are saved to ') + fileHandle.name + '.' : '';
   lab.classList.toggle('dirty', dirty);
-  document.getElementById('save-btn').dataset.tip = fileHandle ? `Save into ${fileHandle.name} (Ctrl+S)` : 'Save this circuit as a file, or copy a short code you can paste anywhere (Ctrl+S)';
+  document.getElementById('save-btn').dataset.tip = fileHandle ? `Save:\nSave to ${fileHandle.name}. (Ctrl+S)` : 'Save:\nSave this circuit as a file, or copy a circuit code to paste elsewhere. (Ctrl+S)';
 }
 let toastTimer = 0;
 function toast(text) {

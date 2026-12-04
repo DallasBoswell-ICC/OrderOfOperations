@@ -122,7 +122,7 @@ def build() -> Path:
         js = js.replace("'oo-circuit-builder:", "'oo-circuit-builder-demo:").replace("'oo-troubleshooter:", "'oo-troubleshooter-demo:")
         name = "Fault Finder" if TS else "Circuit Builder"
         page = page.replace(f"<title>{name}</title>", f"<title>{name} (Demo)</title>")
-        page = page.replace(f"<h1>Order of Operations: <span>{name}</span></h1>", f'<h1>Order of Operations: <span>{name}</span> <em class="demo-badge" title="The demo build: new features are tried out here before they go into the full {name}">DEMO</em></h1>')
+        page = page.replace(f"<h1>Order of Operations: <span>{name}</span></h1>", f'<h1>Order of Operations: <span>{name}</span> <em class="demo-badge" data-tip="Demo:&#10;A trial build where new features are tested before they go into the full {name}.">DEMO</em></h1>')
         css += "\n.demo-badge { font-style: normal; font-size: .7rem; font-weight: 800; letter-spacing: .08em; color: #1c1d1f; background: #9be03a; border-radius: 5px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }\n"
         if ("oo-troubleshooter-demo:" if TS else "oo-circuit-builder-demo:") not in js or "DEMO</em>" not in page:
             raise SystemExit("The demo build could not mark itself (has the title or a storage key changed?)")

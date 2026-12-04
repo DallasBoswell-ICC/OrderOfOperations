@@ -2,6 +2,10 @@
 const { chromium } = require('playwright');
 const PAGE = 'file://' + require('path').resolve(__dirname, process.argv.includes('--demo') ? '../dist/demo/Print_Builder.html' : '../dist/Print_Builder.html');   // (--demo: the demo build)
 let passed = 0, failed = 0;
+// The O³ tooltip style (Dallas, 3 Dec 2026; the review in the "O³ Tooltip Review" sheet): "Name:" alone on the first line, then the
+// description on the next, starting with a capital and ending with a period (or a shortcut in brackets), in plain official wording.
+const TIP_WORDS = /\b(you|your|pick|picked|picks|untick|till|for now|worked|let go)\b/i;
+const tipProblem = t => !/^[^\n]+:\n[A-Z0-9({$VΩ]/.test(t) ? 'no "Name:" line with the description under it' : !/[.)]$/.test(t.trim()) ? 'does not end with a period' : TIP_WORDS.test(t) ? 'casual word: ' + t.match(TIP_WORDS)[0] : '';
 (async () => {
   const b = await chromium.launch();
   async function check(name, fn) {
@@ -383,7 +387,7 @@ let passed = 0, failed = 0;
     await p.click('#fold-btn'); await p.click('#fs-btn'); const fs = await p.evaluate(() => [getComputedStyle(document.querySelector('.top')).display, document.querySelector('.ribwrap').classList.contains('folded')]);
     await p.click('#fs-btn'); const nfs = await p.evaluate(() => [getComputedStyle(document.querySelector('.top')).display, document.querySelector('.ribwrap').classList.contains('folded')]);
     const r = [...tip, f1, ...f2, peek, back, ...fs, ...nfs].join('|');
-    return r === 'true|Undo (Ctrl+Z)|true|none|none|true|flex|none|none|true|flex|false' ? [] : ['tip shown | text | title gone | folded | after reload | peek | click away | full screen | after: ' + r];
+    return r === 'true|Undo:\nReverse the last change. (Ctrl+Z)|true|none|none|true|flex|none|none|true|flex|false' ? [] : ['tip shown | text | title gone | folded | after reload | peek | click away | full screen | after: ' + r];
   });
 
   await check('A print file dropped on the window opens; anything else is turned away', async p => {
@@ -739,7 +743,7 @@ let passed = 0, failed = 0;
     await p.evaluate(() => localStorage.setItem(KB.store, JSON.stringify({ select: ['s'] }))); await p.reload(); await p.waitForTimeout(300);
     await p.mouse.move(800, 500); await p.keyboard.press('w'); await p.keyboard.press('e');
     if (await p.evaluate(() => tool) !== 'select' || await p.evaluate(() => KB_NOW.select[0]) !== 'e') out.push('the stored change was used');
-    if (!(await p.evaluate(() => document.querySelector('[data-tool="select"]').title.startsWith('Select (E)')))) out.push('tip');
+    if (!(await p.evaluate(() => (t => t.startsWith('Select:\n') && t.endsWith('(E)'))(document.querySelector('[data-tool="select"]').title)))) out.push('tip');
     await p.keyboard.press('F1');
     if (await p.evaluate(() => !!document.querySelector('#keys-dlg .kmode').offsetParent || !!$('kb-reset').offsetParent || !!document.querySelector('#kb-lists .kchip'))) out.push('Change Keys or Default Settings showing');
     return out;
@@ -967,6 +971,19 @@ let passed = 0, failed = 0;
     return out;
   });
 
+  await check('Tooltips follow the O³ style (Dallas, 3 Dec 2026): the name on its own line, shown in bold, then the description', async p => {
+    const out = [];
+    // (the parts list shows each part's name alone, and the license link its title: not descriptions)
+    const tips = await p.evaluate(() => [...document.querySelectorAll('[title], [data-tip]')].filter(e => !e.closest('a[href]') && !(e.closest('#palette') && e.id !== 'pal-hide') && !e.closest('.pr-page'))
+      .map(e => [e.id || e.className, e.dataset.kbT !== undefined ? e.dataset.kbT : e.getAttribute('title') || e.dataset.tip || '']).filter(x => x[1]));
+    if (tips.length < 35) out.push('only ' + tips.length + ' tooltips found');
+    for (const [w, t] of tips) { const q = tipProblem(t); if (q) out.push(w + ': ' + q + ': ' + t.slice(0, 70).replace(/\n/g, ' / ')); }
+    await p.hover('#undo-btn'); await p.waitForTimeout(600);
+    const r = await p.evaluate(() => { const t = document.getElementById('ftip'), b = t.querySelector('.tipname'); return [t.hidden, b && b.textContent, b && +getComputedStyle(b).fontWeight, getComputedStyle(t).whiteSpace, t.textContent]; });
+    if (r[0] || r[1] !== 'Undo:' || !(r[2] >= 700)) out.push('the name is not shown in bold: ' + JSON.stringify(r.slice(0, 3)));
+    if (r[3] !== 'pre-line' || !/^Undo:\nReverse the last change\./.test(r[4])) out.push('the lines are not kept: ' + JSON.stringify(r.slice(3)));
+    return out;
+  });
   await b.close();
   console.log(`\n${passed} of ${passed + failed} checks passed.`);
   process.exit(failed ? 1 : 0);

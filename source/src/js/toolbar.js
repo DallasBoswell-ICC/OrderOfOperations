@@ -82,14 +82,14 @@ function foldRibbon(min) {
   document.body.classList.toggle('ribbon-min', min); document.body.classList.remove('ribbon-peek');
   const b = document.getElementById('ribbon-toggle');
   b.setAttribute('aria-expanded', String(!min)); b.setAttribute('aria-label', min ? 'Pin the ribbon open' : 'Collapse the ribbon');
-  b.dataset.tip = min ? 'Keep the ribbon open' : 'Fold the ribbon away for more room (the tabs stay)';
+  b.dataset.tip = min ? 'Pin Ribbon:\nKeep the ribbon open.' : 'Collapse Ribbon:\nCollapse the ribbon. The tabs remain visible.';
   b.classList.toggle('down', min);
   try { localStorage.setItem(RIBBON_KEY, min ? '1' : ''); } catch (_) {}
   if (fit(editing)) { if (editing) fitView(); }
   draw();
 }
 document.getElementById('ribbon-toggle').addEventListener('click', () => foldRibbon(!document.body.classList.contains('ribbon-min')));
-try { if (localStorage.getItem(RIBBON_KEY) === '1') { document.body.classList.add('ribbon-min'); const b = document.getElementById('ribbon-toggle'); b.setAttribute('aria-expanded', 'false'); b.classList.add('down'); b.dataset.tip = 'Keep the ribbon open'; b.setAttribute('aria-label', 'Pin the ribbon open'); } } catch (_) {}
+try { if (localStorage.getItem(RIBBON_KEY) === '1') { document.body.classList.add('ribbon-min'); const b = document.getElementById('ribbon-toggle'); b.setAttribute('aria-expanded', 'false'); b.classList.add('down'); b.dataset.tip = 'Pin Ribbon:\nKeep the ribbon open.'; b.setAttribute('aria-label', 'Pin the ribbon open'); } } catch (_) {}
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#ribbon, .tp-menu')) closeMenus(); }, true);   // (Bars, Boxes and the source colour in the Power menu keep it open)
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus(); });
 /* ---------------- pop-up descriptions ----------------
@@ -97,8 +97,15 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus()
    below it, or above it when there is no room below, always inside the window, above the ribbon and the panel. */
 const tipBox = document.createElement('div'); tipBox.className = 'tipbox'; tipBox.setAttribute('role', 'tooltip'); tipBox.hidden = true; document.body.append(tipBox);
 let tipFor = null, tipTimer = 0;
+/* A tooltip reads "Name:" on its first line, then the description (O³ tooltip style, 3 Dec 2026): the name is drawn in bold,
+   and the line breaks in the description are kept. A tooltip without that first line is shown as it is. */
+function fillTip(box, t) {
+  box.textContent = ''; const m = /^([^\n]*:)\n([\s\S]*)$/.exec(t || '');
+  if (!m) { box.textContent = t || ''; return; }
+  const b = document.createElement('b'); b.className = 'tipname'; b.textContent = m[1]; box.append(b, document.createTextNode('\n' + m[2]));
+}
 function showTip(el) {
-  tipFor = el; tipBox.textContent = el.dataset.tip; tipBox.hidden = false;
+  tipFor = el; fillTip(tipBox, el.dataset.tip); tipBox.hidden = false;
   const r = el.getBoundingClientRect(), b = tipBox.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, gap = 8;
   let x = Math.min(Math.max(8, r.left), vw - b.width - 8), y = r.bottom + gap;
   if (y + b.height > vh - 8) y = Math.max(8, r.top - gap - b.height);

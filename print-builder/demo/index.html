@@ -225,7 +225,8 @@ h1 { margin: 0; font-size: 1.25rem; font-weight: 700; white-space: nowrap; } h1 
 @media print { .pv, .ftip, .drop { display: none !important; } }
 
 /* ---------- floating tooltips (as in Circuit Builder) ---------- */
-.ftip { position: fixed; z-index: 60; max-width: 340px; background: #0e0f10; color: #f1f3f5; padding: 6px 10px; border-radius: 7px; border: 1px solid #3a3e44; box-shadow: 0 6px 18px rgba(0,0,0,.5); line-height: 1.35; pointer-events: none; animation: ftip .12s ease-out; }
+.ftip { position: fixed; z-index: 60; max-width: 340px; background: #0e0f10; color: #f1f3f5; padding: 6px 10px; border-radius: 7px; border: 1px solid #3a3e44; box-shadow: 0 6px 18px rgba(0,0,0,.5); line-height: 1.35; white-space: pre-line; pointer-events: none; animation: ftip .12s ease-out; }
+.ftip .tipname { font-weight: 700; color: #fff; }
 @keyframes ftip { from { opacity: 0; transform: translateY(-3px); } } .ftip.up { animation-name: ftipu; } @keyframes ftipu { from { opacity: 0; transform: translateY(3px); } }
 
 /* ---------- the ribbon folded, and full screen ---------- */
@@ -380,7 +381,7 @@ h1 { margin: 0; font-size: 1.25rem; font-weight: 700; white-space: nowrap; } h1 
   <header class="top">
     <!-- the O³ mark (the same as the tab icon, with a rim so it shows on the dark bar) -->
     <svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#1F2328"/><ellipse cx="208.5" cy="256.0" rx="130.0" ry="150.0" fill="none" stroke="#4A9BFF" stroke-width="67.5"/><path fill="#4A9BFF" d="M415.542236328125 217.8310546875C448.958984375 217.8310546875 472.304931640625 200.893798828125 472.304931640625 176.8154296875C472.304931640625 160.15283203125 461.318603515625 148.342529296875 439.345947265625 145.87060546875V144.955078125C455.55078125 143.1240234375 467.361083984375 132.68701171875 467.361083984375 117.4892578125C467.361083984375 94.509521484375 446.120849609375 77.75537109375 415.908447265625 77.75537109375C384.963623046875 77.75537109375 362.807861328125 95.425048828125 362.807861328125 120.4189453125H398.330322265625C398.330322265625 112.087646484375 405.654541015625 106.31982421875 415.908447265625 106.31982421875C425.1552734375 106.31982421875 431.655517578125 111.904541015625 431.655517578125 119.86962890625C431.655517578125 128.109375 423.965087890625 133.96875 412.978759765625 133.96875H399.062744140625V159.603515625H412.978759765625C424.97216796875 159.603515625 433.120361328125 165.371337890625 433.120361328125 173.70263671875C433.120361328125 182.12548828125 426.162353515625 187.98486328125 415.908447265625 187.98486328125C405.19677734375 187.98486328125 397.414794921875 182.400146484375 397.414794921875 174.43505859375H360.244384765625C360.244384765625 199.88671875 383.315673828125 217.8310546875 415.542236328125 217.8310546875Z"/><rect x="8" y="8" width="496" height="496" rx="90" fill="none" stroke="#4A4F57" stroke-width="16"/></svg>
-    <h1>Order of Operations: <span>Print Builder</span> <em class="demo-badge" title="The demo build: new features are tried out here before they go into the full Print Builder">DEMO</em></h1>
+    <h1>Order of Operations: <span>Print Builder</span> <em class="demo-badge" title="Demo:&#10;A trial build where new features are tested before they go into the full Print Builder.">DEMO</em></h1>
     <span class="file-label" id="file-label" hidden></span>
     <div class="tb-btns">
       <div class="menuwrap"><button class="btn" id="new-btn" aria-haspopup="menu">New ▾</button>
@@ -389,16 +390,16 @@ h1 { margin: 0; font-size: 1.25rem; font-weight: 700; white-space: nowrap; } h1 
           <button data-new="starter">Example: Motor Starter</button>
                   </div></div>
       <button class="btn" id="open-btn">Open</button>
-      <div class="menuwrap split"><button class="btn" id="save-btn">Save</button><button class="btn more" id="save-more" title="More ways to save" aria-haspopup="menu">▾</button>
-        <div class="dmenu" id="save-menu" hidden><button id="saveas-btn">Save As a New File… <span class="k">Ctrl+Shift+S</span></button><button id="open-cb-btn" title="Opens Circuit Builder in a new tab with this print built as a circuit you can run">Open in Circuit Builder</button></div></div>
+      <div class="menuwrap split"><button class="btn" id="save-btn">Save</button><button class="btn more" id="save-more" title="Save Options:&#10;Save as a new file, or open the print in Circuit Builder." aria-haspopup="menu">▾</button>
+        <div class="dmenu" id="save-menu" hidden><button id="saveas-btn">Save As a New File… <span class="k">Ctrl+Shift+S</span></button><button id="open-cb-btn" title="Open in Circuit Builder:&#10;Open this print in a new tab as a working circuit.">Open in Circuit Builder</button></div></div>
       <button class="btn" id="print-btn">Print</button>
-      <button class="btn xbtn" id="export-btn" aria-label="Export" title="Export: open this print in another O³ program, in a new tab"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M8 4H4.5A1.5 1.5 0 0 0 3 5.5v10A1.5 1.5 0 0 0 4.5 17h10a1.5 1.5 0 0 0 1.5-1.5V12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M11 3h6v6M17 3l-7.5 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="xlbl">Export</span></button>
-      <label class="uisz" title="How big the buttons, menus and writing are (the sheet has its own zoom)">Size
+      <button class="btn xbtn" id="export-btn" aria-label="Export" title="Export:&#10;Open this print in another O³ program, in a new tab."><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M8 4H4.5A1.5 1.5 0 0 0 3 5.5v10A1.5 1.5 0 0 0 4.5 17h10a1.5 1.5 0 0 0 1.5-1.5V12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M11 3h6v6M17 3l-7.5 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="xlbl">Export</span></button>
+      <label class="uisz" title="Size:&#10;The size of buttons, menus and text. The sheet has its own zoom.">Size
         <select id="ui-size"><option value="1">Small</option><option value="1.15" selected>Medium</option><option value="1.3">Large</option><option value="1.5">Extra Large</option></select></label>
-      <button class="btn icon" id="undo-btn" title="Undo (Ctrl+Z)">↶</button>
-      <button class="btn icon" id="redo-btn" title="Redo (Ctrl+Shift+Z or Ctrl+Y)">↷</button>
-      <button class="btn icon infobtn" id="keys-btn" title="Keyboard Shortcuts (F1)" aria-label="Keyboard shortcuts"><svg viewBox="0 0 24 24" width="18" height="18"><rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6 9.5h1M9.5 9.5h1M13 9.5h1M16.5 9.5h1.5M6 12.5h1M9.5 12.5h1M13 12.5h1M16.5 12.5h1.5M8 15h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
-      <button class="btn icon infobtn" id="about-btn" title="About Print Builder: who made it, and the license it is shared under" aria-label="About this program">i</button>
+      <button class="btn icon" id="undo-btn" title="Undo:&#10;Reverse the last change. (Ctrl+Z)">↶</button>
+      <button class="btn icon" id="redo-btn" title="Redo:&#10;Restore the last change undone. (Ctrl+Shift+Z or Ctrl+Y)">↷</button>
+      <button class="btn icon infobtn" id="keys-btn" title="Keyboard Shortcuts:&#10;Show every shortcut on a map of the keyboard. (F1)" aria-label="Keyboard shortcuts"><svg viewBox="0 0 24 24" width="18" height="18"><rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6 9.5h1M9.5 9.5h1M13 9.5h1M16.5 9.5h1.5M6 12.5h1M9.5 12.5h1M13 12.5h1M16.5 12.5h1.5M8 15h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+      <button class="btn icon infobtn" id="about-btn" title="About:&#10;Version, author and license information for Print Builder." aria-label="About this program">i</button>
     </div>
   </header>
   <div class="ribwrap">
@@ -406,33 +407,33 @@ h1 { margin: 0; font-size: 1.25rem; font-weight: 700; white-space: nowrap; } h1 
     <button class="rtab" id="rt-home" role="tab" aria-pressed="true">Home</button>
     <button class="rtab gold" id="rt-part" role="tab" aria-pressed="false" hidden>Part</button>
     <button class="rtab" id="rt-check" role="tab" aria-pressed="false">Check Print<span class="badge" id="tab-badge" hidden></span></button>
-    <span class="rt-end"><button class="rt-ic" id="fs-btn" title="Full screen: the sheet gets the whole screen (Esc or this button again to come back)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="rt-ic" id="fold-btn" title="Fold the ribbon up out of the way (the tabs stay: click one to open it for a moment)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
+    <span class="rt-end"><button class="rt-ic" id="fs-btn" title="Full Screen:&#10;Expand the sheet to fill the screen. (Esc to exit)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="rt-ic" id="fold-btn" title="Collapse Ribbon:&#10;Collapse the ribbon. The tabs remain visible; click a tab to open it temporarily." aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>
   </div>
   <nav class="ribbon" id="ribbon">
     <div class="grp"><div class="row">
       <div class="stk">
-        <button class="rb sm" id="paste-btn" title="Paste a copy where the pointer is, with numbers of its own (Ctrl+V)"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Paste</span></button>
-        <button class="rb sm" id="copy-btn" title="Copy the picked symbols and the wires between them (Ctrl+C)"><svg viewBox="0 0 24 24"><path d="M8 8h11v12H8zM5 16V4h11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Copy</span></button>
+        <button class="rb sm" id="paste-btn" title="Paste:&#10;Place a copy at the pointer, with new numbers. (Ctrl+V)"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Paste</span></button>
+        <button class="rb sm" id="copy-btn" title="Copy:&#10;Copy the selected symbols and the wires between them. (Ctrl+C)"><svg viewBox="0 0 24 24"><path d="M8 8h11v12H8zM5 16V4h11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Copy</span></button>
       </div><div class="stk">
-        <button class="rb sm" id="cut-btn" title="Cut the picked symbols and wires (Ctrl+X)"><svg viewBox="0 0 24 24"><path d="M6 7a2.5 2.5 0 1 0 0 .01M6 17a2.5 2.5 0 1 0 0 .01M8 8.5l11 9M8 15.5l11-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Cut</span></button>
-        <button class="rb sm danger" id="del-btn" data-kb title="Delete what is picked ({del} or Delete)"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Delete</span></button>
+        <button class="rb sm" id="cut-btn" title="Cut:&#10;Remove the selected symbols and wires and copy them. (Ctrl+X)"><svg viewBox="0 0 24 24"><path d="M6 7a2.5 2.5 0 1 0 0 .01M6 17a2.5 2.5 0 1 0 0 .01M8 8.5l11 9M8 15.5l11-9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Cut</span></button>
+        <button class="rb sm danger" id="del-btn" data-kb title="Delete:&#10;Remove the selection. ({del} or Delete)"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Delete</span></button>
       </div><div class="stk">
-        <button class="rb sm danger" id="clear-btn" title="Clear this sheet: everything on it but the rails taken away (Ctrl+Z brings it back)"><svg viewBox="0 0 24 24"><path d="M15 4l5 5-9 9H6l-2-2 11-12zM9 9l6 6M4 20h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clear</span></button>
+        <button class="rb sm danger" id="clear-btn" title="Clear:&#10;Remove everything on this sheet except the rails. (Ctrl+Z to undo)"><svg viewBox="0 0 24 24"><path d="M15 4l5 5-9 9H6l-2-2 11-12zM9 9l6 6M4 20h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clear</span></button>
       </div><div class="stk">
-        <div class="menuwrap split org-split"><button class="rb sm" id="org-btn" data-kb title="Organize ({organize}): pick a rung, then spread its parts out (▾ picks how)"><svg viewBox="0 0 24 24"><path d="M2 12h20M5 9v6M12 9v6M19 9v6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Organize</span></button><button class="rb sm org-more" data-menu="org" title="How Organize sets the parts out">▾</button><div class="dmenu orient-menu org-menu" id="org-menu" hidden>
+        <div class="menuwrap split org-split"><button class="rb sm" id="org-btn" data-kb title="Organize:&#10;Select a rung, then click to space its parts evenly. Use ▾ to choose the style. ({organize})"><svg viewBox="0 0 24 24"><path d="M2 12h20M5 9v6M12 9v6M19 9v6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Organize</span></button><button class="rb sm org-more" data-menu="org" title="Organize Style:&#10;How Organize arranges the parts.">▾</button><div class="dmenu orient-menu org-menu" id="org-menu" hidden>
           <button data-org="even" role="menuitemradio"><span class="ck">✓</span><span><b>Spread Evenly</b><small>Each rung's parts spaced evenly on their own</small></span></button>
           <button data-org="loads" role="menuitemradio"><span class="ck">✓</span><span><b>Loads to the Right</b><small>Coils, lights, solenoids in one column by L2</small></span></button>
           <button data-org="columns" role="menuitemradio"><span class="ck">✓</span><span><b>Columns</b><small>Every part on columns shared by the picked rungs</small></span></button>
           <button data-org="packed" role="menuitemradio"><span class="ck">✓</span><span><b>Packed Left</b><small>Parts close together from L1, loads by L2</small></span></button>
         </div></div>
-        <button class="rb sm" id="lineup-btn" data-kb title="Line Up ({lineup}): pick parts on different rungs; the others move into a column under the first one picked"><svg viewBox="0 0 24 24"><path d="M12 2v20M7 5h10v4H7zM7 15h10v4H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Line Up</span></button>
+        <button class="rb sm" id="lineup-btn" data-kb title="Line Up:&#10;Select parts on different rungs; they align in a column under the first part selected. ({lineup})"><svg viewBox="0 0 24 24"><path d="M12 2v20M7 5h10v4H7zM7 15h10v4H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Line Up</span></button>
       </div>
     </div><div class="gl">Edit</div></div>
     <div class="grp"><div class="row" id="tools">
-      <button class="rb" data-tool="select" data-kb title="Select ({select}): click a symbol or wire to change it; drag a symbol to move it; drag from a terminal to draw a wire; drag a wire number to move it"><svg viewBox="0 0 24 24"><path d="M6 3l12 9-5 1 3 6-2 1-3-6-4 4z" fill="currentColor"/></svg><span>Select</span></button>
-      <button class="rb" data-tool="wire" data-kb title="Wire ({wire}): press anywhere and drag. The wire bends once, at a right angle. (In Select you can also drag from a terminal.)"><svg viewBox="0 0 24 24"><path d="M4 18h6V6h10" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span>Wire</span></button>
-      <button class="rb" data-tool="rung" data-kb title="Add a rung ({rung}): click between the rails"><svg viewBox="0 0 24 24"><path d="M4 3v18M20 3v18M4 9h16M4 15h16" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Rung</span></button>
-      <button class="rb" data-tool="note" data-kb title="Add a note ({note})"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14" stroke="currentColor" stroke-width="2.4" fill="none"/></svg><span>Note</span></button>
+      <button class="rb" data-tool="select" data-kb title="Select:&#10;Click a symbol or wire to edit it; drag a symbol or wire number to move it, or drag from a terminal to draw a wire. ({select})"><svg viewBox="0 0 24 24"><path d="M6 3l12 9-5 1 3 6-2 1-3-6-4 4z" fill="currentColor"/></svg><span>Select</span></button>
+      <button class="rb" data-tool="wire" data-kb title="Wire:&#10;Click and drag to draw a wire with one right-angle bend. In Select, dragging from a terminal also draws a wire. ({wire})"><svg viewBox="0 0 24 24"><path d="M4 18h6V6h10" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span>Wire</span></button>
+      <button class="rb" data-tool="rung" data-kb title="Rung:&#10;Click between the rails to add a rung. ({rung})"><svg viewBox="0 0 24 24"><path d="M4 3v18M20 3v18M4 9h16M4 15h16" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Rung</span></button>
+      <button class="rb" data-tool="note" data-kb title="Note:&#10;Click to place a note. ({note})"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14" stroke="currentColor" stroke-width="2.4" fill="none"/></svg><span>Note</span></button>
     </div><div class="gl">Tools</div></div>
     <div class="grp"><div class="row" id="sym-menus"></div><div class="gl">Parts</div></div>
     <div class="grp"><div class="row col">
@@ -441,12 +442,12 @@ h1 { margin: 0; font-size: 1.25rem; font-weight: 700; white-space: nowrap; } h1 
       <label class="chk"><input type="checkbox" id="show-xr" checked><span class="tog"></span>Cross-References</label>
     </div><div class="gl">Numbering (Automatic)</div></div>
     <div class="grp"><div class="row">
-      <button class="rb" id="tb-btn" title="Change what the title block shows"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 13h18M10 13v6M15 13v6" stroke="currentColor" stroke-width="1.6"/></svg><span>Title Block</span></button>
-      <div class="menuwrap"><button class="rb" id="orient-btn" data-menu="orient" title="Which way round this sheet goes: portrait or landscape"><svg viewBox="0 0 24 24"><rect id="orient-ic" x="6" y="3" width="12" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Orientation ▾</span></button><div class="dmenu orient-menu" id="orient-menu" hidden>
+      <button class="rb" id="tb-btn" title="Title Block:&#10;Edit the title block fields."><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 13h18M10 13v6M15 13v6" stroke="currentColor" stroke-width="1.6"/></svg><span>Title Block</span></button>
+      <div class="menuwrap"><button class="rb" id="orient-btn" data-menu="orient" title="Orientation:&#10;Portrait or landscape for this sheet."><svg viewBox="0 0 24 24"><rect id="orient-ic" x="6" y="3" width="12" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Orientation ▾</span></button><div class="dmenu orient-menu" id="orient-menu" hidden>
         <button data-land="0" role="menuitemradio" aria-checked="true"><span class="ck">✓</span><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Portrait</button>
         <button data-land="1" role="menuitemradio" aria-checked="false"><span class="ck">✓</span><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Landscape</button>
       </div></div>
-      <div class="menuwrap"><button class="rb" id="paper-btn" data-menu="paper" title="The paper this sheet prints on"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M15 3v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Paper Size ▾</span></button><div class="dmenu orient-menu paper-menu" id="paper-menu" hidden>
+      <div class="menuwrap"><button class="rb" id="paper-btn" data-menu="paper" title="Paper Size:&#10;The paper this sheet prints on."><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M15 3v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Paper Size ▾</span></button><div class="dmenu orient-menu paper-menu" id="paper-menu" hidden>
         <button data-paper="letter" role="menuitemradio"><span class="ck">✓</span>Letter<span class="dim">8.5 × 11 in</span></button>
         <button data-paper="legal" role="menuitemradio"><span class="ck">✓</span>Legal<span class="dim">8.5 × 14 in</span></button>
         <button data-paper="tabloid" role="menuitemradio"><span class="ck">✓</span>Tabloid<span class="dim">11 × 17 in</span></button>
@@ -456,10 +457,10 @@ h1 { margin: 0; font-size: 1.25rem; font-weight: 700; white-space: nowrap; } h1 
         <div class="msep"></div>
         <button data-paper="custom" role="menuitemradio"><span class="ck">✓</span>Custom Size…<span class="dim" id="paper-cust"></span></button>
       </div></div>
-      <button class="rb" id="addsheet-btn" title="Add a sheet"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2"/></svg><span>Add Sheet</span></button>
+      <button class="rb" id="addsheet-btn" title="Add Sheet:&#10;Add a new sheet."><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2"/></svg><span>Add Sheet</span></button>
     </div><div class="gl">Sheet</div></div>
     <div class="grp last"><div class="row">
-      <button class="rb chkbtn" id="check-btn" data-kb title="Check the print ({check}): what needs fixing, ringed on the sheet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span>Check Print<b class="badge" id="check-badge" hidden>0</b></span></button>
+      <button class="rb chkbtn" id="check-btn" data-kb title="Check Print:&#10;Circle every item on the sheet that needs correction. ({check})"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span>Check Print<b class="badge" id="check-badge" hidden>0</b></span></button>
     </div><div class="gl">Check</div></div>
   </nav>
   <div class="ribbon part" id="rp-part" hidden><div id="props"></div></div>
@@ -473,14 +474,14 @@ h1 { margin: 0; font-size: 1.25rem; font-weight: 700; white-space: nowrap; } h1 
   </div>
   <main class="mid">
     <aside class="pal" id="palette" aria-label="Symbols"></aside>
-    <div class="pal-grip" id="pal-grip" title="Drag to make the parts list wider or narrower · double-click to put it back"><button id="pal-show" title="Show the parts list" hidden>»</button></div>
+    <div class="pal-grip" id="pal-grip" title="Parts List:&#10;Drag to resize the parts list; double-click to restore its width."><button id="pal-show" title="Show Parts List:&#10;Show the parts list." hidden>»</button></div>
     <section class="desk" id="desk">
       <div class="zoomer" id="zoomer"><div class="sizer" id="sizer"><div class="pagehost" id="pagehost"></div></div></div>
       <div class="tip" id="tip" hidden></div>
-      <div class="zoombar"><button id="z-out" title="Zoom out (Ctrl+−, or Ctrl + wheel)">−</button><span id="z-lvl">100%</span><button id="z-in" title="Zoom in (Ctrl+=, or Ctrl + wheel)">+</button><button id="z-fit" data-kb title="Fit the sheet ({fit} or Ctrl+0)">Fit</button></div>
+      <div class="zoombar"><button id="z-out" title="Zoom Out:&#10;Zoom out from the sheet. (Ctrl+− or Ctrl+Mouse Wheel)">−</button><span id="z-lvl">100%</span><button id="z-in" title="Zoom In:&#10;Zoom in on the sheet. (Ctrl+= or Ctrl+Mouse Wheel)">+</button><button id="z-fit" data-kb title="Fit:&#10;Show the whole sheet. ({fit} or Ctrl+0)">Fit</button></div>
     </section>
   </main>
-  <footer class="bot"><div id="tabs" class="tabs"></div><span id="pageinfo"></span><div class="menuwrap gridwrap"><button class="gridbtn" id="grid-btn" title="The grid on the sheet: how it looks, and whether notes, names and wire numbers snap to it">Grid ▾</button><div class="dmenu gridmenu" id="grid-menu" hidden>
+  <footer class="bot"><div id="tabs" class="tabs"></div><span id="pageinfo"></span><div class="menuwrap gridwrap"><button class="gridbtn" id="grid-btn" title="Grid:&#10;Grid appearance, and whether notes, names and wire numbers snap to it.">Grid ▾</button><div class="dmenu gridmenu" id="grid-menu" hidden>
     <h5>Style</h5><div class="seg" data-g="style"><button data-v="dots">Dots</button><button data-v="lines">Lines</button><button data-v="none">None</button></div>
     <h5>Spacing</h5><div class="seg" data-g="space"><button data-v="fine">Fine</button><button data-v="std">Standard</button><button data-v="coarse">Coarse</button></div>
     <h5>Strength</h5><div class="gstr"><span>Light</span><input type="range" id="grid-str" min="0" max="100" aria-label="How strong the grid is"><span>Dark</span></div>
@@ -490,7 +491,7 @@ h1 { margin: 0; font-size: 1.25rem; font-weight: 700; white-space: nowrap; } h1 
 <!-- About: who made it and the license it is shared under (the "i" button at the top right) -->
 <!-- Keyboard Shortcuts (F1, or the keyboard button at the top right): every key, so nothing is hidden. Laid out for the left
      hand on the keys and the right on the mouse (Dallas, 12 Nov 2026) -->
-<dialog id="keys-dlg" class="dlg keys-dlg" aria-labelledby="keys-title"><h3 id="keys-title">Keyboard Shortcuts</h3><p class="sub">Left hand on the keys, right hand on the mouse. Press F1 any time to see this.</p><div class="kmode"><span class="kseg" role="group" aria-label="View or change the keys"><button type="button" id="kb-view" aria-pressed="true">View</button><button type="button" id="kb-change" aria-pressed="false">Change Keys</button></span><span class="knote" id="kb-note"></span></div><div class="kb" id="kb-map" aria-hidden="true"></div><div class="kcols" id="kb-lists"></div><p class="kmsg" id="kb-msg" role="status" hidden></p><div class="dlg-foot"><button class="btn" id="kb-reset" title="Put every key back to the one it started with">Default Settings</button><button class="btn" id="keys-close">Close</button></div></dialog>
+<dialog id="keys-dlg" class="dlg keys-dlg" aria-labelledby="keys-title"><h3 id="keys-title">Keyboard Shortcuts</h3><p class="sub">Left hand on the keys, right hand on the mouse. Press F1 any time to see this.</p><div class="kmode"><span class="kseg" role="group" aria-label="View or change the keys"><button type="button" id="kb-view" aria-pressed="true">View</button><button type="button" id="kb-change" aria-pressed="false">Change Keys</button></span><span class="knote" id="kb-note"></span></div><div class="kb" id="kb-map" aria-hidden="true"></div><div class="kcols" id="kb-lists"></div><p class="kmsg" id="kb-msg" role="status" hidden></p><div class="dlg-foot"><button class="btn" id="kb-reset" title="Default Settings:&#10;Restore all keys to their default assignments.">Default Settings</button><button class="btn" id="keys-close">Close</button></div></dialog>
 <dialog id="about-dlg" class="dlg about-dlg" aria-labelledby="about-title">
   <form method="dialog" class="ab">
     <div class="ab-hd"><svg class="ab-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#1F2328"/><ellipse cx="208.5" cy="256.0" rx="130.0" ry="150.0" fill="none" stroke="#4A9BFF" stroke-width="67.5"/><path fill="#4A9BFF" d="M415.542236328125 217.8310546875C448.958984375 217.8310546875 472.304931640625 200.893798828125 472.304931640625 176.8154296875C472.304931640625 160.15283203125 461.318603515625 148.342529296875 439.345947265625 145.87060546875V144.955078125C455.55078125 143.1240234375 467.361083984375 132.68701171875 467.361083984375 117.4892578125C467.361083984375 94.509521484375 446.120849609375 77.75537109375 415.908447265625 77.75537109375C384.963623046875 77.75537109375 362.807861328125 95.425048828125 362.807861328125 120.4189453125H398.330322265625C398.330322265625 112.087646484375 405.654541015625 106.31982421875 415.908447265625 106.31982421875C425.1552734375 106.31982421875 431.655517578125 111.904541015625 431.655517578125 119.86962890625C431.655517578125 128.109375 423.965087890625 133.96875 412.978759765625 133.96875H399.062744140625V159.603515625H412.978759765625C424.97216796875 159.603515625 433.120361328125 165.371337890625 433.120361328125 173.70263671875C433.120361328125 182.12548828125 426.162353515625 187.98486328125 415.908447265625 187.98486328125C405.19677734375 187.98486328125 397.414794921875 182.400146484375 397.414794921875 174.43505859375H360.244384765625C360.244384765625 199.88671875 383.315673828125 217.8310546875 415.542236328125 217.8310546875Z"/><rect x="8" y="8" width="496" height="496" rx="90" fill="none" stroke="#4A4F57" stroke-width="16"/></svg><div><h2 id="about-title">Order of Operations: Print Builder</h2>
@@ -535,11 +536,11 @@ h1 { margin: 0; font-size: 1.25rem; font-weight: 700; white-space: nowrap; } h1 
 <div class="pv" id="pv" hidden role="dialog" aria-label="Print Preview">
   <div class="pv-bar">
     <b>Print Preview</b><span class="pv-n" id="pv-n"></span>
-    <label class="pv-by">Drawn By<input class="in" id="pv-drawn" autocomplete="off" placeholder="Your name" title="Goes in the Drawn By box on every sheet, and is kept for your next new print"></label>
-    <span class="pv-z"><button id="pv-zo" title="Zoom out">−</button><span id="pv-zl">100%</span><button id="pv-zi" title="Zoom in">+</button><button id="pv-zf" title="Fit the sheets to the window">Fit</button></span>
+    <label class="pv-by">Drawn By<input class="in" id="pv-drawn" autocomplete="off" placeholder="Your name" title="Drawn By:&#10;The name in the Drawn By field on every sheet; kept for new prints."></label>
+    <span class="pv-z"><button id="pv-zo" title="Zoom Out:&#10;Zoom out from the preview.">−</button><span id="pv-zl">100%</span><button id="pv-zi" title="Zoom In:&#10;Zoom in on the preview.">+</button><button id="pv-zf" title="Fit:&#10;Fit the sheets to the window.">Fit</button></span>
     <span class="pv-sp"></span>
-    <button class="btn primary" id="pv-print" title="Opens the browser's print box. To make a PDF, pick Save as PDF (or Microsoft Print to PDF) as the printer.">Print…</button>
-    <button class="btn" id="pv-close" title="Back to the print (Esc)">Close</button>
+    <button class="btn primary" id="pv-print" title="Print:&#10;Open the browser&#x27;s print dialog. To save a PDF, choose Save as PDF or Microsoft Print to PDF as the printer.">Print…</button>
+    <button class="btn" id="pv-close" title="Close:&#10;Return to the print. (Esc)">Close</button>
   </div>
   <div class="pv-scroll" id="pv-scroll"><div class="pv-sizer"><div class="pv-pages" id="pv-pages"></div></div></div>
 </div>
@@ -3641,7 +3642,7 @@ function buildPalette() {
     for (const g of subs) { const gs = ts.filter(t => palGroup(t) === g), so = !!PALOPEN[c + '/' + g];
       h += `<div class="psub" data-sub="${c}/${g}"><button class="shd" aria-expanded="${so}"><span class="car">▸</span><span class="pn">${esc(g)}</span><span class="pc">${gs.length}</span></button><div class="pg"${so ? '' : ' hidden'}>${gs.map(tile).join('')}</div></div>`; }
     h += '</div></div>'; }
-  $('palette').innerHTML = '<div class="pal-top"><span>Parts</span><button id="pal-hide" title="Hide the parts list (the » on the left brings it back)">« Hide</button></div>' + h;
+  $('palette').innerHTML = '<div class="pal-top"><span>Parts</span><button id="pal-hide" title="Hide Parts List:\nHide the parts list. The » on the left shows it again.">« Hide</button></div>' + h;
   $('pal-hide').addEventListener('click', () => setPalette(null, true));
   for (const b of document.querySelectorAll('#palette .phd, #palette .shd')) b.addEventListener('click', () => {
     const box = b.parentElement, k = box.dataset.cat || box.dataset.sub, open = b.getAttribute('aria-expanded') !== 'true';
@@ -3800,10 +3801,10 @@ function renderProps0() {
       ${p.t === 'src_l1' || p.t === 'src_l2' ? '' : p.t === 'sup' ? `<div class="f">Line<div class="seg">${['L1', 'L2', 'L3'].map(l => `<button data-line="${l}" aria-pressed="${p.tag === l}">${l}</button>`).join('')}</div></div>` : `
       ${k === 'contact' || k === 'starter' || k === 'olc' ? `<div class="f">Worked by<select id="p-of">${[...new Set([...list, p.tag].filter(Boolean))].map(x => `<option value="${esc(x)}"${x === p.tag ? ' selected' : ''}>${esc(x)}${list.includes(x) ? '' : ' (no ' + (k === 'olc' ? 'overload' : 'coil') + ' yet)'}</option>`).join('')}${list.length || p.tag ? '' : `<option value="">(place a ${k === 'olc' ? 'overload' : 'coil'} first)</option>`}<option value="__other">Other…</option></select></div>`
         : `<div class="f">${k === 'coil' || k === 'sw' || k === 'cont' ? 'Letter' : 'Number'}<input class="in" id="p-tag" value="${esc(p.tag)}" autocomplete="off"></div>`}`}
-      ${p.t === 'fdsc3' ? `<div class="f">Fuses<input class="in" id="p-fu" value="${esc(p.fu || '')}" autocomplete="off" title="The first of its three fuses: FU1 makes them FU1, FU2, FU3"></div><div class="f">&nbsp;<span class="ro">${esc(tagsOf(p).slice(1).join(', '))}</span></div>` : ''}
+      ${p.t === 'fdsc3' ? `<div class="f">Fuses<input class="in" id="p-fu" value="${esc(p.fu || '')}" autocomplete="off" title="Fuses:\nThe first of the three fuse tags; FU1 numbers them FU1, FU2 and FU3."></div><div class="f">&nbsp;<span class="ro">${esc(tagsOf(p).slice(1).join(', '))}</span></div>` : ''}
       ${k === 'coil' && isTimerCoil(p) ? `<div class="f">Delay<div class="seg"><button data-tof="0" aria-pressed="${!p.tof}">On-Delay</button><button data-tof="1" aria-pressed="${!!p.tof}">Off-Delay</button></div></div><div class="f">Seconds<input class="in" id="p-delay" type="number" min="0" step="0.5" value="${esc(p.delay ?? '')}" style="min-width:80px;width:90px"></div>` : ''}
       ${/^(con|tc)_n[oc]$/.test(p.t) && (timerOf(p) || p.t.startsWith('tc')) ? `<div class="f">Contact Type<div class="seg"><button data-ctype="tc" aria-pressed="${p.t.startsWith('tc')}">Timed</button><button data-ctype="con" aria-pressed="${p.t.startsWith('con')}">Instant</button></div></div>` : ''}
-      ${p.t === 'sel' ? `<div class="f">Positions<input class="in" id="p-pos" value="${esc(selNames(p).join('/'))}" title="2 to 4 positions, with slashes: HAND/OFF/AUTO"></div><div class="f">Closed In<div class="seg">${selNames(p).map((n, i) => `<button data-cl="${i}" aria-pressed="${(p.closedIn || []).includes(i)}">${esc(n)}</button>`).join('')}</div></div>` : ''}
+      ${p.t === 'sel' ? `<div class="f">Positions<input class="in" id="p-pos" value="${esc(selNames(p).join('/'))}" title="Positions:\n2 to 4 position names separated by slashes, such as HAND/OFF/AUTO."></div><div class="f">Closed In<div class="seg">${selNames(p).map((n, i) => `<button data-cl="${i}" aria-pressed="${(p.closedIn || []).includes(i)}">${esc(n)}</button>`).join('')}</div></div>` : ''}
       ${p.t === 'pl' ? `<div class="f">Built Into<select id="p-inpb"><option value="">None (a light of its own)</option>${[...new Set(allParts().filter(q => isPB(q.p) && q.p.tag).map(q => q.p.tag).concat(p.inPB ? [p.inPB] : []))].map(t => `<option value="${esc(t)}"${t === p.inPB ? ' selected' : ''}>${esc(t)} (lighted pushbutton)</option>`).join('')}</select></div>` : ''}
       ${linkable(p) ? `<p class="help">${blocksOf(p).length > 1 ? (mainBlock(p) === p ? `The main one of ${blocksOf(p).length} contacts of ${esc(p.tag)}` : `Another contact of ${esc(p.tag)}`) + ': they work together, joined by a dashed link (drag it to shape it).' : `To give it another contact on another rung, put down another ${FAMILY_NAME[family(p)] || 'one'} and give it the same name (${esc(p.tag)}).`}</p>` : ''}
       ${k === 'coil' ? `<div class="f">Kind<select id="p-pre">${COIL_PRE.map(([v, n]) => `<option value="${v}"${(p.pre || 'CR') === v ? ' selected' : ''}>${n} (${v})</option>`).join('')}</select></div>` : ''}
@@ -3813,7 +3814,7 @@ function renderProps0() {
       ${rn ? `<div class="f">Rung<span class="ro">${rn} (automatic)</span></div>` : ''}
       ${termNums.length ? `<div class="f">Wires<span class="ro">${termNums.join(' → ')} (automatic)</span></div>` : ''}
       ${xr && xr.length ? `<div class="f">Contacts on<span class="ro">${xr.map(o => o.n + (o.nc ? ' (NC)' : '')).join(', ')}</span></div>` : ''}
-      <div class="acts">${canTurn(p) ? `<button class="btn" id="p-rot">Rotate (${kn('rotate')})</button>` : ''}${canFlip(p) ? `<button class="btn" id="p-flip" aria-pressed="${!!p.fx}" title="Flip it left to right, about its middle (${kn('flip')}); again to put it back">Flip ⇆ (${kn('flip')})</button>` : ''}${p.lt || p.ld || p.lf ? '<button class="btn" id="p-lab">Put Labels Back</button>' : ''}<button class="btn del" id="p-del">Delete</button></div>`;
+      <div class="acts">${canTurn(p) ? `<button class="btn" id="p-rot">Rotate (${kn('rotate')})</button>` : ''}${canFlip(p) ? `<button class="btn" id="p-flip" aria-pressed="${!!p.fx}" title="Flip:\nMirror the symbol left to right about its center; flip again to restore it. (${kn('flip')})">Flip ⇆ (${kn('flip')})</button>` : ''}${p.lt || p.ld || p.lf ? '<button class="btn" id="p-lab">Put Labels Back</button>' : ''}<button class="btn del" id="p-del">Delete</button></div>`;
     const of = $('p-of'); if (of) of.addEventListener('change', () => { let v = of.value; if (v === '__other') { v = (prompt(k === 'olc' ? 'The overload this contact belongs to (e.g. OL2):' : 'The coil that works this contact (e.g. CR3):', p.tag || '') || '').trim().toUpperCase(); if (!v) { renderProps(); return; } }
       snapshot(); p.tag = v; refresh(); });
     const tg = $('p-tag'); let was = p.tag;
@@ -3894,7 +3895,7 @@ function showPoint(x, y) { const r = svg.getBoundingClientRect(), m = svg.getScr
 
 /* ---------- sheets ---------- */
 function renderTabs() {
-  $('tabs').innerHTML = doc.sheets.map((s, k) => `<button class="tab" data-k="${k}" aria-selected="${k === doc.cur}">Sheet ${k + 1}${doc.sheets.length > 1 && k === doc.cur ? '<span class="x" data-del="1" title="Take this sheet away">×</span>' : ''}</button>`).join('');
+  $('tabs').innerHTML = doc.sheets.map((s, k) => `<button class="tab" data-k="${k}" aria-selected="${k === doc.cur}">Sheet ${k + 1}${doc.sheets.length > 1 && k === doc.cur ? '<span class="x" data-del="1" title="Delete Sheet:\nRemove this sheet.">×</span>' : ''}</button>`).join('');
   for (const b of document.querySelectorAll('.tab')) b.addEventListener('click', e => {
     const k = +b.dataset.k;
     if (e.target.dataset.del) { if (!confirm(`Take Sheet ${k + 1} away, and everything on it?`)) return; snapshot(); doc.sheets.splice(k, 1); doc.cur = Math.max(0, Math.min(doc.cur, doc.sheets.length - 1)); }
@@ -3941,7 +3942,7 @@ function renderTB() {
     <span class="num">${i + 1}</span><input type="text" data-k="label" value="${esc(x.label)}"><input type="text" data-k="value" value="${esc(x.value)}">
     <select data-k="span">${[1, 2, 3, 4, 5, 6, 8, 12].map(n => `<option value="${n}"${(x.span || 2) === n ? ' selected' : ''}>${n}/12</option>`).join('')}</select>
     <label><input type="checkbox" data-k="big"${x.big ? ' checked' : ''}>big</label>
-    <button class="ib" data-mv="-1" title="Earlier"${i ? '' : ' disabled'}>↑</button><button class="ib" data-mv="1" title="Later"${i < f.length - 1 ? '' : ' disabled'}>↓</button><button class="ib" data-rm="1" title="Take this box away">✕</button></div>`).join('');
+    <button class="ib" data-mv="-1" title="Move Up:\nMove this field up."${i ? '' : ' disabled'}>↑</button><button class="ib" data-mv="1" title="Move Down:\nMove this field down."${i < f.length - 1 ? '' : ' disabled'}>↓</button><button class="ib" data-rm="1" title="Remove:\nDelete this field.">✕</button></div>`).join('');
   $('tb-shownotes').checked = !!doc.tb.showNotes; $('tb-notes').value = doc.tb.notes || ''; $('tb-powernote').checked = doc.tb.powerNote !== false;
   for (const r of document.querySelectorAll('.tbrow[data-i]')) { const i = +r.dataset.i;
     for (const el of r.querySelectorAll('[data-k]')) el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', () => { const x = f[i]; const k = el.dataset.k; x[k] = k === 'span' ? +el.value : k === 'big' ? el.checked : el.value; if (k === 'value' && isDrawnBy(x)) rememberDrawnBy(x.value); refresh(true); });
@@ -4018,8 +4019,8 @@ function forgetFile() { fileHandle = null; savedJSON = null; showFileLabel(); }
 function showFileLabel() {
   const lab = $('file-label'), dirty = !!fileHandle && savedJSON !== null && docJSON() !== savedJSON;
   lab.hidden = !fileHandle; lab.textContent = fileHandle ? (dirty ? '● ' : '') + fileHandle.name : ''; lab.classList.toggle('dirty', dirty);
-  lab.title = fileHandle ? (dirty ? 'Changes not saved yet: Save (Ctrl+S) writes them into ' : 'Everything is saved in ') + fileHandle.name : '';
-  $('save-btn').title = fileHandle ? `Save into ${fileHandle.name} (Ctrl+S)` : 'Save this print as a file (Ctrl+S)';
+  lab.title = fileHandle ? (dirty ? 'Unsaved Changes:\nClick Save (Ctrl+S) to write them to ' : 'Saved:\nAll changes are saved to ') + fileHandle.name + '.' : '';
+  $('save-btn').title = fileHandle ? `Save:\nSave to ${fileHandle.name}. (Ctrl+S)` : 'Save:\nSave this print as a file. (Ctrl+S)';
 }
 function downloadCopy() {
   const b = new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' }), a = document.createElement('a');
@@ -4209,7 +4210,7 @@ function renderMulti(P, ps) {
     ${ps.every(p => /^(con|tc)_n[oc]$/.test(p.t)) ? `<div class="f">Contact Type<div class="seg"><button data-mct="tc" aria-pressed="${ps.every(p => p.t.startsWith('tc'))}">Timed</button><button data-mct="con" aria-pressed="${ps.every(p => p.t.startsWith('con'))}">Instant</button></div></div>` : ''}
     ${key === 'timer' ? `<div class="f">Delay<div class="seg"><button data-mtof="0" aria-pressed="${ps.every(p => !p.tof)}">On-Delay</button><button data-mtof="1" aria-pressed="${ps.every(p => !!p.tof)}">Off-Delay</button></div></div><div class="f">Seconds<input class="in" id="m-delay" type="number" min="0" step="0.5" value="${same(p => p.delay ?? '') ? esc(p0.delay ?? '') : ''}" placeholder="${same(p => p.delay ?? '') ? '' : '(several)'}" style="min-width:80px;width:90px"></div>` : ''}
     ${p0.t === 'pl' ? `<div class="f">Built Into<select id="m-inpb">${same(p => p.inPB || '') ? '' : '<option value="__keep" selected>(several)</option>'}<option value=""${same(p => p.inPB || '') && !p0.inPB ? ' selected' : ''}>None (lights of their own)</option>${[...new Set(allParts().filter(q => isPB(q.p) && q.p.tag).map(q => q.p.tag))].map(t => `<option value="${esc(t)}"${same(p => p.inPB || '') && p0.inPB === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>` : ''}
-    ${p0.t === 'sel' ? `<div class="f">Positions<input class="in" id="m-pos" value="${same(p => selNames(p).join('/')) ? esc(selNames(p0).join('/')) : ''}" placeholder="${same(p => selNames(p).join('/')) ? '' : '(several)'}" title="2 to 4 positions, with slashes: HAND/OFF/AUTO"></div>` : ''}
+    ${p0.t === 'sel' ? `<div class="f">Positions<input class="in" id="m-pos" value="${same(p => selNames(p).join('/')) ? esc(selNames(p0).join('/')) : ''}" placeholder="${same(p => selNames(p).join('/')) ? '' : '(several)'}" title="Positions:\n2 to 4 position names separated by slashes, such as HAND/OFF/AUTO."></div>` : ''}
     <p class="help">A setting changed here changes all ${ps.length}. (Each one’s own ${k === 'contact' || k === 'starter' || k === 'olc' ? 'label is' : 'number and label are'} set one at a time.)</p>
     <div class="acts">${ps.every(canTurn) ? `<button class="btn" id="m-rot">Rotate (${kn('rotate')})</button>` : ''}${ps.every(canFlip) ? `<button class="btn" id="m-flip">Flip ⇆ (${kn('flip')})</button>` : ''}<button class="btn del" id="p-del">Delete</button></div>`;
   const all = fn => { snapshot(); for (const p of ps) fn(p); refresh(); };
@@ -4435,7 +4436,7 @@ $('org-btn').addEventListener('click', () => {
 });
 
 // the style menu: ticks the style in use; picking one uses it now on what is picked (if anything) and from then on
-function markOrg() { for (const b of document.querySelectorAll('#org-menu [data-org]')) b.setAttribute('aria-checked', String(b.dataset.org === orgStyle)); $('org-btn').dataset.tip = `Organize (${ORG_STYLES[orgStyle]}): pick a rung (or anything on it; several rungs: something on each), then press`; }
+function markOrg() { for (const b of document.querySelectorAll('#org-menu [data-org]')) b.setAttribute('aria-checked', String(b.dataset.org === orgStyle)); $('org-btn').dataset.tip = `Organize (${ORG_STYLES[orgStyle]}):\nSelect a rung, or something on each of several rungs, then click to arrange the parts.`; }
 for (const b of document.querySelectorAll('#org-menu [data-org]')) b.addEventListener('click', () => { closeMenus(); orgStyle = b.dataset.org; try { localStorage.setItem(ORGKEY, orgStyle); } catch (_) {} markOrg(); if (rungsPicked().length) $('org-btn').click(); else say(`Organize will use ${ORG_STYLES[orgStyle]}. Pick a rung, then press Organize.`); });
 markOrg();
 
@@ -4717,6 +4718,13 @@ window.addEventListener('keydown', e => {
 /* ---------- tooltips, as in Circuit Builder: a dark label that floats under (or over) what the pointer rests on,
    after a moment; Tab onto a button shows it too. Every title="" on the page becomes one. ---------- */
 let tipEl = null, tipT = null;
+/* A tooltip reads "Name:" on its first line, then the description (O³ tooltip style, 3 Dec 2026): the name is drawn in bold,
+   and the line breaks in the description are kept. A tooltip without that first line is shown as it is. */
+function fillTip(box, t) {
+  box.textContent = ''; const m = /^([^\n]*:)\n([\s\S]*)$/.exec(t || '');
+  if (!m) { box.textContent = t || ''; return; }
+  const b = document.createElement('b'); b.className = 'tipname'; b.textContent = m[1]; box.append(b, document.createTextNode('\n' + m[2]));
+}
 const ftip = $('ftip');
 function hideTip() { clearTimeout(tipT); tipEl = null; ftip.hidden = true; }
 function tipTarget(t) {
@@ -4728,7 +4736,7 @@ function tipTarget(t) {
 function showTip(el) {
   if (!el.isConnected || drag) return;
   const uiz = parseFloat(getComputedStyle($('app')).getPropertyValue('--uiz')) || 1;
-  ftip.textContent = el.dataset.tip; ftip.style.fontSize = 12.5 * uiz + 'px'; ftip.hidden = false;
+  fillTip(ftip, el.dataset.tip); ftip.style.fontSize = 12.5 * uiz + 'px'; ftip.hidden = false;
   const r = el.getBoundingClientRect(), w = ftip.offsetWidth, h = ftip.offsetHeight, gap = 7;
   let x = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)), y = r.bottom + gap, up = false;
   if (y + h > innerHeight - 6) { y = r.top - gap - h; up = true; }
@@ -4754,7 +4762,7 @@ let folded = false, fsFold = null;
 function setFold(on, keep = true) {
   folded = on; ribw.classList.toggle('folded', on); ribw.classList.remove('peek');
   $('fold-btn').setAttribute('aria-pressed', String(on));
-  $('fold-btn').dataset.tip = on ? 'Open the ribbon out again' : 'Fold the ribbon up out of the way (the tabs stay: click one to open it for a moment)';
+  $('fold-btn').dataset.tip = on ? 'Expand Ribbon:\nExpand the ribbon.' : 'Collapse Ribbon:\nCollapse the ribbon. The tabs remain visible; click a tab to open it temporarily.';
   if (keep) try { localStorage.setItem(FOLDKEY, on ? '1' : '0'); } catch (_) {}
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
@@ -4769,7 +4777,7 @@ function setFS(on) {
   if (on === isFS()) return;
   $('app').classList.toggle('fs', on);
   if (on) { fsFold = folded; setFold(true, false); } else if (fsFold !== null) { setFold(fsFold, false); fsFold = null; }
-  $('fs-btn').dataset.tip = on ? 'Leave full screen (Esc)' : 'Full screen: the sheet gets the whole screen (Esc or this button again to come back)';
+  $('fs-btn').dataset.tip = on ? 'Exit Full Screen:\nReturn to the normal view. (Esc)' : 'Full Screen:\nExpand the sheet to fill the screen. (Esc to exit)';
   $('fs-btn').setAttribute('aria-pressed', String(on));
 }
 $('fs-btn').addEventListener('click', () => {
