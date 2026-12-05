@@ -634,8 +634,9 @@ function drawXfm(p, g, x, y, v, chan) {
   // (across two phases, the primary shades from H1's phase's colour into H2's along its turns: see paintXfm)
   const gid = 'xfg' + (++solMaskN), gr = el('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1: x - w, y1: 0, x2: x + w, y2: 0 }, g);
   v.pri.grad = { id: gid, stops: [.12, .88].map(o => el('stop', { offset: o, 'stop-color': 'transparent' }, gr)) };
-  // (a centre-tapped secondary: from X1's black into X2's red, as a split-phase supply)
-  if (p.ct) { const id2 = 'xfs' + (++solMaskN), g2 = el('linearGradient', { id: id2, gradientUnits: 'userSpaceOnUse', x1: x - w, y1: 0, x2: x + w, y2: 0 }, g); [[.12, phColK(5)], [.88, phColK(6)]].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, g2)); v.secCol = `url(#${id2})`; }
+  // (a centre-tapped secondary: from X1's black through the neutral's white at the tap into X2's red, as a split-phase
+  // supply: the coil meets its X0 lead in that lead's own colour; Dallas, 5 Dec 2026)
+  if (p.ct) { const id2 = 'xfs' + (++solMaskN), g2 = el('linearGradient', { id: id2, gradientUnits: 'userSpaceOnUse', x1: x - w, y1: 0, x2: x + w, y2: 0 }, g); [[.12, phColK(5)], [.5, phColK(7)], [.88, phColK(6)]].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, g2)); v.secCol = `url(#${id2})`; }
   // the core: two raised steel bars, evenly spaced between the windings
   for (const dy of [-6.5, 6.5]) el('rect', { x: x - w - 6, y: y + dy - 2.5, width: 2 * w + 12, height: 5, rx: 2.5, fill: 'url(#gTerm)', filter: 'url(#fShadow)' }, g);
   // the terminals' names, on rounded squares beside the windings' ends

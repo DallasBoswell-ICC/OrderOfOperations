@@ -4725,6 +4725,9 @@ const DEF_CIRCUIT = `
       await page.click('#tab-run'); await page.evaluate(() => setSpeed(300)); await page.waitForTimeout(700);
       const r = await page.evaluate(() => parts.filter(p => LOADT(p.t) && p.t !== 'xfm').map(p => p.t + (coilOn[p.id] ? ' on' : ' off') + (p.t === 'coil' ? '' : ' ' + (p._sh || 0).toFixed(2))).join(', '));
       if (r !== want) out.push(JSON.stringify(opt) + ': ' + r);
+      // (the center-tapped secondary blends from X1's black through the neutral's white at the tap into X2's red: Dallas, 5 Dec 2026)
+      const ct = await page.evaluate(() => { const g = [...document.querySelectorAll('linearGradient')].find(e => e.id.startsWith('xfs')); return g ? [...g.children].map(s => s.getAttribute('offset') + ' ' + s.getAttribute('stop-color')).join(', ') : 'none'; });
+      if (ct !== '0.12 #6E6E6E, 0.5 #E8E8E8, 0.88 #E8413C') out.push('center-tapped coil colors: ' + ct);
       await page.evaluate(() => setSpeed(1)); await page.click('#tab-edit');
     }
     return out;
