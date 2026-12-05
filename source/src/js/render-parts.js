@@ -350,7 +350,7 @@ function drawPart(p, g, x, y, chan, onStation) {
     for (const [[tx, ty], bx, by, i] of leads) {
       el('line', { x1: bx, y1: by, x2: tx, y2: ty, stroke: '#262626', 'stroke-width': 22, 'stroke-linecap': 'round' }, chan || g);
       if (editing) continue;
-      if (p.t === 'l1') el('line', { x1: bx, y1: by, x2: tx, y2: ty, stroke: SRC_COL, 'stroke-width': 8.9 }, g);
+      if (p.t === 'l1') { const ln = el('line', { x1: bx, y1: by, x2: tx, y2: ty, stroke: SRC_COL, 'stroke-width': 8.9 }, g); if (p._t) (v.stub = v.stub || []).push({ n: p._t[i], ln }); }   // (always lit; v.stub: its moving dashes only, run.js)
       else if (p._t) v.src.push({ n: p._t[i], ln: el('line', { x1: bx, y1: by, x2: tx, y2: ty, stroke: 'transparent', 'stroke-width': 8.9, 'stroke-linecap': 'round' }, g) });
     }
     framed('rect', { x: x - BOX / 2, y: y - BOX / 2, width: BOX, height: BOX, rx: BOX * .1667, fill: 'url(#gWell)', stroke: edge, 'stroke-width': 2.2 }, g);

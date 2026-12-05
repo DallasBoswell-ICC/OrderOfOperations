@@ -1363,6 +1363,36 @@ const DEF_CIRCUIT = `
     return out;
   });
 
+  await check('Current stays on top (Dallas, 5 Dec 2026): a wire\'s moving dashes carry on along a part\'s plain lead into it (a motor, phase boxes, L1 and L2 supply boxes), the same way, never passing under the lead', async page => {
+    const out = [];
+    const run = async build => { await page.click('#tab-edit'); await page.evaluate(build); await page.click('#tab-run'); await page.evaluate(() => setSpeed(300)); await page.waitForTimeout(900); await page.evaluate(() => { setSpeed(1); paint(); }); };
+    // (each lead of the parts named: has it moving dashes, which way (1 into the part), and the wire's dashes at that end)
+    const leads = kinds => page.evaluate(kinds => parts.filter(p => kinds.includes(p.t === 'ph' ? 'ph-' + p.L : p.t)).flatMap(p => { const v = view.parts.get(p.id);
+      return [...(v.src || []), ...(v.stub || [])].map(q => p.t + ':' + (q.mv && q.mv.isConnected ? (q.mv.getAttribute('data-f') === '1' ? 'in' : 'out') : 'none')); }).sort().join(' '), kinds);
+    await run(() => { sel = null; loadPreset('blank'); VSYS = '208'; PH_COL = [...VSYS_LIST['208'].col]; POWER = 'boxes'; W = 1400;
+      const m = newPart('mtr', 700, 300); parts.push(m); const T = terms(m);
+      ['1', '2', '3'].forEach((L, i) => { const ph = newPart('ph-' + L, 200, T[i][1]); parts.push(ph); const t = terms(ph)[1]; wires.push(Wr(t[0], t[1], T[i][0], T[i][1])); });
+      normalize(); draw(); });
+    const m = await leads(['mtr', 'ph-1', 'ph-2', 'ph-3']);
+    // (three-phase: at this moment each phase's current goes one way or the other, but every lead carrying it moves, and a phase
+    // box's lead and the motor's lead on the same wire move opposite ways relative to their parts)
+    if (/none/.test(m) || m.split(' ').length !== 6) out.push('motor and phase boxes: ' + m);
+    const pairs = await page.evaluate(() => { const mt = parts.find(p => p.t === 'mtr'), V = view.parts.get(mt.id); return V.src.map((q, i) => { const ph = parts.find(p => p.t === 'ph' && p.L === String(i + 1)), W = ph && view.parts.get(ph.id).src[0];
+      return q.mv && W && W.mv ? (q.mv.getAttribute('data-f') !== W.mv.getAttribute('data-f') ? 'ok' : 'same way') : 'missing'; }).join(); });
+    if (pairs !== 'ok,ok,ok') out.push('phase box and motor on one wire: ' + pairs);
+    // (L1 and L2 supply boxes with a light between: into the light from L1's box, back into L2's)
+    await run(() => { sel = null; loadPreset('blank'); POWER = 'boxes'; W = 1400;
+      const a = newPart('src-l1', 200, 300), lp = P('lamp', 600, 300, { L: '', color: '#FFDC00' }), b = newPart('src-l2', 1000, 300); parts.push(a, lp, b);
+      const ta = terms(a)[1], tl = terms(lp), tb = terms(b)[0]; wires.push(Wr(ta[0], ta[1], tl[0][0], tl[0][1]), Wr(tl[1][0], tl[1][1], tb[0], tb[1])); normalize(); draw(); });
+    const bx = await leads(['l1', 'l2']);
+    if (bx !== 'l1:out l2:in') out.push('L1 and L2 boxes: ' + bx);
+    // (back in Build: no moving dashes left on any part)
+    await page.click('#tab-edit');
+    const left = await page.evaluate(() => document.querySelectorAll('.mv').length);
+    if (left) out.push('dashes left in Build: ' + left);
+    return out;
+  });
+
   await check('Tooltips follow the O³ style (Dallas, 3 Dec 2026): the name on its own line, shown in bold, then the description, in plain official wording', async page => {
     const out = [];
     // every tooltip on the page as written (before the user's own keys are put in), and those made as things change

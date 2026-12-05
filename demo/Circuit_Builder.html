@@ -6239,7 +6239,7 @@ function drawPart(p, g, x, y, chan, onStation) {
     for (const [[tx, ty], bx, by, i] of leads) {
       el('line', { x1: bx, y1: by, x2: tx, y2: ty, stroke: '#262626', 'stroke-width': 22, 'stroke-linecap': 'round' }, chan || g);
       if (editing) continue;
-      if (p.t === 'l1') el('line', { x1: bx, y1: by, x2: tx, y2: ty, stroke: SRC_COL, 'stroke-width': 8.9 }, g);
+      if (p.t === 'l1') { const ln = el('line', { x1: bx, y1: by, x2: tx, y2: ty, stroke: SRC_COL, 'stroke-width': 8.9 }, g); if (p._t) (v.stub = v.stub || []).push({ n: p._t[i], ln }); }   // (always lit; v.stub: its moving dashes only, run.js)
       else if (p._t) v.src.push({ n: p._t[i], ln: el('line', { x1: bx, y1: by, x2: tx, y2: ty, stroke: 'transparent', 'stroke-width': 8.9, 'stroke-linecap': 'round' }, g) });
     }
     framed('rect', { x: x - BOX / 2, y: y - BOX / 2, width: BOX, height: BOX, rx: BOX * .1667, fill: 'url(#gWell)', stroke: edge, 'stroke-width': 2.2 }, g);
@@ -8094,6 +8094,34 @@ function paintLeadMv(L, p, n) {
   const top = [L.cur, L.old].reduce((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? b : a));
   top.parentNode.insertBefore(L.mv, top.nextSibling); mvGo(L.mv);
 }
+/* a part's plain leads (a motor's, a transformer's, a fuse's, a breaker's, a toggle switch's, a supply box's...): the moving
+   dashes of the wire that meets it carry on along the lead into the part's body (or out of it), in step, over the lead's round
+   end, so the current is never seen to pass under it (Dallas, 5 Dec 2026). Which way: as the wire's own dashes go at that end. */
+function stubEnds(V) {
+  const M = new Map(), add = (n, inn) => { let e = M.get(n); if (!e) M.set(n, e = { i: 0, o: 0 }); if (inn) e.i++; else e.o++; };
+  for (const it of V.runs || []) { const mv = it.mvs; if (!mv) continue; it.subs.forEach((s, i) => { const w = mv[i]; if (w) { add(s.b, w > 0); add(s.a, w < 0); } }); }
+  return M;
+}
+function paintStubsMv(p, v, M) {
+  let T = null;
+  for (const q of [...(v.src || []), ...(v.stub || [])]) {
+    const n = q.n, c = M && showCol(n, simT), e = c && !V_DS.has(c) && M.get(n);
+    let way = e ? (e.i && !e.o ? 1 : e.o && !e.i ? -1 : 0) : 0;
+    if (e && !way) { const A = vDirAt(n); way = A && A[2] === 'h' ? 1 : A && A[2] === 'r' ? -1 : 0; }   // (a wire going on past the terminal: as the part's side says)
+    const k = way ? way + ':' + c + ':' + ((vDirAt(n) || [0, 0])[1] | 0) : '';
+    if (k === q.mk) continue; q.mk = k;
+    if (q.mv) { q.mv.remove(); q.mv = null; }
+    if (!way) continue;
+    // (the lead's two ends: the one on a terminal, and the body's)
+    T = T || terms(p); const ln = q.ln, P = ['x1', 'y1', 'x2', 'y2'].map(a => +ln.getAttribute(a));
+    const atT = (x, y) => T.some(([tx, ty]) => Math.abs(tx - x) < .6 && Math.abs(ty - y) < .6);
+    const [tx, ty, bx, by] = atT(P[0], P[1]) || !atT(P[2], P[3]) ? P : [P[2], P[3], P[0], P[1]];
+    const L = Math.hypot(bx - tx, by - ty); if (L < 1) continue;
+    const cap = 4.45, ux = (tx - bx) / L, uy = (ty - by) / L;
+    q.mv = el('line', { x1: tx + ux * cap, y1: ty + uy * cap, x2: bx, y2: by, ...mvAttrs(n, way > 0, mvInk(c), 'mv', cap) });
+    ln.parentNode.insertBefore(q.mv, ln.nextSibling); mvGo(q.mv);
+  }
+}
 function vDirE(n) { const a = VTL.get(n); if (!a) return undefined; for (let i = a.length - 1; i >= 0; i--) if (a[i][0] <= simT + 1e-9) return a[i]; }
 function vDirAt(n) { const e = vDirE(n); return e && e[3]; }
 // which way the current goes from junction a to its neighbour b (1 toward b, -1 toward a, 0 neither or unknown): as the more
@@ -8126,6 +8154,7 @@ function paintView(V) {
   if (!TS_MODE) for (const it of V.runs) {
     if (R && it.bb && (it.bb[2] < R[0] - M || it.bb[0] > R[0] + R[2] + M || it.bb[3] < R[1] - M || it.bb[1] > R[1] + R[3] + M)) continue;
     const cols = it.subs.map(s => lit(s.a, simT) && lit(s.b, simT) ? showCol(s.b, simT) : null), mv = it.subs.map((s, i) => vMove(s, cols[i])), k = cols.join('|') + mv.join('');
+    it.mvs = mv;   // (kept: a part's plain leads carry on these dashes, below)
     if (k === it.last) continue; it.last = k;
     // each lit stretch of the wire is one smooth stroke, shaded along its length with a gradient
     it.g.innerHTML = '';
@@ -8160,9 +8189,12 @@ function paintView(V) {
     if (R && (d.x < R[0] - M || d.x > R[0] + R[2] + M || d.y < R[1] - M || d.y > R[1] + R[3] + M)) continue;
     const c = lit(d.n, simT) ? showCol(d.n, simT) : null, f = c && vOn() && !V_DS.has(c) ? c : 'transparent';
     if (f !== d.c) d.el.setAttribute('fill', d.c = f); }
+  // (which way current moves at each wire's ends, for the plain leads of parts below)
+  const ENDS = TS_MODE || !vOn() ? null : stubEnds(V);
   // parts: each one is only touched when how it looks has changed (redrawing a part, with its shadow, is costly)
   for (const p of parts) {
     const v = V.parts.get(p.id); if (!v || p.t === 'stand') continue;
+    if ((v.src && v.src.length) || v.stub) paintStubsMv(p, v, ENDS);
     if (v.burn) { const b = BLOWN[p.id] ? 'inline' : 'none'; if (v.burn.getAttribute('display') !== b) v.burn.setAttribute('display', b); }   // (burned out)
     if (p.t === 'xfm') { paintXfm(p, v); continue; }
     if (isPwr3(p)) { paintPwr(p, v); continue; }
